@@ -1,3 +1,10 @@
+## Catflix v1.0.16
+
+- **Correção no Workflow de Release (`release.yml`):** Adicionado parâmetro explícito `tag_name` para garantir que o GitHub Actions anexe o APK corretamente na release correspondente.
+- versionCode `47` → `48`, versionName `1.0.15` → `1.0.16`.
+
+---
+
 ## Catflix v1.0.15
 
 - **Paginação Completa na Watchlist do Trakt:** Implementada paginação em loop (`page = 1` até `50`, `limit = 250`) também no carregamento da Watchlist do Trakt, garantindo sincronização integral de listas longas.
