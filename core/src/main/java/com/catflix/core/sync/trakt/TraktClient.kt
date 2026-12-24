@@ -652,7 +652,7 @@ class TraktClient(
     companion object {
         const val BASE_URL = "https://api.trakt.tv"
         const val OAUTH_AUTHORIZE_URL = "https://trakt.tv/oauth/authorize"
-        val REDIRECT_URI: String = if (BuildConfig.TRAKT_REDIRECT_URI.isNotBlank()) BuildConfig.TRAKT_REDIRECT_URI else "urn:ietf:wg:oauth:2.0:oob"
+        val REDIRECT_URI: String = if (BuildConfig.TRAKT_REDIRECT_URI.isNotBlank()) BuildConfig.TRAKT_REDIRECT_URI else "https://deinvis.github.io/catflix/auth/trakt/"
         // Public open-source Trakt app client credentials
         val DEFAULT_CLIENT_ID: String = if (BuildConfig.TRAKT_CLIENT_ID.isNotBlank()) BuildConfig.TRAKT_CLIENT_ID else "QmIq1HpwFO-kRpthCv6rjJAwvcPZqiSiOY85yJWkrjQ"
         val DEFAULT_CLIENT_SECRET: String = BuildConfig.TRAKT_CLIENT_SECRET

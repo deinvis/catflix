@@ -83,7 +83,7 @@
     <script>
         // Forward query parameters (code, state) to CATFLIX custom deep link scheme
         const searchParams = window.location.search;
-        const appDeepLink = "CATFLIX://auth/trakt" + searchParams;
+        const appDeepLink = "catflix://auth/trakt" + searchParams;
         document.getElementById("open-app-btn").href = appDeepLink;
 
         // Auto-redirect to app

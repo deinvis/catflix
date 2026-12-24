@@ -1,3 +1,10 @@
+## Catflix v1.0.11
+
+- **Ajuste de Scheme em Deep Link do Trakt:** Corrigido o esquema do deep link em `auth/trakt/index.html` para minúsculo (`catflix://auth/trakt`) para garantir compatibilidade com navegadores mobile.
+- versionCode `42` → `43`, versionName `1.0.10` → `1.0.11`.
+
+---
+
 ## Catflix v1.0.10
 
 - **Estabilização Final Trakt PIN Code:** Garantido o suporte completo ao fluxo `urn:ietf:wg:oauth:2.0:oob` para autenticação no Trakt sem depender de hospedagem web externa.
