@@ -1,3 +1,10 @@
+## Catflix v1.0.19
+
+- **Correção da Action de SDK no Workflow (`release.yml`):** Substituída a action inexistente `subosito/android-action` pela action oficial `android-actions/setup-android@v3`, corrigindo a falha de resolução no GitHub Actions.
+- versionCode `50` → `51`, versionName `1.0.18` → `1.0.19`.
+
+---
+
 ## Catflix v1.0.18
 
 - **Configuração do Android SDK no GitHub Actions (`release.yml`):** Adicionada a action `subosito/android-action` para instalar automaticamente o SDK do Android nos servidores do GitHub, resolvendo a falha de compilação em nuvem.
