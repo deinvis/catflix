@@ -26,7 +26,7 @@ enum class ContentRegionPreset(
     SOUTH_KOREA("kr", "Asia", "South Korea", "K-Dramas & Korean cinema", "KR", "KR", "ko", "South Korea"),
     JAPAN("jp", "Asia", "Japan", "Japanese cinema, anime & live-action", "JP", "JP", "ja", "Japan"),
     SPANISH_LATAM("es_latam", "Americas", "Latin America (Spanish)", "Mexican, Colombian & Latin American films & series", "MX", "MX", "es", "Latin America"),
-    BRAZIL("br", "Americas", "Brazil", "Brazilian cinema, thrillers & originals", "BR", "BR", "pt", "Brazil"),
+    BRAZIL("br", "Americas", "Brasil", "Cinema brasileiro, thrillers e originais", "BR", "BR", "pt", "Brasil"),
     SPAIN("es", "Europe", "Spain", "Spanish cinema & acclaimed drama series", "ES", "ES", "es", "Spain"),
     FRANCE("fr", "Europe", "France", "French cinema, thrillers & arthouse", "FR", "FR", "fr", "France"),
     GERMANY("de", "Europe", "Germany", "German cinema & prestige television", "DE", "DE", "de", "Germany"),
@@ -55,16 +55,20 @@ enum class ContentRegionPreset(
                 ?.distinct()
                 ?.take(MAX_SELECTED_REGIONS)
                 .orEmpty()
-            return if (parsed.isNotEmpty()) parsed else listOf(fromId(fallbackSingleId))
+            return when {
+                parsed.isNotEmpty() -> parsed
+                fallbackSingleId != null -> listOf(fromId(fallbackSingleId))
+                else -> listOf(GLOBAL, BRAZIL)
+            }
         }
 
         fun encodeList(presets: List<ContentRegionPreset>): String {
-            val normalized = presets.distinct().take(MAX_SELECTED_REGIONS).ifEmpty { listOf(GLOBAL) }
+            val normalized = presets.distinct().take(MAX_SELECTED_REGIONS).ifEmpty { listOf(GLOBAL, BRAZIL) }
             return normalized.joinToString(",") { it.id }
         }
 
         fun formatSelectionSummary(presets: List<ContentRegionPreset>): String {
-            val normalized = presets.distinct().ifEmpty { listOf(GLOBAL) }
+            val normalized = presets.distinct().ifEmpty { listOf(GLOBAL, BRAZIL) }
             return when (normalized.size) {
                 1 -> normalized.first().cleanName
                 2 -> "${normalized[0].cleanName} · ${normalized[1].cleanName}"
@@ -76,7 +80,7 @@ enum class ContentRegionPreset(
             current: List<ContentRegionPreset>,
             preset: ContentRegionPreset
         ): List<ContentRegionPreset> {
-            val normalized = current.distinct().take(MAX_SELECTED_REGIONS).ifEmpty { listOf(GLOBAL) }
+            val normalized = current.distinct().take(MAX_SELECTED_REGIONS).ifEmpty { listOf(GLOBAL, BRAZIL) }
             return when {
                 preset in normalized -> {
                     if (normalized.size <= 1) normalized else normalized.filterNot { it == preset }

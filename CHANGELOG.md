@@ -1,3 +1,25 @@
+## Catflix v1.0.1
+
+- **Brasil em Populares e Pré-seleção no Onboarding:** Adicionado **Brasil** na aba "Populares" na tela de seleção de regiões ("O que você assiste?") e configurado **Global** e **Brasil** como pré-selecionados por padrão no topo.
+- **Correção Ortográfica e Traduções:** Corrigido "Brazil" (com Z) para **"Brasil"** (com S) e revisadas traduções da página em português.
+- versionCode `32` → `33`, versionName `1.0.0` → `1.0.1`.
+
+---
+
+## Catflix v1.0.0
+
+- **Versão Estável Inicial (v1.0.0):** Marco oficial de lançamento da versão 1.0.0 do Catflix. A partir daqui, as próximas atualizações seguirão incrementando a partir desta base.
+- versionCode `31` → `32`, versionName `1.9.12` → `1.0.0`.
+
+---
+
+## Catflix v1.9.12
+
+- **Nome do Projeto Atualizado:** alterado o nome do projeto raiz em `settings.gradle.kts` e nas configurações do Android Studio (`.idea/.name`) de "Euthopiar" para "Catflix".
+- versionCode `30` → `31`, versionName `1.9.11` → `1.9.12`.
+
+---
+
 ## Catflix v1.9.11
 
 - **Trakt Client ID configurado:** adicionado o Trakt Client ID `QmIq1HpwFO-kRpthCv6rjJAwvcPZqiSiOY85yJWkrjQ` como padrão na integração do Trakt.

@@ -218,7 +218,7 @@ fun OnboardingScreen(
     val initialCardScale by preferencesRepository.cardScaleMode.collectAsState(initial = CardScaleMode.FLAGSHIP)
     val preferenceAmoled by preferencesRepository.amoledMode.collectAsState(initial = isSystemAmoled)
     val initialGlassStyle by preferencesRepository.glassStyle.collectAsState(initial = GlassStyle.LIQUID)
-    val initialRegionPresets by preferencesRepository.contentRegionPresets.collectAsState(initial = listOf(ContentRegionPreset.GLOBAL))
+    val initialRegionPresets by preferencesRepository.contentRegionPresets.collectAsState(initial = listOf(ContentRegionPreset.GLOBAL, ContentRegionPreset.BRAZIL))
     val initialDefaultQuality by preferencesRepository.defaultQuality.collectAsState(initial = "Auto")
     val initialAutoPlayNext by preferencesRepository.autoPlayNextEpisode.collectAsState(initial = true)
     val initialWifiOnlyDownloads by preferencesRepository.wifiOnlyDownloads.collectAsState(initial = false)
@@ -1813,6 +1813,7 @@ private fun OnboardingPage3Regions(
         when (activeTab) {
             OnboardingRegionTab.POPULAR -> listOf(
                 ContentRegionPreset.GLOBAL,
+                ContentRegionPreset.BRAZIL,
                 ContentRegionPreset.INDIA_ALL,
                 ContentRegionPreset.NORTH_INDIA_HINDI,
                 ContentRegionPreset.SOUTH_INDIA_TELUGU,
