@@ -1,0 +1,8828 @@
+[
+ {
+  "en": "Selected",
+  "count": 16,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\SeasonSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\sheets\\MediaDetailsActionSheets.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\TierChoicePickerDialog.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\library\\components\\LibrarySharedComponents.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\library\\components\\SelectionIndicator.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSheets.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileGlassComponents.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\SettingsOverhaulComponents.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\CatalogRegionsSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_selected_desc",
+  "pt_missing": false
+ },
+ {
+  "en": "Cancel",
+  "count": 13,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\DetroitProfileUnlockDialog.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\PinComponents.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\IntegrationConnectDialogs.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\PluginsGlassComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "action_cancel",
+  "pt_missing": false
+ },
+ {
+  "en": "Close",
+  "count": 13,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\CreatorGiftDialogs.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\TierChoicePickerDialog.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\EpisodeSelectorPanel.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\DetroitCircleCropDialog.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\QuickProfileSwitcherDialog.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\PluginsGlassComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "recommender_close",
+  "pt_missing": false
+ },
+ {
+  "en": "Support CATFLIX",
+  "count": 8,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\SupportEuthopiarSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "support_chooser_title",
+  "pt_missing": false
+ },
+ {
+  "en": "Back",
+  "count": 7,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\sheets\\MediaDetailsActionSheets.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\library\\components\\LibrarySharedComponents.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\SettingsOverhaulComponents.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\RepoPluginsScreen.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_back",
+  "pt_missing": false
+ },
+ {
+  "en": "Disconnect",
+  "count": 7,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\CastPickerSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "action_disconnect",
+  "pt_missing": false
+ },
+ {
+  "en": "IMDb",
+  "count": 7,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\components\\MediaCard.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\CastMemberDialog.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\EpisodeShelfAndSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\MediaDetailsLayoutPresets.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\MoreLikeThisSection.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "skip-brand"
+ },
+ {
+  "en": "Done",
+  "count": 6,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\MultiEpisodeDownloadSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\CreatorGiftDialogs.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\SeedPickerSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\PluginsGlassComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "action_done",
+  "pt_missing": false
+ },
+ {
+  "en": "Love of Your Life",
+  "count": 6,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Uninstall",
+  "count": 6,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\RepoPluginsScreen.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\ProviderDetailSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "CATFLIX",
+  "count": 5,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\components\\TopHeaderBar.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\splash\\AppIgnitionSequence.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "skip-brand"
+ },
+ {
+  "en": "Delete",
+  "count": 5,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\library\\tabs\\PlaylistDetailView.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileManagementSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "library_action_delete",
+  "pt_missing": false
+ },
+ {
+  "en": "Equipped",
+  "count": 4,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\CreatorGiftDialogs.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Reset",
+  "count": 4,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\DetroitCircleCropDialog.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\CatalogRegionsSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "recommender_reset",
+  "pt_missing": false
+ },
+ {
+  "en": "Add to playlist",
+  "count": 3,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\sheets\\MediaDetailsActionSheets.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\longpress\\GlassMenuSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Application Updates",
+  "count": 3,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "settings_page_updates_title",
+  "pt_missing": false
+ },
+ {
+  "en": "Clear",
+  "count": 3,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\SeedPickerSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\PluginsGlassComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "action_clear",
+  "pt_missing": false
+ },
+ {
+  "en": "Clear search",
+  "count": 3,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\CatalogRegionsSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "settings_search_clear_desc",
+  "pt_missing": false
+ },
+ {
+  "en": "Dismiss",
+  "count": 3,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\SkipIntroOverlay.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "player_dismiss_desc",
+  "pt_missing": false
+ },
+ {
+  "en": "Installing...",
+  "count": 3,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\PluginsGlassComponents.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\ProviderDetailSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "New playlist",
+  "count": 3,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\sheets\\MediaDetailsActionSheets.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\library\\components\\CreatePlaylistDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "library_new_playlist",
+  "pt_missing": false
+ },
+ {
+  "en": "Not responding",
+  "count": 3,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\PluginManagerViewModel.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\ProviderDetailSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Open-Source Licenses",
+  "count": 3,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Paste",
+  "count": 3,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\IntegrationConnectDialogs.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\PluginsGlassComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Refresh",
+  "count": 3,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupportersWallScreen.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Retry",
+  "count": 3,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\RepoPluginsScreen.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\PluginsGlassComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "action_retry",
+  "pt_missing": false
+ },
+ {
+  "en": "Sign in with Google",
+  "count": 3,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_google_sign_in",
+  "pt_missing": false
+ },
+ {
+  "en": "Supporters Wall",
+  "count": 3,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "settings_page_supporters_title",
+  "pt_missing": false
+ },
+ {
+  "en": "Update all",
+  "count": 3,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\RepoPluginsScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Watched",
+  "count": 3,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\MultiEpisodeDownloadSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\EpisodeSelectorPanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "details_watched_desc",
+  "pt_missing": false
+ },
+ {
+  "en": "1 per profile",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_one_per_profile",
+  "pt_missing": false
+ },
+ {
+  "en": "About CATFLIX",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "settings_page_about_title",
+  "pt_missing": false
+ },
+ {
+  "en": "Allow P2P torrent streams",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Audio enhancements",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Auto (Adaptive)",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerViewModel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Automatic Crash Reporting",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Avatars",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_avatars",
+  "pt_missing": false
+ },
+ {
+  "en": "Best match",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadHeroCard.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\search\\SearchComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "search_sort_best_match",
+  "pt_missing": false
+ },
+ {
+  "en": "Bug Fixes & Improvements",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\components\\UpdateInfoDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "CATFLIX TV",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TvCompanionSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "settings_page_tv_title",
+  "pt_missing": false
+ },
+ {
+  "en": "CATFLIX TV Companion",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\CastPickerSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Change",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_photo_change",
+  "pt_missing": false
+ },
+ {
+  "en": "Collector avatars",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_collector_avatars",
+  "pt_missing": false
+ },
+ {
+  "en": "Connect",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "action_connect",
+  "pt_missing": false
+ },
+ {
+  "en": "Creator Gift Box",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "settings_page_gifts_title",
+  "pt_missing": false
+ },
+ {
+  "en": "Debrid Cloud Services",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Delete this profile?",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileManagementSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Details",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\longpress\\TrailerCardSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "hero_details",
+  "pt_missing": false
+ },
+ {
+  "en": "Direct",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadHeroCard.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourceRow.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Disconnect TV",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\navigation\\AppNavHost.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Downloaded",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\MultiEpisodeDownloadSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "details_downloaded",
+  "pt_missing": false
+ },
+ {
+  "en": "Edit profile",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileManagementSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Enter 4-digit PIN",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\DetroitProfileUnlockDialog.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\PinComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Forget",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "General stability enhancements, playback optimization and performance updates.",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\components\\UpdateInfoDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Got it",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\RepoPluginsScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Help & Feedback",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "settings_page_help_feedback_title",
+  "pt_missing": false
+ },
+ {
+  "en": "I've paid — check now",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Live scrobbling",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Mute",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerGestures.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvRemotePadComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Night Mode DRC",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Now playing",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSheets.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "OAuth 2.0 PKCE",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\IntegrationConnectDialogs.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "skip-brand"
+ },
+ {
+  "en": "Off",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Open",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Pixel scenes",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_pixel_scenes",
+  "pt_missing": false
+ },
+ {
+  "en": "Playlist name",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\sheets\\MediaDetailsActionSheets.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\library\\components\\CreatePlaylistDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Privacy Architecture",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Replay",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Report a Bug",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Request a Feature",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Share",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\longpress\\GlassMenuSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\longpress\\TrailerCardSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "details_share",
+  "pt_missing": false
+ },
+ {
+  "en": "Subtitles",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "player_subtitles_desc",
+  "pt_missing": false
+ },
+ {
+  "en": "Support via Ko-fi, Buy Me a Coffee, or GitHub Sponsors to keep CATFLIX free",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Switch Profile",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\DetroitProfileUnlockDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sync now",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Text color",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "This provider will be removed from your stream aggregator and will no longer query for links.",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\RepoPluginsScreen.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\ProviderDetailSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Volume Down",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerGestures.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvRemotePadComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Volume Up",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerGestures.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvRemotePadComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Who's watching?",
+  "count": 2,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileManagementSheet.kt",
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\QuickProfileSwitcherDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "& addons",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "1. Loaded (Mixed P2P and Direct)",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "1. Open…  2. Tap…",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "100% Kotlin Jetpack Compose Material3 with fluid springs",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "2. Single Type (No Tabs)",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "3. Loading State",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "4. Empty Filter State",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "5. Error State",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "6. Downloading State",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "ADD REPOSITORY",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "ADD STREMIO ADDON",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "AIzaSy…",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "AMOLED True Black",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "AN INDEPENDENT ANDROID APP",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupportersWallScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "API key for recommendations",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "ASSOCIATE PRODUCERS",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupportersWallScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Across Spider-Verse",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\onboarding\\OnboardingPosterMarquee.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Active",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\QuickProfileSwitcherDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_active",
+  "pt_missing": false
+ },
+ {
+  "en": "Active Debrid provider",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Active pass",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Active scrapers",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Add Follow-Up",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Add Profile",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileManagementSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Add a manifest URL above to install community addons.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Add a repository URL above to discover scrapers.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Add movies or series from any details screen.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\library\\tabs\\PlaylistDetailView.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Add to watchlist",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\sheets\\MediaDetailsActionSheets.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "hero_add_to_watchlist",
+  "pt_missing": false
+ },
+ {
+  "en": "Add your sources",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\walkthrough\\SpotlightWalkthroughOverlay.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Addons",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Adjust home catalog poster card dimensions (Compact, Balanced, Large)",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Adjust pre-loaded memory buffer (clamped to device RAM)",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Adjust video frame scaling and crop",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "AllDebrid API key",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Allow / Disable P2P Streams",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Already supported? Link or shift receipt",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Americas & Middle East",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\CatalogRegionsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "An archivist reconstructs a demolished wing from cassette logs, uncovering who erased the final floor.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Animated scenes & collector avatars",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Animation",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "search_genre_animation",
+  "pt_missing": false
+ },
+ {
+  "en": "Anime Crisp",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\subtitles\\SubtitlePreset.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "App Language",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "App text size",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "App version, open-source licenses, GitHub repository and acknowledgments",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Apple Glass",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\subtitles\\SubtitlePreset.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Apply Crop",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\DetroitCircleCropDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Apply custom font to",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Arcane",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\onboarding\\OnboardingPosterMarquee.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Aspect Ratio",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "player_aspect_ratio_desc",
+  "pt_missing": false
+ },
+ {
+  "en": "Attack on Titan",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\onboarding\\OnboardingPosterMarquee.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Audio",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Audio Decoder",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Audio Decoder (Auto / System / FFmpeg)",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Audio Passthrough",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Audio decoder",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Audio passthrough",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Audio tracks",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Auto",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_quality_auto",
+  "pt_missing": false
+ },
+ {
+  "en": "Auto-Play Next Episode",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Auto-Skip Intro",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Auto-attaches app version, device & active plugins — posted straight to our bug tracker",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Auto-clear P2P cache on exit",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Auto-delete stale cache after",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Auto-downloads OpenSubtitles & SubDL matching tracks",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Auto-play next episode",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "settings_autoplay_next_title",
+  "pt_missing": false
+ },
+ {
+  "en": "Auto-skip intro",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Auto-switch to next healthy provider if a video source stalls or fails",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Auto-sync active",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Automatic Cache Cleanup & Limit",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Automatic Update Checks",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Automatic cache cleanup",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Automatically queue next chapter when episode concludes",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Automatically switches to backup server if current stream stalls",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Automatically tests every live Gemini model available on your key.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "BACKED BY YOU",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupportersWallScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Back online",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\components\\OfflineBanner.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Back to Remote",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Back to categories",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\sheets\\MediaDetailsActionSheets.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Backdrop opacity",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Background",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Background opacity",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Backspace",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\PinComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Backup restored",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Backup your app settings and plugin repositories safely",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Be the first name on the credits.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupportersWallScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Best",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Blade Runner 2049",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\onboarding\\OnboardingPosterMarquee.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Blend up to 4 countries or languages into your Home feed",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Bold caption text",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Breaking Bad",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\onboarding\\OnboardingPosterMarquee.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Brightness",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerGestures.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Browse Folder",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Browse all historical versions and APKs on GitHub",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Buffer",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Build 2026.10",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Built-in library",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Buy Me a Coffee",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "support_provider_bmac_title",
+  "pt_missing": false
+ },
+ {
+  "en": "Cache Breakdown",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Cache Maintenance",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Caption animation",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Caption background",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Caption font",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Caption font size",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Caption position",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Card Scale Size",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Cast",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\icons\\LucideIcons.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Catalog Regions",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Catalog regions",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\CatalogRegionsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "settings_catalog_regions_title",
+  "pt_missing": false
+ },
+ {
+  "en": "Change PIN",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_change_pin",
+  "pt_missing": false
+ },
+ {
+  "en": "Check GitHub Releases automatically when launching CATFLIX",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Check for new GitHub releases, view changelog and install APK updates",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Check for newer releases and view changelog",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Choose",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Choose App Storage",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Choose Classic, Monograph, Poster Ledger, Screening Room, or Key Art layout",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Choose Rewards",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\UnopenedDropRevealCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Choose a drop",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Choose a profile",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\QuickProfileSwitcherDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Choose a verified app storage volume so direct, HLS, and torrent downloads save cleanly.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Choose whether imported files replace headings, body copy, or the whole app",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Cinema",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\subtitles\\SubtitlePreset.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Clear Cache & Storage",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Clear all",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "search_clear_all",
+  "pt_missing": false
+ },
+ {
+  "en": "Clear all cache",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Clear all cache?",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Clear field",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\IntegrationConnectDialogs.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Clear filter",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\CatalogRegionsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Clear image disk cache, HTTP network cache and manage downloaded videos",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Close trailer",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\components\\TrailerPlayerSurface.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "details_close_trailer_desc",
+  "pt_missing": false
+ },
+ {
+  "en": "Cloud addons",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Community & Source",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Community Channels",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Compose",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Compresses dynamic range so loud sounds are tempered",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Condensed metadata font",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Configuration Backup",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Configuration has been restored successfully. Restart CATFLIX now to apply all changes.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Configure Addon",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Configure Real-Debrid, AllDebrid and TorBox for high-speed streaming",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Configure custom storage location on device for offline saved media",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Configure max cache ceiling, retention period, and P2P exit pruning",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Connect via Wi-Fi IP and 6-digit PIN shown on TV",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\CastPickerSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Continue in browser",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\IntegrationConnectDialogs.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Controls & Automations",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Controls & display",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Copy link",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\SupportEuthopiarSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Couldn't load sources",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Create and add",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\sheets\\MediaDetailsActionSheets.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Create playlist",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\library\\components\\CreatePlaylistDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "library_create_playlist",
+  "pt_missing": false
+ },
+ {
+  "en": "Credits",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupportersWallScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Crisp outline or shadow for bright scenes",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Crop Avatar",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\DetroitCircleCropDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Custom font file",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Custom lists & playlists",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Customize caption presets, font, color, edge outline, backdrop, animation, and placement",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Cyberpunk: Edgerunners",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\onboarding\\OnboardingPosterMarquee.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Decrease",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\SettingsOverhaulComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Default Audio Language",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Default Stream Quality",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Default Subtitle Language",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Default audio language",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Default stream quality",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Default subtitle language",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Delete Playlist?",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\library\\tabs\\PlaylistDetailView.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "library_delete_playlist_title",
+  "pt_missing": false
+ },
+ {
+  "en": "Delete font",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Delete playlist",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\library\\tabs\\PlaylistDetailView.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Delete profile",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Delete repository?",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Diagnostic probe",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\ProviderDetailSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Diagnostics & Privacy",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Dialogue Clarity Boost",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Direct APK Asset",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Direct digital bitstream multichannel pass-through to AV receiver",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Disable fluid spring animations and transitions for performance",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Discard",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Discard changes?",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Disconnect Google Account",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Disconnect Simkl?",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Disconnect Trakt.tv?",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Discord @handle or Email (Optional)",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Discord Community",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Dismiss update banner",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\components\\HomeUpdateBanner.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Display scale for dialogue text",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Done · Keep in Vault",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\CreatorGiftDialogs.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Double Tap Seek Interval",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Double tap forward/backward skip duration (5s, 10s, 15s, 30s)",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Double tap to forward / rewind interval",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Down",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvRemotePadComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Download",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\longpress\\TrailerCardSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "details_download",
+  "pt_missing": false
+ },
+ {
+  "en": "Download Directory",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Download Storage Notice",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Download all",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\library\\tabs\\PlaylistDetailView.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Download directory",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Download episodes",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\MultiEpisodeDownloadSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Download location",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Download over Wi-Fi only",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Downloaded media files will be saved in app storage for offline playback. You can switch between Internal Storage and SD Card anytime in Settings.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Downloads",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "download_channel_name",
+  "pt_missing": false
+ },
+ {
+  "en": "Downloads & Offline Storage",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Drag to frame, adjust zoom below",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\DetroitCircleCropDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Dune: Part Two",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\onboarding\\OnboardingPosterMarquee.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "END OF REEL · HOUSE LIGHTS UP",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupportersWallScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "EUTH-XXXX-XXXX-XXXX",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "EXECUTIVE PRODUCERS · MONTHLY",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupportersWallScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Early access",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "East & Southeast Asia",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\CatalogRegionsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Email used at checkout",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Enable Debrid services",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Enable or disable tactile vibration on taps, toggles, and gestures",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Enables GPU surface decoding for 4K & HEVC",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Encrypted on this phone only. Never synced or sent to CATFLIX.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Engine & Build Stack",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "English — Concurrent scraper",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Enhances vocal frequencies for clearer speech",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Enter 4-digit PIN to access",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\DetroitProfileUnlockDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Enter 4-digit PIN to switch in",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\PinComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Enter a gift or drop code (e.g. EUTH-7K9P-M2XQ-4VTR).",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Episode 1",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Episodes",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\icons\\LucideIcons.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "player_episodes",
+  "pt_missing": false
+ },
+ {
+  "en": "Equip",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Equip on profile",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\CreatorGiftDialogs.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Europe & Turkey",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\CatalogRegionsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Evicts oldest P2P & stream chunks first when exceeded",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "ExoPlayer, Jetpack Compose, Coil, Haze, Material3",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Explore",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Export & Import Configuration",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Export configuration",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Export failed",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "External online subtitles",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "FFmpeg decodes AC3, EAC3, DTS, TrueHD & multi-channel tracks",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Failed",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\MultiEpisodeDownloadSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "library_status_failed",
+  "pt_missing": false
+ },
+ {
+  "en": "Failed to load repository",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\RepoPluginsScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Fetching manifest and resolving sources.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\PluginsGlassComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Filter catalog for younger viewers",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Finding more sources",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSheets.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Finish setup",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\walkthrough\\SpotlightWalkthroughOverlay.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Floating cinema poster fly-out with optical glass context menu",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\longpress\\LongPressStyle.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Folder not supported",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Font",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Forever",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Forward 10 seconds",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Free and open source on Mobile and TV",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Free and open source. If it is part of your evenings, your support helps keep it going.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\SupportEuthopiarSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Frees BitTorrent stream chunks right after leaving playback",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Frees artwork, video buffers, P2P pieces & HTTP temp files",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Frieren",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\onboarding\\OnboardingPosterMarquee.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "GPU decoding acceleration for HEVC and 4K streams (restart required)",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Gift Box",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupportersWallScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "GitHub API",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "GitHub Issues",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "GitHub Releases",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "GitHub Releases Page",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "GitHub Repository",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Google",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_google_desc",
+  "pt_missing": false
+ },
+ {
+  "en": "Google AI Studio",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Google AI Studio Key",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Google Cloud Account",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Google Cloud Sync",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Google account",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Guest",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Guide",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "HD",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\longpress\\SharedParts.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "HW Accel",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Haptic Feedback",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Hardware Video Acceleration",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Hardware video acceleration",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Hidden for 6 hours, never shown to supporters",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Hide avatar",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "High Contrast",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\subtitles\\SubtitlePreset.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "History",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Home",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_preview_tab_home",
+  "pt_missing": false
+ },
+ {
+  "en": "Horizontal alignment",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "How should we reach back out?",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "If an imported file is missing or unreadable at launch, CATFLIX safely falls back to Device System without crashing.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Import and export completed series, anime, and movie records",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Import configuration",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Inception",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\onboarding\\OnboardingPosterMarquee.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Include BitTorrent and magnet sources",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Include beta and release-candidate builds from GitHub",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Include or hide BitTorrent and magnet swarm sources across providers & addons",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Included when you support CATFLIX.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Increase",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\SettingsOverhaulComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "India",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\CatalogRegionsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_region_tab_india",
+  "pt_missing": false
+ },
+ {
+  "en": "Inline 16:9 trailer preview sheet with quick actions",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\longpress\\LongPressStyle.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Install",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\RepoPluginsScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Install a repository",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\walkthrough\\SpotlightWalkthroughOverlay.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Install a streaming provider plugin from a repository to play movies and series.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\NoStreamingEngineDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Install addon",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Install any Stremio HTTP addon (manifest.json or stremio://) for additional Movies, Series, Anime, Debrid, and Torrent catalogs & streams.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Install community repositories to discover providers.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Install provider",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\ProviderDetailSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Install repository",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Installation complete",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\PluginsGlassComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Installation failed",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\PluginsGlassComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Installed",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\RepoPluginsScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Insufficient Storage",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Integrations",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "settings_page_integrations_title",
+  "pt_missing": false
+ },
+ {
+  "en": "Interstellar",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\onboarding\\OnboardingPosterMarquee.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Intro duration",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Join the Credits",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupportersWallScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Jumps past opening sequence automatically",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Keep",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileManagementSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Keep bookmarks synchronized between CATFLIX and Trakt",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Keep editing",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Keeps cards and pills consistent across different Android display sizes",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Kids profile",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_kids_title",
+  "pt_missing": false
+ },
+ {
+  "en": "Ko-fi",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "support_provider_kofi_title",
+  "pt_missing": false
+ },
+ {
+  "en": "LIVE INTERFACE STAGE",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Latest GitHub Release",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Latest Release Information",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Left",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvRemotePadComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Legend",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Link Supporter Receipt",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Link or shift a supporter receipt",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Link receipt ID",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Linked repos",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Live help, #support-hub forms, releases & Member perks",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Living Room",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_name_hint",
+  "pt_missing": false
+ },
+ {
+  "en": "Local disk usage",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Lock",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\icons\\LucideIcons.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Lock Screen Gestures",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Locked",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileManagementSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Long-Press Sheet Style",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Love of Your Life.2024.1080p.Direct",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Love of Your Life.2024.1080p.Web-DL",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Love of Your Life.2024.2160p.HDR.DDP5.1",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Love of Your Life.2024.720p.Direct",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Love of Your Life.2024.720p.Web-DL",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Make your profile move.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Makes dialogue thicker and easier to scan",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Manage Profiles",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\QuickProfileSwitcherDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Manage scraping repositories, community sources, live tester and priority",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Mark episodes and movies watched automatically at 80% playback",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Max cache limit",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Maybe later",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\NoStreamingEngineDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Media Details Layout",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Media Engine",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Media3",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Media3 ExoPlayer v1.5 with hardware GPU surface tunneling",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Member",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Member Plus",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Members and donators supporting CATFLIX",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Minimal",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_minimal",
+  "pt_missing": false
+ },
+ {
+  "en": "Monthly",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "More options",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\library\\components\\LibrarySharedComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Move",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\CreatorGiftDialogs.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Move gifted look?",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Move here",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Multi-device",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Mute TV",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvRemotePadComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "My Support Tickets",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Names, avatars, and public notes come from verified supporter contributions. Emails remain strictly private.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupportersWallScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Nearby TVs on Wi-Fi",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Netflix",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\subtitles\\SubtitlePreset.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Next episode",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "player_next_episode",
+  "pt_missing": false
+ },
+ {
+  "en": "Next episode countdown",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "No Stremio addons installed",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "No additional audio tracks found",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "No playlists yet",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\sheets\\MediaDetailsActionSheets.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "library_playlists_empty_title",
+  "pt_missing": false
+ },
+ {
+  "en": "No repositories yet",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "No scrapers installed",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "No sources yet",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\home\\HomeViewModel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "error_no_sources_title",
+  "pt_missing": false
+ },
+ {
+  "en": "None",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_none",
+  "pt_missing": false
+ },
+ {
+  "en": "Normalize phone scaling",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Normalizes sudden loud sound effects",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Not interested",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\longpress\\GlassMenuSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Not now",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Nudge captions into black letterbox bars or above hardcoded text",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Number of seconds to skip on double tap",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "OK",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvRemotePadComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "OPENING NIGHT",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupportersWallScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Offline",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\components\\OfflineBanner.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "library_offline",
+  "pt_missing": false
+ },
+ {
+  "en": "Offline — showing cached & downloaded titles",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\components\\OfflineBanner.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Offset",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "One profile per item",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\CreatorGiftDialogs.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "One-time",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Online",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\components\\OfflineBanner.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Open Gift Box",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Open Google AI Studio",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Open Private Support Ticket",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Open TV Remote",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\CastPickerSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Open a private 1-on-1 support ticket and track replies directly inside the app",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Open your Profile to link community streaming providers.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\walkthrough\\SpotlightWalkthroughOverlay.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Oppenheimer",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\onboarding\\OnboardingPosterMarquee.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Or scan from another device",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\SupportEuthopiarSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Outro duration",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Owned",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\TierChoicePickerDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "P2P downloads directly from BitTorrent peers and requires a torrent addon (e.g. Torrentio) with active seeds or a Debrid account. Use Direct for instant CDN downloads.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "PIN",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\QuickProfileSwitcherDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "PIN Protected",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileGlassComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "PIN lock",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_pin_title",
+  "pt_missing": false
+ },
+ {
+  "en": "PLAYING",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\EpisodeSelectorPanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Pair",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\CastPickerSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Pair Android TV over Wi-Fi, control playback, type with phone keyboard and push addons",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Pair a TV below to start playing",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Pair or open CATFLIX TV remote",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\CastPickerSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Pairing & scale",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Paste a repository link or sync the official repositories below to load providers.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\walkthrough\\SpotlightWalkthroughOverlay.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Paste code",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\IntegrationConnectDialogs.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Paste from clipboard",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Paste secret API key here...",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Paste your key",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Paused",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\MultiEpisodeDownloadSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "library_status_paused",
+  "pt_missing": false
+ },
+ {
+  "en": "Pick yours",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Picture-in-Picture",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Pill, cinema glass, or solid box behind text",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Pip",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\icons\\LucideIcons.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Placement",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Plan to Watch",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Play",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\search\\SearchComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "details_play",
+  "pt_missing": false
+ },
+ {
+  "en": "Play on TV",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\MediaDetailsScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Play trailer",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\longpress\\TrailerCardSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Playback",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "settings_section_playback",
+  "pt_missing": false
+ },
+ {
+  "en": "Playback & Progress",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Playback preferences",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Playback speed",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Playlist",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\longpress\\TrailerCardSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "details_playlist",
+  "pt_missing": false
+ },
+ {
+  "en": "Playlists",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "library_tab_playlists",
+  "pt_missing": false
+ },
+ {
+  "en": "Playlists & Collections",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Plays the subsequent chapter automatically",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Plugins",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Plugins & Add-ons",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Plugins & Repositories",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Plugins & addons",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Plugins & scrapers",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\walkthrough\\SpotlightWalkthroughOverlay.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Pre-loads forward video stream into memory",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Prefer same source",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\MultiEpisodeDownloadSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Preferred audio track when multiple languages exist",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Preferred subtitle language (stays off if unavailable)",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Preferred video resolution when playback begins",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Presets",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Prevent media downloading when operating on cellular data",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Prevents downloading large media tracks over cellular data",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Previous episode",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Primary engine used to resolve cloud torrent streams",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Privacy & Security",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Private Support Tickets",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Proceed",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Profile avatar preview",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Profile backdrop preview",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Profile name",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_name_label",
+  "pt_missing": false
+ },
+ {
+  "en": "Profile role",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_role_label",
+  "pt_missing": false
+ },
+ {
+  "en": "Profiles",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Prunes expired video & P2P chunks automatically while keeping posters fast",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Public technical issue tracker & open-source changelog",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Pure pitch-black background with zero atmospheric color haze for OLED displays",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Push Debrid",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Push addons",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Quality",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\MultiEpisodeDownloadSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "player_quality",
+  "pt_missing": false
+ },
+ {
+  "en": "Quick presets",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Real-Debrid API key",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Receipt email",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Receipt or transaction ID",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Receive Pre-Release Updates",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Reconnect",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\navigation\\AppNavHost.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Reduce Motion",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Refresh models",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Release Feed",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Release Notes & Changelog",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Release Preview",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\components\\UpdateInfoDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Release drops & quick announcements (@CATFLIX)",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Remove",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\library\\tabs\\PlaylistDetailView.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "library_action_remove",
+  "pt_missing": false
+ },
+ {
+  "en": "Remove PIN",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_remove_pin",
+  "pt_missing": false
+ },
+ {
+  "en": "Remove from Playlist?",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\library\\tabs\\PlaylistDetailView.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Remove from watchlist",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\sheets\\MediaDetailsActionSheets.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Removed from Watchlist",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\components\\AppSnackbar.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Replay Setup Walkthrough",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Report bugs, suggest features, open private tickets & manage crash logs",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Require a 4-digit PIN to switch in",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_pin_subtitle",
+  "pt_missing": false
+ },
+ {
+  "en": "Reset caption style",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Reset defaults",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "settings_appearance_reset_confirm",
+  "pt_missing": false
+ },
+ {
+  "en": "Reset playback defaults",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Reset playback defaults?",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Reset typography defaults",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Reset typography?",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Resolution",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Restart now",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Restart required",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Restore",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Restore app layout, user profiles, and repository sources from backup file",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Restore backup",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Restore configuration?",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Restore failed",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Restores Device System font, phone scale normalization, and Standard text size. Imported font files stay saved until deleted.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Restoring this backup will replace current settings, profiles, and repository configurations.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Resume points sync",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Rewind 10 seconds",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Right",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvRemotePadComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "SPECIAL THANKS",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupportersWallScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "SUPPORTER PERKS",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Save key",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Save preferences, user profiles, and repository configurations to JSON",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Saved",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "library_tab_saved",
+  "pt_missing": false
+ },
+ {
+  "en": "Scales titles, metadata, and body copy independently of Android defaults",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Scan for CATFLIX TV",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Scan for devices",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\CastPickerSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Scan from another device using your Google email",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Scenes",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Search Online Subtitles",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Search countries or languages",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\CatalogRegionsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Search movies, series, anime…",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\SeedPickerSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Searching for more sources...",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Seconds before next episode automatically starts",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Seconds skipped at end credits",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Seconds skipped on opening theme",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Section Header Style",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Seek Interval",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Seek interval",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Select preview style: Hero peek, Glass menu, Tinted resume, Trailer card, Pill actions, Reaction list",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Select role",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_select_role_desc",
+  "pt_missing": false
+ },
+ {
+  "en": "Select season",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\SeasonSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Select your supporter rewards below. Items you already own stay marked so you never waste a pick.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\TierChoicePickerDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Send Dolby and DTS audio directly to receivers",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Send Feedback",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Send Reply",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Send a bug report with auto-attached device, OS, version & plugin diagnostics",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Send playback progress & mark watched automatically",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Send text to TV",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sends anonymous stack traces and screen trail on next launch so crashes get fixed fast. Zero emails, tokens, or watch history ever leave your phone.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Set preferred resolution (Auto, 1080p, 720p, 480p)",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Set up plugins",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\NoStreamingEngineDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Set your preferred default audio language (English, Hindi, etc.)",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Set your preferred default subtitle language or keep subtitles off",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Settings",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "settings_title",
+  "pt_missing": false
+ },
+ {
+  "en": "Settings & Preferences",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Setup & Onboarding",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Share an idea directly to Discord #feature-requests with community voting",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Shift Supporter Perks Here?",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Shogun",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\onboarding\\OnboardingPosterMarquee.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Shuffle",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sign in",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sign in so unlocked cosmetics stay synced across reinstalls and devices.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sign in to track replies in-app",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sign in with Google first to link your supporter receipt (Buy Me a Coffee, Ko-fi, GitHub Sponsors, or Razorpay) and keep supporter perks tied safely to your account.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sign in with Google to claim it automatically.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sign in with Google to get a free key.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Signed-in Google accounts can view ticket status and read support replies right here.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Similar to…",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\SeedPickerSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "recommender_similar_to",
+  "pt_missing": false
+ },
+ {
+  "en": "Simkl",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\IntegrationConnectDialogs.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Simkl Watchlist & History",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Simkl Watchlist Sync",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Single static weight detected. Bold headings use synthesized weight; variable TTF/OTF files look sharpest.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Skip",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\walkthrough\\SpotlightWalkthroughOverlay.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_skip",
+  "pt_missing": false
+ },
+ {
+  "en": "Skip Version",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\components\\UpdateInfoDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Skip title and opening sequence credits automatically",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sleep Timer",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sleep timer",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Smart Provider Failover",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Smart Source Failover",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Smart stream failover",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Smooth transition whenever a new line appears",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Software Update",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\components\\UpdateInfoDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Source & Releases",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Source code, issue tracking & release notes",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sources",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "settings_sources_title",
+  "pt_missing": false
+ },
+ {
+  "en": "Speed",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\icons\\LucideIcons.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "player_speed",
+  "pt_missing": false
+ },
+ {
+  "en": "Spirited Away",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\onboarding\\OnboardingPosterMarquee.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Starts with AIza…",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Steps to Reproduce (Optional)",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Stop",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Storage & cache",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\StorageSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "settings_storage_cache_title",
+  "pt_missing": false
+ },
+ {
+  "en": "Stored privately in app storage · 8 MB max",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Stream high-bitrate torrents directly from cloud caches",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Streaming & Quality",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Streaming provider needed",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\NoStreamingEngineDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Streaming, streamlined",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Submit a feature idea directly to Discord #feature-requests with community voting",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Subtitle synchronization",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Subtitle timing",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Subtitles & Captions",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Subtitles & Captions Styling",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Succession",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\onboarding\\OnboardingPosterMarquee.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Support CATFLIX QR Code",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\SupportEuthopiarSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Supporter",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Supporter Plus",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Supports",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\ProviderDetailSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Supports CATFLIX Official Plugins & Nuvio-compatible JS repositories. Tap Sync below for official curated sources.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Switch TV",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Switch audio decoding engine for unsupported AC3, EAC3, DTS, or TrueHD tracks",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Switch between Cinema Mix, Inter Classic, JetBrains, Serif, or import .ttf/.otf files",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Switch between poster-tinted bleed and frosted acrylic glass tab",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Switch catalog section ornamentation (Accent bar, Eyebrow, Rule line)",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Switch display language across English, Hindi, Spanish, Portuguese, Arabic, French, Indonesian, or Turkish",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Switch to backup streams on stalls or dead links",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sync categories",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sync completed watch history and badges with your profile",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sync continue watching position and watch history",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sync continue watching, watchlist, playlists & settings",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sync installed provider scrapers, repos & Stremio add-ons",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sync official repositories",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sync personal Trakt lists as in-app playlists",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sync saved titles and custom status across devices",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sync subtitle styling, player gestures & theme settings",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sync user-created custom playlists and collections",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Sync watching history, progress and ratings with Trakt",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Synchronize Continue Watching progress with Trakt playback",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Synchronize TV and movie watchlists with Simkl",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Syncing...",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Syncing…",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "THREADING THE REEL",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupportersWallScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "TV Companion & Remote",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TvCompanionSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "TV IP (e.g. 192.168.1.42)",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "TV Keyboard",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "TV Menu",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "TV Setup & Sync",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Tap 'Check for Updates' above to query GitHub Releases",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Tap Plugins & Scrapers to manage repositories and active providers.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\walkthrough\\SpotlightWalkthroughOverlay.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Tap the artwork above to preview",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Tap to equip",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Target Platform",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Telegram Channel",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Test the 3-step interactive spotlight guide",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Testing live models on your key…",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Testing...",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Text edge",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Text edge & outline",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Text size",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Thank you for supporting CATFLIX",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "The Architecture of Silence",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "The Batman",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\onboarding\\OnboardingPosterMarquee.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "The Dark Knight",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\onboarding\\OnboardingPosterMarquee.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Third-Party Libraries & Notices",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Third-party open-source software libraries, legal credits and notices",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "This playlist is empty",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\library\\tabs\\PlaylistDetailView.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "This will remove the Stremio addon manifest.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "This will remove the provider from active resolution.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "This will return video stream quality, buffer memory allocation, seek jump intervals, countdown automations, and closed-caption styles to their original defaults.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Tip: Scan TV's QR code with camera to pair",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvCompanionSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Title",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Toggle anonymous crash stack trace reporting with zero PII",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Toggle key visibility",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Toggle visibility",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Top",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupportersWallScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Top 10 Row Style",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Top bar on your home screen",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "TorBox API key",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Trailer",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\longpress\\TrailerCardSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "details_trailer",
+  "pt_missing": false
+ },
+ {
+  "en": "Trakt",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\IntegrationConnectDialogs.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Trakt.tv Scrobbling",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Trakt.tv Tracking",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Try SW",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Try again",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupportersWallScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "search_try_again",
+  "pt_missing": false
+ },
+ {
+  "en": "Two-way sync between your CATFLIX watchlist and Simkl",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Typography & Fonts",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Typography style for dialogue lines",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "UI Toolkit",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Understood",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\DownloadSourcesSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Undo",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\components\\AppSnackbar.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "action_undo",
+  "pt_missing": false
+ },
+ {
+  "en": "Uninstall Addon",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Uninstall provider",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\plugins\\ProviderDetailSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Universal responsive support for Phone, Tablet, Foldable & Android TV",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Unlock",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\icons\\LucideIcons.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "player_unlock_short",
+  "pt_missing": false
+ },
+ {
+  "en": "Unlock the full vault",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Unlocked",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Unwrap creator gifts, redeem gift codes, supporter perks & Premium Cosmetics",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Up",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvRemotePadComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Update Addon",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Update Preferences",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\UpdateSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Update all repositories and addons",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Update available",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\components\\TopHeaderBar.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Update repository plugins",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PluginsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Upgrade",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Upload custom photo",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "onboarding_profile_upload_desc",
+  "pt_missing": false
+ },
+ {
+  "en": "Use Oswald for ratings, badges, and timestamps",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\TypographySettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Use matching provider across episodes",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\downloads\\MultiEpisodeDownloadSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Verified Buy Me a Coffee, Ko-fi, GitHub Sponsors, and Razorpay patrons appear here automatically with their tier and optional note. Emails stay strictly private.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupportersWallScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Verify & link",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\IntegrationConnectDialogs.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Verifying…",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\IntegrationConnectDialogs.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Video Buffer Size",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Video Decoder",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\player\\PlayerSidePanel.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Video buffer size",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\PlaybackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "View Members and supporters helping keep CATFLIX free and ad-free",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "View details",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\longpress\\GlassMenuSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Vol +",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvRemotePadComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Vol -",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\tv\\TvRemotePadComponents.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Waiting for CATFLIX Support to reply. You can add more details below anytime.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Watch Live",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\details\\PlaybackTarget.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "reuse",
+  "key": "playback_watch_live",
+  "pt_missing": false
+ },
+ {
+  "en": "Watch history",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Watch history and personal settings will be permanently removed. This cannot be undone.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Watch history sync",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Watchlist & Bookmarks",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\components\\GoogleCloudAccountCard.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Watchlist two-way sync",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Wi-Fi Only Downloads",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Working models on your key",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\recommender\\GeminiKeySetupSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Worldwide",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\CatalogRegionsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Write a reply…",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\HelpAndFeedbackSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "You have unsaved changes that will be lost.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\ProfileStudioSheet.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Your automated watchlist and episode progress sync with Simkl will be unlinked.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\IntegrationsSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Your collection",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\GiftBoxScreen.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Zero ads. Zero locked streams. Built by one indie developer — support keeps servers running and cosmetics are a thank-you.",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\SupporterPreviewTease.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Zero telemetry & local storage",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Zero telemetry architecture, local cryptographic keys and no tracking guarantees",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\search\\SettingsSearch.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Zero-telemetry, on-device encrypted keys, no central logs",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\settings\\pages\\AboutSettingsPage.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "Zoom Level",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\profile\\DetroitCircleCropDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ },
+ {
+  "en": "e.g. tx_9F24A8",
+  "count": 1,
+  "files": [
+   "app\\src\\main\\java\\com\\euthopiar\\ui\\gifts\\PremiereSupportDialog.kt"
+  ],
+  "kinds": [
+   "named"
+  ],
+  "action": "new"
+ }
+]

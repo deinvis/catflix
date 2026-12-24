@@ -1,0 +1,31 @@
+# Gradle / Android build
+.gradle/
+build/
+app/build/
+core/build/
+*/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE
+.idea/
+*.iml
+
+# Segredos e config local — nunca commitar
+local.properties
+google-services.json
+app/google-services.json
+client_secret_*.json
+*.jks
+*.keystore
+keystore.properties
+.env
+
+# Logs e saídas locais de build
+build_*.txt
+*.log
+
+# Sistema
+.DS_Store
+Thumbs.db
