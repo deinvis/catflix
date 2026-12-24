@@ -46,6 +46,13 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import com.catflix.core.model.MediaDetail
+import com.catflix.core.model.MediaType
+import com.catflix.data.preferences.PreferencesRepository
+import com.catflix.data.repository.LibraryRepository
+import kotlinx.coroutines.flow.first
 import com.catflix.R
 import com.catflix.ui.icons.LucideIcons
 import androidx.compose.material.icons.outlined.PlaylistAdd
@@ -153,7 +160,11 @@ fun MediaDetailsActionSheet(
 ) {
     val context = LocalContext.current
     val playlistRepository = remember { PlaylistRepository.getInstance(context) }
+    val preferencesRepository = remember { PreferencesRepository.getInstance(context) }
+    val libraryRepository = remember { LibraryRepository.getInstance(context) }
     val userPlaylists by playlistRepository.userPlaylists.collectAsState()
+    val favoriteIds by preferencesRepository.favoriteMediaIds.collectAsState(initial = emptySet())
+    val isFavorite = mediaId in favoriteIds
     val scope = rememberCoroutineScope()
     val reduceMotion = LocalReduceMotion.current
     val configuration = LocalConfiguration.current
@@ -370,11 +381,41 @@ fun MediaDetailsActionSheet(
                             WatchlistCategoryContent(
                                 title = cleanTitle,
                                 currentStatus = watchlistStatus,
+                                isFavorite = isFavorite,
                                 onSelectCategory = { statusKey, label ->
                                     onSelectWatchlistCategory?.invoke(statusKey, label)
                                     scope.launch {
                                         delay(250)
                                         dismissWithAnim()
+                                    }
+                                },
+                                onToggleFavorite = {
+                                    val nextFav = !isFavorite
+                                    scope.launch {
+                                        preferencesRepository.setFavorite(mediaId, nextFav)
+                                        if (nextFav && watchlistStatus.isNullOrBlank()) {
+                                            val existing = libraryRepository.getWatchlistEntity(mediaId).first()
+                                            if (existing == null) {
+                                                val resolvedType = if (isTvSeries) MediaType.TV_SERIES else MediaType.MOVIE
+                                                libraryRepository.setWatchlistStatus(
+                                                    MediaDetail(
+                                                        id = mediaId,
+                                                        title = cleanTitle,
+                                                        url = "",
+                                                        posterUrl = posterUrl,
+                                                        backdropUrl = backdropUrl,
+                                                        type = resolvedType,
+                                                        year = year,
+                                                        synopsis = null,
+                                                        provider = provider
+                                                    ),
+                                                    "TO_BE_WATCHED"
+                                                )
+                                            }
+                                        }
+                                        onPlaylistAction?.invoke(
+                                            if (nextFav) "Added to Favorites" else "Removed from Favorites"
+                                        )
                                     }
                                 },
                                 onNavigateToPlaylist = {
@@ -437,7 +478,9 @@ fun MediaDetailsActionSheet(
 private fun WatchlistCategoryContent(
     title: String,
     currentStatus: String?,
+    isFavorite: Boolean,
     onSelectCategory: (statusKey: String, label: String) -> Unit,
+    onToggleFavorite: () -> Unit,
     onNavigateToPlaylist: () -> Unit,
     onRemoveFromWatchlist: () -> Unit
 ) {
@@ -506,6 +549,19 @@ private fun WatchlistCategoryContent(
 
             HorizontalDivider(thickness = Dimens.HairlineWidth, color = EuthopiarGlassTokens.HairlineDivider)
         }
+
+        // "Favorites" toggle row
+        SheetActionRow(
+            icon = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+            iconTint = if (isFavorite) Color(0xFFFF4D6D) else TextPrimary.copy(alpha = 0.85f),
+            title = stringResource(R.string.library_filter_favorites),
+            hint = null,
+            isSelected = isFavorite,
+            showCheckbox = true,
+            onClick = onToggleFavorite
+        )
+
+        HorizontalDivider(thickness = Dimens.HairlineWidth, color = EuthopiarGlassTokens.HairlineDivider)
 
         // "Add to playlist" row
         SheetActionRow(
@@ -920,8 +976,10 @@ private fun SheetActionRow(
     icon: ImageVector,
     title: String,
     hint: String?,
+    iconTint: Color = TextPrimary.copy(alpha = 0.85f),
     isSelected: Boolean = false,
     showRadio: Boolean = false,
+    showCheckbox: Boolean = false,
     trailingIcon: ImageVector? = null,
     onClick: () -> Unit
 ) {
@@ -945,7 +1003,11 @@ private fun SheetActionRow(
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
-                role = if (showRadio) Role.RadioButton else Role.Button,
+                role = when {
+                    showRadio -> Role.RadioButton
+                    showCheckbox -> Role.Checkbox
+                    else -> Role.Button
+                },
                 onClick = onClick
             )
             .padding(vertical = Dimens.spacing12),
@@ -954,7 +1016,7 @@ private fun SheetActionRow(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = TextPrimary.copy(alpha = 0.85f),
+            tint = iconTint,
             modifier = Modifier.size(20.dp)
         )
 
@@ -989,7 +1051,7 @@ private fun SheetActionRow(
             }
         }
 
-        if (showRadio) {
+        if (showRadio || showCheckbox) {
             Spacer(modifier = Modifier.width(Dimens.spacing12))
             RoundSelectionIndicator(isSelected = isSelected)
         } else if (trailingIcon != null) {

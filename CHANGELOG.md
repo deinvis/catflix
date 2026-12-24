@@ -1,42 +1,22 @@
-## Catflix v1.0.11
+## Catflix v1.0.14
 
-- **Ajuste de Scheme em Deep Link do Trakt:** Corrigido o esquema do deep link em `auth/trakt/index.html` para minúsculo (`catflix://auth/trakt`) para garantir compatibilidade com navegadores mobile.
-- versionCode `42` → `43`, versionName `1.0.10` → `1.0.11`.
-
----
-
-## Catflix v1.0.10
-
-- **Estabilização Final Trakt PIN Code:** Garantido o suporte completo ao fluxo `urn:ietf:wg:oauth:2.0:oob` para autenticação no Trakt sem depender de hospedagem web externa.
-- versionCode `41` → `42`, versionName `1.0.9` → `1.0.10`.
+- **Paginação Completa no Histórico do Trakt:** Implementada paginação em loop (`page = 1` até `50`) na importação de histórico do Trakt, garantindo que centenas ou milhares de itens assistidos sejam baixados integralmente (em vez de limitar aos primeiros 100 itens).
+- versionCode `45` → `46`, versionName `1.0.13` → `1.0.14`.
 
 ---
 
-## Catflix v1.0.9
+## Catflix v1.0.13
 
-- **Migração do Trakt.tv para Fluxo PIN Code (`oob`):** Mudança definitiva para o padrão oficial Out-Of-Band do Trakt (`urn:ietf:wg:oauth:2.0:oob`), eliminando completamente a dependência de páginas web externas (evitando erros 404 e `invalid_redirect`). O Trakt exibe o código PIN na tela e o usuário o cola direto no app.
-- versionCode `40` → `41`, versionName `1.0.8` → `1.0.9`.
-
----
-
-## Catflix v1.0.8
-
-- **URL de Redirecionamento do Catflix no Trakt.tv:** Atualizada a URL padrão de callback do Trakt para o seu próprio GitHub Pages (`https://deinvis.github.io/catflix/auth/trakt/`).
-- versionCode `39` → `40`, versionName `1.0.7` → `1.0.8`.
+- **Resiliência de Pull de Histórico (Trakt & Simkl):** Removida a obrigatoriedade de cache prévio de imagem/pôster ao puxar itens assistidos remotos do Trakt e Simkl, garantindo que todo o histórico de assistidos e favoritos seja importado imediatamente sem saltar itens.
+- versionCode `44` → `45`, versionName `1.0.12` → `1.0.13`.
 
 ---
 
-## Catflix v1.0.7
+## Catflix v1.0.12
 
-- **Atualização do Addon Froststream:** Substituída a URL de manifesto do Froststream para a nova URL oficial (`https://froststream.cc/usr_cbfd7d87fa99d92e75b3/manifest.json`), com migração automática para addons salvos anteriormente.
-- versionCode `38` → `39`, versionName `1.0.6` → `1.0.7`.
-
----
-
-## Catflix v1.0.6
-
-- **Resiliência de Token Exchange do Trakt.tv:** Adicionados fallbacks múltiplos (`urn:ietf:wg:oauth:2.0:oob`, URIs com/sem barra e `catflix://auth/trakt`) para troca de tokens via PKCE e suporte a código PIN do Trakt.
-- versionCode `37` → `38`, versionName `1.0.5` → `1.0.6`.
+- **Botão de Favorito na Página de Detalhes:** Adicionada a opção de alternar **Favorito** diretamente na folha de ações da Lista/Watchlist na página de detalhes de mídia, com sincronização automática com a biblioteca e preferências.
+- **Hardening de Sincronização Trakt (v1.9.8):** Incorporadas melhorias de paginação, tratamento de autenticação expirada, guardas de refresh de token de uso único e serialização de sincronização concorrente.
+- versionCode `43` → `44`, versionName `1.0.11` → `1.0.12`.
 
 ---
 

@@ -1758,18 +1758,31 @@ class MediaSyncManager private constructor(
         profileId: String,
         traktGen: Long
     ): SubSyncOutcome {
-        val (initialToken, result) = withTraktTokenRetry(token) { t ->
-            traktClient.getHistory(t, page = 1, limit = 100)
-        }
-        var activeToken = initialToken
-        if (result.isFailure) {
-            val msg = result.exceptionOrNull()?.message ?: "Failed to fetch Trakt history"
-            Log.w(TAG, msg)
-            return SubSyncOutcome(error = msg, activeToken = activeToken)
+        val historyItems = mutableListOf<TraktHistoryItem>()
+        var page = 1
+        var activeToken = token
+        while (page <= 50) {
+            if (!isTraktSessionStillValid(traktGen)) break
+            val (nextToken, pageResult) = withTraktTokenRetry(activeToken) { t ->
+                traktClient.getHistory(t, page = page, limit = 100)
+            }
+            activeToken = nextToken
+            if (pageResult.isFailure) {
+                if (page == 1) {
+                    val msg = pageResult.exceptionOrNull()?.message ?: "Failed to fetch Trakt history"
+                    Log.w(TAG, msg)
+                    return SubSyncOutcome(error = msg, activeToken = activeToken)
+                } else {
+                    break
+                }
+            }
+            val items = pageResult.getOrNull().orEmpty()
+            if (items.isEmpty()) break
+            historyItems.addAll(items)
+            if (items.size < 100) break
+            page++
         }
         if (!isTraktSessionStillValid(traktGen)) return SubSyncOutcome(activeToken = activeToken)
-
-        val historyItems = result.getOrNull() ?: emptyList()
         val allLocalHistory = playbackHistoryDao.getAllHistoryIncludingDeleted(profileId)
         val allLocalWatchlist = watchlistDao.getAllWatchlistIncludingDeleted(profileId)
         val localWatchlistMap = allLocalWatchlist.associateBy { it.mediaId }
@@ -1870,7 +1883,7 @@ class MediaSyncManager private constructor(
                     val resolvedPoster = existingHist?.posterUrl?.takeIf { it.isNotBlank() } ?: hydrated.posterUrl
                     val resolvedBackdrop = existingHist?.backdropUrl?.takeIf { it.isNotBlank() }
                         ?: hydrated.backdropUrl ?: resolvedPoster
-                    if (existingHist != null || !resolvedPoster.isNullOrBlank()) {
+                    if (true) {
                         val effectiveWatched = watchedEpoch ?: existingHist?.lastWatchedTimestamp ?: System.currentTimeMillis()
                         val durationMs = existingHist?.durationMs?.takeIf { it > 60_000L }
                             ?: hydrated.durationMs?.takeIf { it > 60_000L }
@@ -2067,7 +2080,7 @@ class MediaSyncManager private constructor(
                     val resolvedPoster = existingHist?.posterUrl?.takeIf { it.isNotBlank() } ?: hydrated.posterUrl
                     val resolvedBackdrop = existingHist?.backdropUrl?.takeIf { it.isNotBlank() }
                         ?: hydrated.backdropUrl ?: resolvedPoster
-                    if (existingHist != null || !resolvedPoster.isNullOrBlank()) {
+                    if (true) {
                         val effectiveWatched = watchedEpoch ?: existingHist?.lastWatchedTimestamp ?: System.currentTimeMillis()
                         val durationMs = existingHist?.durationMs?.takeIf { it > 60_000L } ?: hydrated.durationMs ?: 6_000_000L
                         val entityId = existingHist?.id ?: PlaybackHistoryEntity.buildId("tmdb", hydrated.mediaId, null, null, profileId)
@@ -2166,7 +2179,7 @@ class MediaSyncManager private constructor(
                     val resolvedPoster = existingHist?.posterUrl?.takeIf { it.isNotBlank() } ?: hydrated.posterUrl
                     val resolvedBackdrop = existingHist?.backdropUrl?.takeIf { it.isNotBlank() }
                         ?: hydrated.backdropUrl ?: resolvedPoster
-                    if (existingHist != null || !resolvedPoster.isNullOrBlank()) {
+                    if (true) {
                         val effectiveWatched = watchedEpoch ?: existingHist?.lastWatchedTimestamp ?: System.currentTimeMillis()
                         val durationMs = existingHist?.durationMs?.takeIf { it > 60_000L } ?: hydrated.durationMs ?: 2_700_000L
                         val entityId = existingHist?.id ?: PlaybackHistoryEntity.buildId("tmdb", hydrated.mediaId, 1, 1, profileId)
