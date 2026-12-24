@@ -29,14 +29,14 @@ jobs:
       - name: Gerar APK
         run: ./gradlew assembleDebug
 
-      - name: Renomear APK com a versão
-        run: |
-          mkdir -p release_apk
-          cp app/build/outputs/apk/debug/app-debug.apk release_apk/Catflix-${{ github.ref_name }}.apk
+      - name: Verificar arquivo APK gerado
+        run: ls -la app/build/outputs/apk/debug/
 
       - name: Publicar no GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
+          name: Release ${{ github.ref_name }}
           generate_release_notes: true
-          files: release_apk/Catflix-${{ github.ref_name }}.apk
+          files: app/build/outputs/apk/debug/app-debug.apk
+          fail_on_unmatched_files: true

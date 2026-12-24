@@ -1,3 +1,10 @@
+## Catflix v1.0.17
+
+- **Ajuste Definitivo no Workflow de Release (`release.yml`):** Configurado `fail_on_unmatched_files: true` e path direto do APK de debug para garantir 100% de confiabilidade no upload automático de arquivos nas releases do GitHub.
+- versionCode `48` → `49`, versionName `1.0.16` → `1.0.17`.
+
+---
+
 ## Catflix v1.0.16
 
 - **Correção no Workflow de Release (`release.yml`):** Adicionado parâmetro explícito `tag_name` para garantir que o GitHub Actions anexe o APK corretamente na release correspondente.
