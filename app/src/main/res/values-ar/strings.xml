@@ -61,8 +61,6 @@
     <string name="settings_simkl_auto_scrobble_subtitle">تحديث Simkl تلقائياً أثناء المشاهدة</string>
     <string name="settings_whats_new_title">ما الجديد</string>
     <string name="settings_whats_new_subtitle">استكشف أحدث الميزات والتحسينات</string>
-    <string name="settings_debrid_title">خدمات الروابط المميزة</string>
-    <string name="settings_debrid_subtitle">روابط بث سريعة عبر Real-Debrid أو AllDebrid أو TorBox</string>
     <string name="settings_default_quality_title">جودة البث</string>
     <string name="settings_default_quality_subtitle">دقة الفيديو المفضلة</string>
     <string name="settings_autoplay_next_title">تشغيل الحلقة التالية تلقائياً</string>
@@ -170,14 +168,12 @@
     <string name="onboarding_profile_upload_desc">رفع صورة مخصصة</string>
     <string name="onboarding_profile_upload_error">تعذر تحميل الصورة المختارة</string>
     <string name="onboarding_profile_avatars">الصور الرمزية</string>
-    <string name="onboarding_profile_collector_avatars">صور المقتنيات</string>
     <string name="onboarding_profile_one_per_profile">1 لكل ملف</string>
     <string name="onboarding_profile_worn_by">على %1$s</string>
     <string name="onboarding_profile_pixel_scenes">مشاهد البكسل</string>
     <string name="onboarding_profile_minimal">بسيط</string>
     <string name="onboarding_profile_none">بلا</string>
     <string name="onboarding_profile_selected_scene_desc">المشهد المحدد</string>
-    <string name="onboarding_profile_supporter_ready">مظاهر الداعمين جاهزة</string>
     <string name="onboarding_profile_role_label">دور الملف</string>
     <string name="onboarding_profile_select_role_desc">اختر الدور</string>
     <string name="onboarding_profile_kids_chip">أطفال</string>
@@ -256,7 +252,7 @@
     <string name="onboarding_summary_quality">الجودة</string>
     <string name="onboarding_summary_language">اللغة</string>
     <string name="onboarding_summary_edit">تعديل</string>
-    <string name="onboarding_enter_app">الدخول إلى Euthopiar</string>
+    <string name="onboarding_enter_app">الدخول إلى CATFLIX</string>
 
     <!-- App Language & Picker -->
     <string name="language_picker_title">لغة التطبيق</string>
@@ -301,7 +297,6 @@
     <!-- Bottom Navigation -->
     <string name="nav_home">الرئيسية</string>
     <string name="nav_search">بحث</string>
-    <string name="nav_discover">استكشف</string>
     <string name="nav_library">المكتبة</string>
     <string name="nav_profile">الملف</string>
 
@@ -327,29 +322,21 @@
     <string name="settings_page_playback_subtitle">الجودة، التخطي التلقائي، التخزين المؤقت والترجمة</string>
     <string name="settings_page_appearance_subtitle">حجم البطاقات، نمط أفضل 10، والضغط المطول</string>
     <string name="settings_page_integrations_title">التكاملات</string>
-    <string name="settings_page_integrations_subtitle">Trakt وSimkl وReal-Debrid وAllDebrid</string>
+    <string name="settings_page_integrations_subtitle">Trakt وSimkl</string>
     <string name="settings_page_plugins_title">الإضافات والمصادر</string>
     <string name="settings_page_plugins_subtitle">المستودعات والمصادر والاختبار المباشر</string>
-    <string name="settings_page_tv_title">Euthopiar TV</string>
+    <string name="settings_page_tv_title">CATFLIX TV</string>
     <string name="settings_page_tv_subtitle">ربط التلفاز والتحكم عن بُعد وإرسال الإعداد</string>
-    <string name="settings_page_gifts_title">صندوق الهدايا</string>
-    <string name="settings_page_gifts_subtitle">افتح الهدايا واسترد الرموز وجهّز مظاهر البكسل</string>
-    <string name="settings_page_supporters_title">لوحة الداعمين</string>
-    <string name="settings_page_supporters_subtitle">الأعضاء وداعمو المجتمع</string>
     <string name="settings_page_storage_subtitle">الذاكرة المؤقتة والتنزيلات والنسخ الاحتياطي</string>
     <string name="settings_page_updates_title">تحديثات التطبيق</string>
     <string name="settings_page_updates_subtitle">التحقق من التحديثات وسجل التغييرات</string>
-    <string name="settings_page_help_feedback_title">المساعدة والملاحظات</string>
-    <string name="settings_page_help_feedback_subtitle">الإبلاغ عن الأخطاء وطلب الميزات والتذاكر وسجلات الأعطال</string>
-    <string name="settings_page_about_title">حول Euthopiar</string>
+    <string name="settings_page_about_title">حول CATFLIX</string>
     <string name="settings_page_about_subtitle">معلومات البناء والتراخيص وروابط المشروع</string>
-    <string name="settings_gifts_waiting_one">هدية واحدة بانتظار الفتح</string>
-    <string name="settings_gifts_waiting_many">%1$d هدايا بانتظار الفتح</string>
     <string name="settings_tv_connected">متصل · %1$s</string>
     <string name="settings_tv_reconnecting">إعادة الاتصال بـ %1$s…</string>
     <string name="settings_tv_paired">مقترن · %1$s</string>
-    <string name="settings_version_caption">Euthopiar v%1$s (الإصدار الرسمي)</string>
-    <string name="settings_version_caption_fallback">Euthopiar (الإصدار الرسمي)</string>
+    <string name="settings_version_caption">CATFLIX v%1$s (الإصدار الرسمي)</string>
+    <string name="settings_version_caption_fallback">CATFLIX (الإصدار الرسمي)</string>
 
     <!-- Playback & Hero CTAs -->
     <string name="playback_watch_live">بث مباشر</string>
@@ -385,7 +372,7 @@
     <string name="home_added_to_watchlist">أُضيف إلى قائمتك</string>
     <string name="home_removed_from_watchlist">أُزيل من قائمتك</string>
     <string name="home_fewer_like_this">سنعرض توصيات أقل من هذا النوع</string>
-    <string name="home_share_text">شاهد %1$s على Euthopiar</string>
+    <string name="home_share_text">شاهد %1$s على CATFLIX</string>
     <string name="home_share_chooser">مشاركة %1$s</string>
     <string name="home_moved_to_status">نُقل إلى %1$s</string>
     <string name="home_added_to_status">أُضيف إلى %1$s</string>
@@ -548,7 +535,7 @@
     <!-- Media Details Screen -->
     <string name="details_episode_number">الحلقة %1$d</string>
     <string name="details_episode_fallback_short">ح%1$d</string>
-    <string name="details_share_text">شاهد %1$s%2$s على Euthopiar</string>
+    <string name="details_share_text">شاهد %1$s%2$s على CATFLIX</string>
     <string name="details_share_chooser">مشاركة %1$s</string>
     <string name="details_close_to_root_desc">العودة إلى الرئيسية</string>
     <string name="details_trailer_unavailable">تعذر تشغيل الإعلان حالياً</string>
@@ -647,74 +634,7 @@
     <string name="details_meta_source_provider">مزود المصدر</string>
     <string name="details_provider_default">الافتراضي</string>
 
-    <!-- AI Recommender Screen -->
-    <string name="recommender_previous_picks">الترشيحات السابقة</string>
-    <string name="recommender_adjust">تعديل</string>
-    <string name="recommender_adjust_mood_desc">تعديل المزاج</string>
-    <string name="recommender_api_key_settings_desc">إعدادات مفتاح Google AI Studio</string>
-    <string name="recommender_api_key_desc">مفتاح API</string>
-    <string name="recommender_saved_toast">تم حفظ %1$s</string>
-    <string name="recommender_hidden_toast">تم إخفاء %1$s</string>
-    <string name="recommender_generic_error">حدث خطأ ما. يرجى المحاولة مجدداً.</string>
-    <string name="recommender_season_sakura">Sakura</string>
-    <string name="recommender_season_winter">الشتاء</string>
-    <string name="recommender_connect_google_key">ربط مفتاح Google</string>
-    <string name="recommender_find_movies">اكتشف أفلاماً</string>
-    <string name="recommender_find_series">اكتشف مسلسلات</string>
-    <string name="recommender_find_anime">اكتشف أنمي</string>
-    <string name="recommender_find_something">اقترح لي شيئاً</string>
-    <string name="recommender_composer_headline">ما الأجواء التي\nتبحث عنها؟</string>
-    <string name="recommender_whisper_placeholder">صِف الأجواء أو اتركه فارغاً…</string>
-    <string name="recommender_clear_vibe_desc">مسح النص</string>
-    <string name="recommender_pick_similar_desc">اختر أعمالاً مشابهة</string>
-    <string name="recommender_similar_to">مشابه لـ…</string>
-    <string name="recommender_seeds_count">%1$d عناوين</string>
-    <string name="recommender_open_filters_desc">فتح الفلاتر</string>
-    <string name="recommender_filters">الفلاتر</string>
-    <string name="recommender_filters_count">الفلاتر · %1$d</string>
-    <string name="recommender_key_cue">يلزم مفتاح Google مجاني لمرة واحدة · يستغرق 30 ثانية</string>
-    <string name="recommender_pad_fast">سريع</string>
-    <string name="recommender_pad_slow">هادئ</string>
-    <string name="recommender_pad_dark">مظلم</string>
-    <string name="recommender_pad_light">خفيف</string>
-    <string name="recommender_curating_step0">ننتقي ترشيحات الليلة…</string>
-    <string name="recommender_curating_step1">نطابق الأعمال مع مزاجك…</string>
-    <string name="recommender_curating_step2">أوشكنا على الانتهاء…</string>
-    <string name="recommender_hide_title_desc">إخفاء %1$s</string>
-    <string name="recommender_hide_desc">إخفاء</string>
-    <string name="recommender_watch_title_desc">مشاهدة %1$s</string>
-    <string name="recommender_watch">شاهد</string>
-    <string name="recommender_remove_bookmark_desc">إزالة من القائمة</string>
-    <string name="recommender_save_watchlist_desc">حفظ في القائمة</string>
-    <string name="recommender_save_desc">حفظ</string>
-    <string name="recommender_more_like_title_desc">المزيد مثل %1$s</string>
-    <string name="recommender_reset">إعادة ضبط</string>
-    <string name="recommender_reset_filters_desc">إعادة ضبط الفلاتر</string>
-    <string name="recommender_close">إغلاق</string>
-    <string name="recommender_filter_format">النوع</string>
-    <string name="recommender_filter_era">الحقبة</string>
-    <string name="recommender_filter_length">المدة</string>
-    <string name="recommender_filter_any">الكل</string>
-    <string name="recommender_era_any">أي حقبة</string>
-    <string name="recommender_era_nostalgic">التسعينيات–2000</string>
-    <string name="recommender_era_classic">كلاسيكي</string>
-    <string name="recommender_runtime_any">أي مدة</string>
-    <string name="recommender_runtime_short">قصير</string>
-    <string name="recommender_runtime_standard">متوسط</string>
-    <string name="recommender_runtime_long">طويل</string>
-    <string name="recommender_slider_grounded">واقعي</string>
-    <string name="recommender_slider_mind_bending">محيّر للعقل</string>
-    <string name="recommender_slider_well_known">أعمال شهيرة</string>
-    <string name="recommender_slider_hidden_gems">جواهر خفية</string>
-    <string name="recommender_use_history_title">الاعتماد على سجل مشاهداتي</string>
-    <string name="recommender_history_one_title">عمل واحد من هذا الملف</string>
-    <string name="recommender_history_many_titles">%1$d أعمال من هذا الملف</string>
-    <string name="recommender_history_learns_subtitle">يتعلّم تلقائياً كلما شاهدت</string>
-    <string name="recommender_hide_watched_title">إخفاء ما شاهدته</string>
-    <string name="recommender_hide_watched_subtitle">يتجاوز الأفلام والمسلسلات التي أنهيتها</string>
-    <string name="recommender_error_title">تعذر تحميل الترشيحات</string>
-    <string name="recommender_key_settings_desc">إعدادات المفتاح</string>
-    <string name="recommender_key_and_models">المفتاح والنماذج</string>
+    <!-- Recommendations -->
 
     <!-- Player Controls & Overlays -->
     <string name="player_live_badge">مباشر</string>
@@ -760,13 +680,8 @@
     <string name="player_bandwidth_warning_msg">يتطلب البث بجودة %1$s حوالي ~%2$d ميجابت/ث، بينما تُقدّر سرعة شبكتك الحالية بـ ~%3$d ميجابت/ث. قد يسبب ذلك تقطعاً متكرراً.</string>
     <string name="player_switch_to_quality">التبديل إلى %1$s</string>
     <string name="player_continue_anyway">المتابعة على أي حال</string>
-    <string name="search_ask_ai_button">اسأل الذكاء الاصطناعي</string>
     <string name="search_wider_catalog">توسيع نطاق البحث</string>
     <string name="search_showing_results_for">عرض النتائج لـ \"%1$s\"</string>
-    <string name="details_ai_similar_title">المزيد مثل %1$s</string>
-    <string name="details_ai_similar_subtitle">ترشيحات منسّقة بالذكاء الاصطناعي بنفس الأجواء</string>
-    <string name="support_chooser_title">ادعم Euthopiar</string>
-    <string name="support_chooser_subtitle">اختر وسيلة الدفع المناسبة لك. استخدم بريد تسجيل الدخول لترتبط المزايا تلقائياً.</string>
     <string name="support_provider_bmac_title">Buy Me a Coffee</string>
     <string name="support_provider_bmac_subtitle">عالمي · بطاقات، PayPal، Apple Pay والعضويات</string>
     <string name="support_provider_kofi_title">Ko-fi</string>

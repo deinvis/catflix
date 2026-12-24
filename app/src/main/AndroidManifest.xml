@@ -37,6 +37,7 @@
     <application
         android:name=".EuthopiarApp"
         android:allowBackup="true"
+        android:banner="@drawable/app_banner"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -86,26 +87,11 @@
                 <data
                     android:scheme="euthopiar-tv"
                     android:host="pair" />
-                <data
-                    android:scheme="euthopiar"
-                    android:host="gift" />
-                <data
-                    android:scheme="Euthopiar"
-                    android:host="gift" />
-            </intent-filter>
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:scheme="https"
-                    android:host="euthopiar-gifts.sehgalvansh716.workers.dev"
-                    android:pathPrefix="/gift" />
             </intent-filter>
         </activity>
 
         <service
-            android:name="com.euthopiar.download.EuthopiarDownloadService"
+            android:name="com.catflix.download.EuthopiarDownloadService"
             android:exported="false"
             android:foregroundServiceType="dataSync">
             <intent-filter>
@@ -115,7 +101,7 @@
         </service>
 
         <service
-            android:name="com.euthopiar.download.EuthopiarDownloadJobService"
+            android:name="com.catflix.download.EuthopiarDownloadJobService"
             android:permission="android.permission.BIND_JOB_SERVICE"
             android:exported="false" />
 

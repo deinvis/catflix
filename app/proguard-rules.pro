@@ -27,13 +27,13 @@
 -keepclassmembers class <2>$<3> {
     kotlinx.serialization.KSerializer serializer(...);
 }
--keep @kotlinx.serialization.Serializable class com.euthopiar.** { *; }
--keep class com.euthopiar.**$Companion { *; }
--keep class com.euthopiar.**$$serializer { *; }
+-keep @kotlinx.serialization.Serializable class com.catflix.** { *; }
+-keep class com.catflix.**$Companion { *; }
+-keep class com.catflix.**$$serializer { *; }
 
 # Keep Room Entities & DAOs
--keep @androidx.room.Entity class com.euthopiar.** { *; }
--keep @androidx.room.Dao interface com.euthopiar.** { *; }
+-keep @androidx.room.Entity class com.catflix.** { *; }
+-keep @androidx.room.Dao interface com.catflix.** { *; }
 
 # Keep Google Credentials / Play Services Identity flows cleanly under R8 minification
 -keep class androidx.credentials.** { *; }
@@ -43,10 +43,10 @@
 -keep class com.google.android.gms.tasks.** { *; }
 
 # Keep official open-core vault bridge loaded via reflection
--keep class com.euthopiar.official.** { *; }
+-keep class com.catflix.official.** { *; }
 
 # Keep crash reporting & feedback telemetry DTOs intact under R8 minification
--keep class com.euthopiar.core.telemetry.** { *; }
+-keep class com.catflix.core.telemetry.** { *; }
 
 # Suppress benign OkHttp / Conscrypt /BouncyCastle / JSR-305 warnings
 -dontwarn org.conscrypt.**

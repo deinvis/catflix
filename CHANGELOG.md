@@ -1,3 +1,43 @@
+## Catflix v1.9.11
+
+- **Trakt Client ID configurado:** adicionado o Trakt Client ID `QmIq1HpwFO-kRpthCv6rjJAwvcPZqiSiOY85yJWkrjQ` como padrão na integração do Trakt.
+- versionCode `29` → `30`, versionName `0.9.0` → `1.9.11`.
+
+---
+
+## Catflix v0.9.0
+
+- **Numeração reiniciada na série `0.x`:** o app entra em fase de pré-final. A linha `1.x` fica reservada para a versão **FINAL**. Não reutilize versões `1.x` antigas ao publicar builds `0.x`.
+- **Login com Google consertado de verdade:** o projeto Google Cloud `catflix-b4b1d` agora tem o **OAuth client Android** (`client_type: 1`) para `com.catflix` com o SHA-1 de debug registrado. O `google-services.json` passou a incluir esse client.
+- **Erros de configuração deixaram de aparecer como "Sign in cancelled":** quando o Google rejeita o app (`UNREGISTERED_ON_API_CONSOLE`, `DEVELOPER_ERROR`, status 10/16), o app mostra uma mensagem acionável explicando que falta o OAuth client Android.
+- **Atualizações apontam para o repositório do Catflix:** o updater consulta `deinvis/catflix` (não mais o repositório do Euthopiar).
+- versionCode `28` → `29`, versionName `1.9.10` → `0.9.0`.
+
+---
+
+## Catflix v1.9.10
+
+- **Atualizações automáticas pelo GitHub do Catflix:** a tela Configurações → Sobre → Atualizações do app agora consulta as Releases de https://github.com/deinvis/catflix (antes apontava para o repositório do Euthopiar) e baixa o APK anexado à release mais nova.
+- **README reescrito** como Catflix, com crédito ao projeto original Euthopiar e a regra obrigatória para agentes de IA/humanos: toda modificação incrementa `versionCode` (+1) e `versionName`, registra no CHANGELOG e publica release com tag `v<versionName>` + APK anexado.
+- Adicionados `AGENTS.md` (mesma regra, para agentes) e `.gitignore` (builds, `local.properties`, `google-services.json`, `client_secret_*.json` e keystores fora do repositório).
+- versionCode `27` → `28`, versionName `1.9.9` → `1.9.10`.
+
+---
+
+## Euthopiar Mobile v1.9.9
+
+Quick hotfix addressing a touch-freeze regression introduced in `v1.9.8`.
+
+### Fixes
+- **Media Details freeze when changing seasons:** Fixed `SeasonSheet` not calling `onDismiss()` after selecting a season inside `EuthopiarSlideUpSheet`, which left an invisible full-screen scrim mounted over Media Details intercepting all taps and scrolls.
+- **Profile Studio → Gift Box return freeze:** Fixed the same missing `onDismiss()` inside `ProfileStudioSheet`'s `onExploreGiftBox` action so returning from Gift Box never leaves an invisible overlay blocking touches.
+- **Developer safeguard:** Documented `EuthopiarSlideUpSheetScope.dismiss` contract to prevent future omitted `onDismiss()` callbacks.
+
+### Verification
+- `:app:assembleDebug` and R8-minified signed release build verified cleanly with zero changes to app icon Vault gating or protected bridges.
+- Drop-in upgrade from `v1.9.8` (versionCode `26` → `27`) using the same release signing key.
+---
+
 ## What's New in Euthopiar v1.9.7
 
 ### Full Home Screen Localization & Arabic RTL Polish (Fixes #52)
@@ -134,7 +174,7 @@
 
 ### Hotfix Highlights
 
-- **Startup Stability & Android 13 Shader Fixes:** Fixed SkSL `float`/`half` type mismatches on Android 13 (`API 33`) GPUs, added safe fallbacks around `RuntimeShader`, `RenderEffect`, offscreen backdrop recording, and window blur attributes, and added R8 keep rules for Creator Gift models (`com.euthopiar.core.gifts.**`).
+- **Startup Stability & Android 13 Shader Fixes:** Fixed SkSL `float`/`half` type mismatches on Android 13 (`API 33`) GPUs, added safe fallbacks around `RuntimeShader`, `RenderEffect`, offscreen backdrop recording, and window blur attributes, and added R8 keep rules for Creator Gift models (`com.catflix.core.gifts.**`).
 - **Smooth, Lighter Start Ignition:** Replaced the heavy full-screen fluted-glass pixel shader on Ignition's shimmering vertical lines with lightweight native-DPI hardware gradient lines that continue shimmering across the pitch-black backdrop alongside the overhead volumetric beam, while sharing wordmark geometry and deferring startup popups until ignition completes (leaving Liquid Glass untouched across the navbar, header, and Home).
 - **Google Sign-In Compatibility (Samsung One UI & Android 13+):** Moved Credential Manager calls onto `Dispatchers.Main`, switched primary sign-in to `GetSignInWithGoogleOption` (bypassing One-Tap cooldowns and disabled One-Tap toggles), added `GetGoogleIdOption` + Legacy Play Services `GoogleSignIn` intent fallbacks, added R8 keep rules for Credentials & Play Services Identity, and fixed `findActivity()` context unwrapping across Onboarding, Settings, and GiftBox.
 - **APK Size Fix (~11.45 MB Saved):** Re-encoded all 22 bundled `512x512` profile & supporter avatars from uncompressed PNGs (`12.20 MB`) to lossless-crisp RGBA WebP (`0.75 MB`), restoring release APK size back down to `~30 MB` alongside full R8 code & resource shrinking (`isMinifyEnabled = true`, `isShrinkResources = true`).
@@ -142,7 +182,7 @@
 
 ### Hotfix Highlights
 
-- **Startup Stability & Android 13 Shader Fixes:** Fixed SkSL `float`/`half` type mismatches on Android 13 (`API 33`) GPUs, added safe fallbacks around `RuntimeShader`, `RenderEffect`, offscreen backdrop recording, and window blur attributes, and added R8 keep rules for Creator Gift models (`com.euthopiar.core.gifts.**`).
+- **Startup Stability & Android 13 Shader Fixes:** Fixed SkSL `float`/`half` type mismatches on Android 13 (`API 33`) GPUs, added safe fallbacks around `RuntimeShader`, `RenderEffect`, offscreen backdrop recording, and window blur attributes, and added R8 keep rules for Creator Gift models (`com.catflix.core.gifts.**`).
 - **Smooth, Lighter Start Ignition:** Halved initial wordmark path slicing, downsampled the non-glass fluted reveal shader to `0.5x`, and paused background Liquid Glass/Haze blurs, tilt sensors, Coil preloads, update checks, and notification permission prompts while the pitch-black ignition curtain is active — keeping the exact same visual sequence with dramatically lower startup frame compute.
 - **Google Sign-In Compatibility (Samsung One UI & Android 13+):** Moved Credential Manager calls onto `Dispatchers.Main`, switched primary sign-in to `GetSignInWithGoogleOption` (bypassing One-Tap cooldowns and disabled One-Tap toggles), added `GetGoogleIdOption` + Legacy Play Services `GoogleSignIn` intent fallbacks, added R8 keep rules for Credentials & Play Services Identity, and fixed `findActivity()` context unwrapping across Onboarding, Settings, and GiftBox.
 - **APK Size Fix (~11.45 MB Saved):** Re-encoded all 22 bundled `512x512` profile & supporter avatars from uncompressed PNGs (`12.20 MB`) to lossless-crisp RGBA WebP (`0.75 MB`), restoring release APK size back down to `~30 MB` alongside full R8 code & resource shrinking (`isMinifyEnabled = true`, `isShrinkResources = true`).
@@ -310,7 +350,7 @@ This release brings full horizontal, tablet, and foldable UI compatibility acros
 
 | Property | Value |
 | :--- | :--- |
-| **Package (`applicationId`)** | `com.euthopiar` |
+| **Package (`applicationId`)** | `com.catflix` |
 | **File Name** | `Euthopiar-v1.2.0-Stable.apk` |
 | **File Size** | `30.57 MB` |
 | **SHA-256 Checksum** | `8CA7A85300DC6C05EE791A1BCE00490203B82C706A52A5BFE8BC06867227014F` |

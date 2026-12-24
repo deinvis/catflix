@@ -61,8 +61,6 @@
     <string name="settings_simkl_auto_scrobble_subtitle">Mantén Simkl al día mientras miras</string>
     <string name="settings_whats_new_title">Novedades</string>
     <string name="settings_whats_new_subtitle">Descubre las últimas funciones y mejoras</string>
-    <string name="settings_debrid_title">Servicios de enlaces premium</string>
-    <string name="settings_debrid_subtitle">Enlaces rápidos con Real-Debrid, AllDebrid o TorBox</string>
     <string name="settings_default_quality_title">Calidad de transmisión</string>
     <string name="settings_default_quality_subtitle">Resolución de video preferida</string>
     <string name="settings_autoplay_next_title">Reproducir siguiente episodio</string>
@@ -170,14 +168,12 @@
     <string name="onboarding_profile_upload_desc">Subir foto personalizada</string>
     <string name="onboarding_profile_upload_error">No se pudo cargar la imagen</string>
     <string name="onboarding_profile_avatars">Avatares</string>
-    <string name="onboarding_profile_collector_avatars">Avatares de colección</string>
     <string name="onboarding_profile_one_per_profile">1 por perfil</string>
     <string name="onboarding_profile_worn_by">En %1$s</string>
     <string name="onboarding_profile_pixel_scenes">Escenas píxel</string>
     <string name="onboarding_profile_minimal">Minimalista</string>
     <string name="onboarding_profile_none">Ninguna</string>
     <string name="onboarding_profile_selected_scene_desc">Escena seleccionada</string>
-    <string name="onboarding_profile_supporter_ready">Recompensas listas</string>
     <string name="onboarding_profile_role_label">Tipo de perfil</string>
     <string name="onboarding_profile_select_role_desc">Seleccionar rol</string>
     <string name="onboarding_profile_kids_chip">Infantil</string>
@@ -256,7 +252,7 @@
     <string name="onboarding_summary_quality">Calidad</string>
     <string name="onboarding_summary_language">Idioma</string>
     <string name="onboarding_summary_edit">Editar</string>
-    <string name="onboarding_enter_app">Entrar a Euthopiar</string>
+    <string name="onboarding_enter_app">Entrar a CATFLIX</string>
 
     <!-- App Language & Picker -->
     <string name="language_picker_title">Idioma</string>
@@ -301,7 +297,6 @@
     <!-- Bottom Navigation -->
     <string name="nav_home">Inicio</string>
     <string name="nav_search">Buscar</string>
-    <string name="nav_discover">Descubrir</string>
     <string name="nav_library">Biblioteca</string>
     <string name="nav_profile">Perfil</string>
 
@@ -327,29 +322,21 @@
     <string name="settings_page_playback_subtitle">Calidad, salto automático, búfer y subtítulos</string>
     <string name="settings_page_appearance_subtitle">Pósteres, estilo Top 10, gestos</string>
     <string name="settings_page_integrations_title">Integraciones</string>
-    <string name="settings_page_integrations_subtitle">Trakt, Simkl, Real-Debrid, AllDebrid</string>
+    <string name="settings_page_integrations_subtitle">Trakt, Simkl</string>
     <string name="settings_page_plugins_title">Plugins y fuentes</string>
     <string name="settings_page_plugins_subtitle">Repositorios, fuentes y pruebas en vivo</string>
-    <string name="settings_page_tv_title">Euthopiar TV</string>
+    <string name="settings_page_tv_title">CATFLIX TV</string>
     <string name="settings_page_tv_subtitle">Emparejar TV, control remoto y configuración</string>
-    <string name="settings_page_gifts_title">Caja de regalos</string>
-    <string name="settings_page_gifts_subtitle">Abre regalos, canjea códigos y equipa arte píxel</string>
-    <string name="settings_page_supporters_title">Muro de patrocinadores</string>
-    <string name="settings_page_supporters_subtitle">Miembros y colaboradores de la comunidad</string>
     <string name="settings_page_storage_subtitle">Caché, descargas y respaldo</string>
     <string name="settings_page_updates_title">Actualizaciones</string>
     <string name="settings_page_updates_subtitle">Buscar actualizaciones, cambios y canal</string>
-    <string name="settings_page_help_feedback_title">Ayuda y comentarios</string>
-    <string name="settings_page_help_feedback_subtitle">Reportar errores, pedir funciones, tickets y registros</string>
-    <string name="settings_page_about_title">Acerca de Euthopiar</string>
+    <string name="settings_page_about_title">Acerca de CATFLIX</string>
     <string name="settings_page_about_subtitle">Versión, licencias y enlaces del proyecto</string>
-    <string name="settings_gifts_waiting_one">1 regalo por abrir</string>
-    <string name="settings_gifts_waiting_many">%1$d regalos por abrir</string>
     <string name="settings_tv_connected">Conectado · %1$s</string>
     <string name="settings_tv_reconnecting">Reconectando con %1$s…</string>
     <string name="settings_tv_paired">Emparejado · %1$s</string>
-    <string name="settings_version_caption">Euthopiar v%1$s (Producción)</string>
-    <string name="settings_version_caption_fallback">Euthopiar (Producción)</string>
+    <string name="settings_version_caption">CATFLIX v%1$s (Producción)</string>
+    <string name="settings_version_caption_fallback">CATFLIX (Producción)</string>
 
     <!-- Playback & Hero CTAs -->
     <string name="playback_watch_live">Ver en vivo</string>
@@ -385,7 +372,7 @@
     <string name="home_added_to_watchlist">Agregado a tu lista</string>
     <string name="home_removed_from_watchlist">Quitado de tu lista</string>
     <string name="home_fewer_like_this">Mostraremos menos recomendaciones así</string>
-    <string name="home_share_text">Mira %1$s en Euthopiar</string>
+    <string name="home_share_text">Mira %1$s en CATFLIX</string>
     <string name="home_share_chooser">Compartir %1$s</string>
     <string name="home_moved_to_status">Movido a %1$s</string>
     <string name="home_added_to_status">Agregado a %1$s</string>
@@ -548,7 +535,7 @@
     <!-- Media Details Screen -->
     <string name="details_episode_number">Episodio %1$d</string>
     <string name="details_episode_fallback_short">E%1$d</string>
-    <string name="details_share_text">Mira %1$s%2$s en Euthopiar</string>
+    <string name="details_share_text">Mira %1$s%2$s en CATFLIX</string>
     <string name="details_share_chooser">Compartir %1$s</string>
     <string name="details_close_to_root_desc">Volver a la pestaña principal</string>
     <string name="details_trailer_unavailable">No se pudo reproducir el tráiler</string>
@@ -647,74 +634,7 @@
     <string name="details_meta_source_provider">Proveedor</string>
     <string name="details_provider_default">Predeterminado</string>
 
-    <!-- AI Recommender Screen -->
-    <string name="recommender_previous_picks">Sugerencias anteriores</string>
-    <string name="recommender_adjust">Ajustar</string>
-    <string name="recommender_adjust_mood_desc">Ajustar estado de ánimo</string>
-    <string name="recommender_api_key_settings_desc">Ajustes de clave de Google AI Studio</string>
-    <string name="recommender_api_key_desc">Clave API</string>
-    <string name="recommender_saved_toast">%1$s guardado</string>
-    <string name="recommender_hidden_toast">%1$s oculto</string>
-    <string name="recommender_generic_error">Algo salió mal. Inténtalo de nuevo.</string>
-    <string name="recommender_season_sakura">Sakura</string>
-    <string name="recommender_season_winter">Invierno</string>
-    <string name="recommender_connect_google_key">Conectar clave Google</string>
-    <string name="recommender_find_movies">Buscar películas</string>
-    <string name="recommender_find_series">Buscar series</string>
-    <string name="recommender_find_anime">Buscar anime</string>
-    <string name="recommender_find_something">Buscar algo</string>
-    <string name="recommender_composer_headline">¿Qué tienes ganas\nde ver hoy?</string>
-    <string name="recommender_whisper_placeholder">Describe el ambiente o déjalo vacío…</string>
-    <string name="recommender_clear_vibe_desc">Borrar texto</string>
-    <string name="recommender_pick_similar_desc">Elegir títulos similares</string>
-    <string name="recommender_similar_to">Parecido a…</string>
-    <string name="recommender_seeds_count">%1$d títulos</string>
-    <string name="recommender_open_filters_desc">Abrir filtros</string>
-    <string name="recommender_filters">Filtros</string>
-    <string name="recommender_filters_count">Filtros · %1$d</string>
-    <string name="recommender_key_cue">Solo necesitas una clave gratuita de Google · toma 30 segundos</string>
-    <string name="recommender_pad_fast">Rápido</string>
-    <string name="recommender_pad_slow">Lento</string>
-    <string name="recommender_pad_dark">Oscuro</string>
-    <string name="recommender_pad_light">Ligero</string>
-    <string name="recommender_curating_step0">Eligiendo opciones para esta noche…</string>
-    <string name="recommender_curating_step1">Buscando títulos según tu ánimo…</string>
-    <string name="recommender_curating_step2">Casi listo…</string>
-    <string name="recommender_hide_title_desc">Ocultar %1$s</string>
-    <string name="recommender_hide_desc">Ocultar</string>
-    <string name="recommender_watch_title_desc">Ver %1$s</string>
-    <string name="recommender_watch">Ver</string>
-    <string name="recommender_remove_bookmark_desc">Quitar marcador</string>
-    <string name="recommender_save_watchlist_desc">Guardar en mi lista</string>
-    <string name="recommender_save_desc">Guardar</string>
-    <string name="recommender_more_like_title_desc">Más como %1$s</string>
-    <string name="recommender_reset">Restablecer</string>
-    <string name="recommender_reset_filters_desc">Restablecer filtros</string>
-    <string name="recommender_close">Cerrar</string>
-    <string name="recommender_filter_format">Formato</string>
-    <string name="recommender_filter_era">Época</string>
-    <string name="recommender_filter_length">Duración</string>
-    <string name="recommender_filter_any">Cualquiera</string>
-    <string name="recommender_era_any">Cualquier época</string>
-    <string name="recommender_era_nostalgic">Años 90–00</string>
-    <string name="recommender_era_classic">Clásico</string>
-    <string name="recommender_runtime_any">Cualquier duración</string>
-    <string name="recommender_runtime_short">Corto</string>
-    <string name="recommender_runtime_standard">Estándar</string>
-    <string name="recommender_runtime_long">Largo</string>
-    <string name="recommender_slider_grounded">Realista</string>
-    <string name="recommender_slider_mind_bending">Alucinante</string>
-    <string name="recommender_slider_well_known">Conocidas</string>
-    <string name="recommender_slider_hidden_gems">Joyas ocultas</string>
-    <string name="recommender_use_history_title">Usar mi historial</string>
-    <string name="recommender_history_one_title">1 título de este perfil</string>
-    <string name="recommender_history_many_titles">%1$d títulos de este perfil</string>
-    <string name="recommender_history_learns_subtitle">Aprende automáticamente mientras miras</string>
-    <string name="recommender_hide_watched_title">Ocultar lo ya visto</string>
-    <string name="recommender_hide_watched_subtitle">Omite películas y series que ya terminaste</string>
-    <string name="recommender_error_title">No se pudieron cargar las sugerencias</string>
-    <string name="recommender_key_settings_desc">Ajustes de clave</string>
-    <string name="recommender_key_and_models">Clave y modelos</string>
+    <!-- Recommendations -->
 
     <!-- Player Controls & Overlays -->
     <string name="player_live_badge">EN VIVO</string>
@@ -760,13 +680,8 @@
     <string name="player_bandwidth_warning_msg">Transmitir en %1$s requiere ~%2$d Mbps, pero tu red actual se estima en ~%3$d Mbps. Esto podría causar pausas por carga.</string>
     <string name="player_switch_to_quality">Cambiar a %1$s</string>
     <string name="player_continue_anyway">Continuar igual</string>
-    <string name="search_ask_ai_button">Pedir ideas a la IA</string>
     <string name="search_wider_catalog">Ampliar búsqueda</string>
     <string name="search_showing_results_for">Mostrando resultados para \"%1$s\"</string>
-    <string name="details_ai_similar_title">Más como %1$s</string>
-    <string name="details_ai_similar_subtitle">Coincidencias de tono y estilo elegidas con IA</string>
-    <string name="support_chooser_title">Apoyar a Euthopiar</string>
-    <string name="support_chooser_subtitle">Elige tu método de pago preferido. Usa el correo con el que iniciaste sesión para vincular los beneficios automáticamente.</string>
     <string name="support_provider_bmac_title">Buy Me a Coffee</string>
     <string name="support_provider_bmac_subtitle">Global · Tarjetas, PayPal, Apple Pay y membresías</string>
     <string name="support_provider_kofi_title">Ko-fi</string>

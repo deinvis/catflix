@@ -7,15 +7,15 @@ plugins {
 }
 
 android {
-    namespace = "com.euthopiar"
+    namespace = "com.catflix"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.euthopiar"
+        applicationId = "com.catflix"
         minSdk = 26
         targetSdk = 35
-        versionCode = 25
-        versionName = "1.9.7"
+        versionCode = 30
+        versionName = "1.9.11"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
