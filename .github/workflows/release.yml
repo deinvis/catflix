@@ -23,14 +23,19 @@ jobs:
           java-version: '17'
           cache: 'gradle'
 
+      - name: Configurar Android SDK
+        uses: subosito/android-action@v2
+        with:
+          api-level: 34
+          build-tools: 34.0.0
+          target: android-34
+          components: platform-tools, platforms;android-34
+
       - name: Dar permissão ao Gradlew
         run: chmod +x gradlew
 
       - name: Gerar APK
-        run: ./gradlew assembleDebug
-
-      - name: Verificar arquivo APK gerado
-        run: ls -la app/build/outputs/apk/debug/
+        run: ./gradlew assembleDebug --stacktrace
 
       - name: Publicar no GitHub Releases
         uses: softprops/action-gh-release@v2
