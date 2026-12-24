@@ -853,17 +853,34 @@ class MediaSyncManager private constructor(
         profileId: String,
         traktGen: Long
     ): SubSyncOutcome {
-        val (activeToken, result) = withTraktTokenRetry(token) { t -> traktClient.getWatchlist(t) }
-        if (result.isFailure) {
-            val msg = result.exceptionOrNull()?.message ?: "Failed to fetch Trakt watchlist"
-            Log.w(TAG, msg)
-            return SubSyncOutcome(error = msg, activeToken = activeToken)
+        val remoteItems = mutableListOf<TraktWatchlistItem>()
+        var page = 1
+        var activeToken = token
+        while (page <= 50) {
+            if (!isTraktSessionStillValid(traktGen)) break
+            _traktStatusMessage.value = "Baixando watchlist do Trakt (Página $page)..."
+            val (nextToken, pageResult) = withTraktTokenRetry(activeToken) { t ->
+                traktClient.getWatchlist(t, page = page, limit = 250)
+            }
+            activeToken = nextToken
+            if (pageResult.isFailure) {
+                if (page == 1) {
+                    val msg = pageResult.exceptionOrNull()?.message ?: "Failed to fetch Trakt watchlist"
+                    Log.w(TAG, msg)
+                    return SubSyncOutcome(error = msg, activeToken = activeToken)
+                } else {
+                    break
+                }
+            }
+            val items = pageResult.getOrNull().orEmpty()
+            if (items.isEmpty()) break
+            remoteItems.addAll(items)
+            if (items.size < 250) break
+            page++
         }
         if (!isTraktSessionStillValid(traktGen)) {
             return SubSyncOutcome(activeToken = activeToken)
         }
-
-        val remoteItems = result.getOrNull() ?: emptyList()
         val allLocal = watchlistDao.getAllWatchlistIncludingDeleted(profileId)
         val localByMediaId = allLocal.associateBy { it.mediaId }.toMutableMap()
 
@@ -1763,8 +1780,9 @@ class MediaSyncManager private constructor(
         var activeToken = token
         while (page <= 50) {
             if (!isTraktSessionStillValid(traktGen)) break
+            _traktStatusMessage.value = "Baixando histórico do Trakt (Página $page, ${historyItems.size} itens)..."
             val (nextToken, pageResult) = withTraktTokenRetry(activeToken) { t ->
-                traktClient.getHistory(t, page = page, limit = 100)
+                traktClient.getHistory(t, page = page, limit = 250)
             }
             activeToken = nextToken
             if (pageResult.isFailure) {
@@ -1779,7 +1797,7 @@ class MediaSyncManager private constructor(
             val items = pageResult.getOrNull().orEmpty()
             if (items.isEmpty()) break
             historyItems.addAll(items)
-            if (items.size < 100) break
+            if (items.size < 250) break
             page++
         }
         if (!isTraktSessionStillValid(traktGen)) return SubSyncOutcome(activeToken = activeToken)

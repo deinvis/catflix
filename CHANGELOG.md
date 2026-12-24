@@ -1,3 +1,11 @@
+## Catflix v1.0.15
+
+- **Paginação Completa na Watchlist do Trakt:** Implementada paginação em loop (`page = 1` até `50`, `limit = 250`) também no carregamento da Watchlist do Trakt, garantindo sincronização integral de listas longas.
+- **Automação de Release aprimorada (`release.yml`):** Atualizado o workflow do GitHub Actions para gerar e nomear corretamente os APKs com a versão da release.
+- versionCode `46` → `47`, versionName `1.0.14` → `1.0.15`.
+
+---
+
 ## Catflix v1.0.14
 
 - **Paginação Completa no Histórico do Trakt:** Implementada paginação em loop (`page = 1` até `50`) na importação de histórico do Trakt, garantindo que centenas ou milhares de itens assistidos sejam baixados integralmente (em vez de limitar aos primeiros 100 itens).

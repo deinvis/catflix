@@ -161,11 +161,11 @@ class TraktClient(
      * Fetches the user's unified watchlist (movies and shows).
      * Endpoint: GET /sync/watchlist
      */
-    suspend fun getWatchlist(accessToken: String): Result<List<TraktWatchlistItem>> = withContext(Dispatchers.IO) {
+    suspend fun getWatchlist(accessToken: String, page: Int = 1, limit: Int = 250): Result<List<TraktWatchlistItem>> = withContext(Dispatchers.IO) {
         if (accessToken.isBlank()) return@withContext Result.failure(IllegalArgumentException("No access token"))
         try {
             val request = Request.Builder()
-                .url("$BASE_URL/sync/watchlist")
+                .url("$BASE_URL/sync/watchlist?page=$page&limit=$limit")
                 .header("Content-Type", "application/json")
                 .header("trakt-api-version", "2")
                 .header("trakt-api-key", clientId)
