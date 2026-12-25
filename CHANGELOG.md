@@ -1,3 +1,12 @@
+## Catflix v1.0.26
+
+- **CI/CD:** o workflow **Build e Release Android** voltou a funcionar. A causa da falha era o `android-actions/setup-android@v3`, que executava `sdkmanager tools` — pacote que não existe mais no SDK atual — e abortava o job com `Failed to find package 'tools'`. O pipeline agora usa o Android SDK já presente no runner e instala só o necessário (`platform-tools`, `platforms;android-36`, `build-tools;35.0.0`).
+- **CI/CD - actions atualizadas:** `actions/checkout@v4` → `@v5` e `actions/setup-java@v4` → `@v5`, eliminando os avisos de deprecação do Node 20.
+- **CI/CD - publicação:** nova etapa de verificação que falha cedo se o APK esperado não existir, `fail_on_unmatched_files: true` na publicação e `concurrency` por tag para não haver duas publicações simultâneas da mesma versão.
+- versionCode `57` → `58`, versionName `1.0.25` → `1.0.26`.
+
+---
+
 ## Catflix v1.0.25
 
 - **Idiomas:** o app agora traz apenas **Português (Brasil), English, Español e Français**. As traduções de hindi, árabe, turco e indonésio foram removidas (`values-hi`, `values-ar`, `values-tr`, `values-id`) e o `locales_config.xml` foi reduzido a `en`, `es`, `pt-BR` e `fr`.
