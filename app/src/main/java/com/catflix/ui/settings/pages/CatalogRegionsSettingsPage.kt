@@ -101,29 +101,26 @@ private val CatalogRegionGroups = listOf(
             ContentRegionPreset.SOUTH_KOREA,
             ContentRegionPreset.JAPAN,
             ContentRegionPreset.CHINESE,
-            ContentRegionPreset.THAILAND,
-            ContentRegionPreset.INDONESIA
+            ContentRegionPreset.THAILAND
         )
     ),
     CatalogRegionGroup(
-        title = "Americas & Middle East",
+        title = "Americas",
         presets = listOf(
             ContentRegionPreset.UNITED_STATES,
             ContentRegionPreset.SPANISH_LATAM,
-            ContentRegionPreset.BRAZIL,
-            ContentRegionPreset.ARABIC_MENA
+            ContentRegionPreset.BRAZIL
         )
     ),
     CatalogRegionGroup(
-        title = "Europe & Turkey",
+        title = "Europe",
         presets = listOf(
             ContentRegionPreset.UNITED_KINGDOM,
             ContentRegionPreset.SPAIN,
             ContentRegionPreset.FRANCE,
             ContentRegionPreset.GERMANY,
             ContentRegionPreset.ITALY,
-            ContentRegionPreset.NORDIC,
-            ContentRegionPreset.TURKEY
+            ContentRegionPreset.NORDIC
         )
     )
 )

@@ -11,7 +11,11 @@ import com.catflix.data.local.WatchlistDao
 import com.catflix.data.local.WatchlistEntity
 import com.catflix.data.profile.ProfileManager
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.flatMapLatest
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -25,6 +29,22 @@ class LibraryRepository(
     private fun notifyCloudSync() {
         supabaseSyncManagerProvider?.invoke()?.scheduleSync()
     }
+
+    /** One-shot user-facing notices emitted by library mutations (e.g. partially completed series). */
+    sealed interface LibraryNotice {
+        /** Series marked watched only for locally known episodes; the rest syncs when back online. */
+        data class SeriesPartiallyCompleted(
+            val watchedCount: Int,
+            val totalCount: Int
+        ) : LibraryNotice
+    }
+
+    private val _userNotices = MutableSharedFlow<LibraryNotice>(
+        replay = 0,
+        extraBufferCapacity = 4,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+    val userNotices: SharedFlow<LibraryNotice> = _userNotices.asSharedFlow()
     private fun currentProfileId(): String = profileManager?.activeProfile?.value?.id ?: "default_user"
 
     private suspend fun nextWatchlistTs(mediaId: String, profileId: String, now: Long): Long {
@@ -90,6 +110,15 @@ class LibraryRepository(
     suspend fun setWatchlistStatus(mediaDetail: MediaDetail, status: String) {
         val profileId = currentProfileId()
         val now = System.currentTimeMillis()
+        val isTvMedia = mediaDetail.type.name.contains("TV", ignoreCase = true) ||
+            mediaDetail.type.name.contains("ANIME", ignoreCase = true)
+
+        // Marking a series as watched must watch every regular episode, not just the series row.
+        if (status == "COMPLETED" && isTvMedia) {
+            markSeriesCompleted(mediaDetail.id, mediaDetail.title)
+            return
+        }
+
         val existing = watchlistDao.getWatchlistItem(mediaDetail.id, profileId)
         if (existing != null) {
             watchlistDao.updateStatus(mediaDetail.id, status, profileId, now)
@@ -187,6 +216,12 @@ class LibraryRepository(
             notifyCloudSync()
             true
         }
+    }
+
+    suspend fun markAsWatched(item: MediaItem) {
+        val profileId = currentProfileId()
+        val now = System.currentTimeMillis()
+        watchlistDao.markAsWatched(item.id, profileId, now)
     }
 
     suspend fun toggleWatchlist(mediaDetail: MediaDetail): Boolean {
@@ -469,10 +504,63 @@ class LibraryRepository(
             notifyCloudSync()
         }
 
-        // Synchronize Watchlist status if this media is bookmarked (never auto-complete whole TV series on one episode)
-        if (watchlistDao.countWatchlist(mediaId, profileId) > 0) {
-            val watchlistStatus = if (isCompleted && !isTv) "COMPLETED" else "WATCHING"
-            watchlistDao.updateStatus(mediaId, watchlistStatus, profileId)
+        // Synchronize watchlist status (exclusive states).
+        // - Movie: completed => COMPLETED, otherwise WATCHING. Watching/progress never coexists as "plan".
+        // - TV: episode progress marks WATCHING (3rd state). Do not auto-promote to COMPLETED here
+        //   (only the explicit full-series action does that). If it was COMPLETED and user is changing
+        //   episode progress (e.g. unmarking an episode), downgrade to WATCHING.
+        val now = System.currentTimeMillis()
+        val finalPosterUrl = resolvedPoster
+        val finalBackdropUrl = resolvedBackdrop
+        val existingWatch = watchlistDao.getWatchlistItem(mediaId, profileId)
+        val watchlistStatus = if (isCompleted && !isTv) "COMPLETED" else "WATCHING"
+        if (existingWatch != null) {
+            when {
+                isTv -> {
+                    // Keep explicit COMPLETED only when nothing changed? We can't know "full series" here.
+                    // Downgrade COMPLETED to WATCHING on episode-level updates so state stays truthful.
+                    if (existingWatch.status == "COMPLETED") {
+                        // Only downgrade when this is an "uncomplete"/partial signal; but hard to detect.
+                        // Safe: downgrade to WATCHING (user can re-confirm complete).
+                        if (!isCompleted) {
+                            watchlistDao.updateStatus(mediaId, "WATCHING", profileId)
+                        }
+                        // if isCompleted (episode marked watched) leave COMPLETED alone to avoid annoying downgrade
+                    } else {
+                        watchlistDao.updateStatus(mediaId, "WATCHING", profileId)
+                    }
+                }
+                else -> {
+                    // Movie: exclusive state.
+                    if (isCompleted) {
+                        watchlistDao.updateStatus(mediaId, "COMPLETED", profileId)
+                    } else {
+                        // If movie was marked un-watched, remove from watchlist states.
+                        if (existingWatch.status == "COMPLETED" || existingWatch.status == "WATCHING") {
+                            watchlistDao.softDelete(mediaId, profileId, now)
+                        }
+                    }
+                }
+            }
+        } else if (currentPositionMs > 0L || isCompleted) {
+            val ts = nextWatchlistTs(mediaId, profileId, now)
+            watchlistDao.insert(
+                WatchlistEntity(
+                    mediaId = mediaId,
+                    profileId = profileId,
+                    title = title,
+                    posterUrl = finalPosterUrl,
+                    backdropUrl = finalBackdropUrl,
+                    mediaType = mediaType ?: if (isTv) "TV_SERIES" else "MOVIE",
+                    rating = null,
+                    year = null,
+                    status = watchlistStatus,
+                    addedTimestamp = now,
+                    isDirty = true,
+                    isDeleted = false,
+                    clientUpdatedAtMs = ts
+                )
+            )
         }
     }
 
@@ -572,6 +660,188 @@ class LibraryRepository(
             playbackHistoryDao.softDeleteBatchByMediaId(mediaIds, currentProfileId(), now)
             notifyCloudSync()
         }
+    }
+
+    /**
+     * Everything the Saved section needs to know after a series completion request:
+     * whether the full TMDB episode list was covered, and how many episodes were marked.
+     */
+    data class SeriesCompletionResult(
+        val isComplete: Boolean,
+        val watchedCount: Int,
+        val totalCount: Int
+    )
+
+    /**
+     * Marks an entire series as watched.
+     *
+     * The authoritative episode list comes from TMDB so seasons the user never opened are covered
+     * too. Specials (season 0) are always skipped. When TMDB cannot be reached the call degrades to
+     * the episodes already present in local history and reports a partial result so the caller can
+     * tell the user the rest will sync once back online.
+     */
+    suspend fun markSeriesCompleted(
+        mediaId: String,
+        title: String? = null
+    ): SeriesCompletionResult {
+        val profileId = currentProfileId()
+        val now = System.currentTimeMillis()
+        val localRows = playbackHistoryDao.getAllForMedia(mediaId, profileId)
+        val baseRow = localRows.firstOrNull()
+
+        val knownKeys = localRows.mapNotNull { row ->
+            val season = row.seasonNumber ?: return@mapNotNull null
+            val episode = row.episodeNumber ?: return@mapNotNull null
+            if (season > 0) season to episode else null
+        }
+        val tmdbEpisodes = resolveTmdbEpisodes(mediaId)
+        val totalCount = tmdbEpisodes?.size ?: knownKeys.size
+        val targetKeys = tmdbEpisodes?.keys.orEmpty() + knownKeys
+
+        if (targetKeys.isEmpty()) {
+            // No episode rows to mark (offline/unknown). Keep completion as watchlist state fallback.
+            if (watchlistDao.countWatchlist(mediaId, profileId) > 0) {
+                watchlistDao.updateStatus(mediaId, "COMPLETED", profileId, now)
+            } else {
+                val ts = nextWatchlistTs(mediaId, profileId, now)
+                watchlistDao.insert(
+                    WatchlistEntity(
+                        mediaId = mediaId,
+                        profileId = profileId,
+                        title = title.orEmpty(),
+                        posterUrl = null,
+                        backdropUrl = null,
+                        mediaType = "TV_SERIES",
+                        rating = null,
+                        year = null,
+                        status = "COMPLETED",
+                        addedTimestamp = now,
+                        isDirty = true,
+                        isDeleted = false,
+                        clientUpdatedAtMs = ts
+                    )
+                )
+            }
+            syncManagerProvider?.invoke()?.notifyMediaCompleted(mediaId, title.orEmpty(), true)
+            notifyCloudSync()
+            val result = SeriesCompletionResult(
+                isComplete = tmdbEpisodes != null,
+                watchedCount = 0,
+                totalCount = totalCount
+            )
+            if (!result.isComplete) {
+                _userNotices.tryEmit(
+                    LibraryNotice.SeriesPartiallyCompleted(
+                        watchedCount = result.watchedCount,
+                        totalCount = result.totalCount
+                    )
+                )
+            }
+            return result
+        }
+
+        val rows = targetKeys.sortedWith(compareBy({ it.first }, { it.second }))
+            .mapIndexed { index, (season, episode) ->
+                val existing = localRows.firstOrNull {
+                    it.seasonNumber == season && it.episodeNumber == episode
+                }
+                val template = existing ?: baseRow
+                val durationMs = existing?.durationMs?.takeIf { it > 0L }
+                    ?: parseRuntimeMs(tmdbEpisodes?.get(season to episode)?.duration)
+                val ts = now + index
+                PlaybackHistoryEntity(
+                    id = existing?.id ?: PlaybackHistoryEntity.buildId(
+                        provider = template?.provider,
+                        mediaId = mediaId,
+                        seasonNumber = season,
+                        episodeNumber = episode,
+                        profileId = profileId
+                    ),
+                    mediaId = mediaId,
+                    title = template?.title ?: title.orEmpty(),
+                    episodeTitle = existing?.episodeTitle ?: tmdbEpisodes?.get(season to episode)?.name,
+                    seasonNumber = season,
+                    episodeNumber = episode,
+                    posterUrl = template?.posterUrl,
+                    backdropUrl = template?.backdropUrl,
+                    currentPositionMs = durationMs,
+                    durationMs = durationMs,
+                    lastWatchedTimestamp = ts,
+                    isCompleted = true,
+                    provider = template?.provider,
+                    mediaType = template?.mediaType ?: "TV_SERIES",
+                    episodeData = existing?.episodeData,
+                    isDismissedFromContinueWatching = true,
+                    profileId = profileId,
+                    isDirty = true,
+                    isDeleted = false,
+                    clientUpdatedAtMs = ts
+                )
+            }
+
+        playbackHistoryDao.upsertBatch(rows)
+        if (watchlistDao.countWatchlist(mediaId, profileId) > 0) {
+            watchlistDao.updateStatus(mediaId, "COMPLETED", profileId, now)
+        }
+        syncManagerProvider?.invoke()?.notifyMediaCompleted(mediaId, title.orEmpty(), true)
+        notifyCloudSync()
+        val result = SeriesCompletionResult(
+            isComplete = tmdbEpisodes != null,
+            watchedCount = rows.size,
+            totalCount = maxOf(totalCount, rows.size)
+        )
+        if (!result.isComplete) {
+            _userNotices.tryEmit(
+                LibraryNotice.SeriesPartiallyCompleted(
+                    watchedCount = result.watchedCount,
+                    totalCount = result.totalCount
+                )
+            )
+        }
+        return result
+    }
+
+    /**
+     * Fetches every regular episode (season >= 1) known to TMDB, keyed by season/episode.
+     * Returns null when the network or the metadata cache cannot provide the list.
+     */
+    private suspend fun resolveTmdbEpisodes(
+        mediaId: String
+    ): Map<Pair<Int, Int>, com.catflix.core.util.TmdbBridge.EpisodeDetail>? {
+        val client = com.catflix.core.network.DohDns.metadataClient
+        val bridge = com.catflix.core.util.TmdbBridge
+        val enriched = bridge.getCachedEnrichedDetails(mediaId, isTv = true)
+            ?: runCatching {
+                bridge.fetchEnrichedDetails(client, mediaId, isTv = true, providerName = "tmdb")
+            }.getOrNull()
+            ?: return null
+        val seasons = enriched.seasonNumbers.filter { it > 0 }
+        if (seasons.isEmpty()) return null
+        val tmdbId = enriched.tmdbId.ifBlank { mediaId }
+        val seasonsMap = runCatching {
+            bridge.fetchTmdbSeasons(client, tmdbId, seasons)
+        }.getOrNull() ?: return null
+
+        val keys = mutableMapOf<Pair<Int, Int>, com.catflix.core.util.TmdbBridge.EpisodeDetail>()
+        for ((season, episodes) in seasonsMap) {
+            if (season <= 0) continue
+            for ((number, detail) in episodes) {
+                if (number <= 0) continue
+                keys[season to number] = detail
+            }
+        }
+        return keys.ifEmpty { null }
+    }
+
+    /** Parses TMDB runtime strings such as "45m", "1h 20m" or a bare minute count into milliseconds. */
+    private fun parseRuntimeMs(raw: String?): Long {
+        if (raw.isNullOrBlank()) return 0L
+        val text = raw.trim().lowercase()
+        val hours = Regex("(\\d+)\\s*h").find(text)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        val minutes = Regex("(\\d+)\\s*m").find(text)?.groupValues?.get(1)?.toIntOrNull()
+            ?: text.filter { it.isDigit() }.toIntOrNull()
+            ?: 0
+        return (hours * 60 + minutes) * 60_000L
     }
 
     suspend fun markAsCompleted(id: String) {

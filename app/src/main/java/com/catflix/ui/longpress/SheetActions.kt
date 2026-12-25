@@ -12,5 +12,7 @@ data class SheetActions(
     val onDownload: () -> Unit = {},
     val onOpenDetails: () -> Unit,
     val onNotInterested: () -> Unit = {},
-    val onAddToPlaylist: (() -> Unit)? = null
+    val onAddToPlaylist: (() -> Unit)? = null,
+    val onMarkWatched: () -> Unit = {},
+    val onDeleteItem: (String) -> Unit = {}
 )

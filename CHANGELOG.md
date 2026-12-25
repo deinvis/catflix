@@ -1,3 +1,44 @@
+## Catflix v1.0.25
+
+- **Idiomas:** o app agora traz apenas **Português (Brasil), English, Español e Français**. As traduções de hindi, árabe, turco e indonésio foram removidas (`values-hi`, `values-ar`, `values-tr`, `values-id`) e o `locales_config.xml` foi reduzido a `en`, `es`, `pt-BR` e `fr`.
+- **Idioma padrão:** brasileiro português é o padrão fixo. A opção "Padrão do sistema" saiu do seletor e qualquer tag vazia, desconhecida ou aposentada cai em `pt-BR`.
+- **Catálogos de região:** removidos os presets **Turquia, Árabe/MENA e Indonésia** (`ContentRegionPreset`, mediador de metadados, Configurações e onboarding). No onboarding a aba passou a se chamar **Americas** e no app de configurações os grupos viraram **Americas** e **Europe**.
+- **Detalhes — download:** o botão ao lado de "Assistir" é **circular e branco** (vidro pérola claro) com ícone escuro.
+- **Detalhes — ações:** ordem **Minha lista → Assistido → Favoritar**.
+- **Detalhes — alias de título:** exibido em itálico o título no **idioma original** e em **inglês**, quando diferentes entre si e do título principal, em todos os presets de layout (herói, MONOGRAPH, POSTER_LEDGER, SCREENING_ROOM e Classic).
+- **Home — Minha lista:** a prateleira agora mostra só **Para ver** e **Assistindo**, dividida em **"Sua lista de séries"** e **"Sua lista de filmes"**.
+- **i18n:** traduzidos `library_status_planned`/`library_status_watching`/`library_status_watched` ("Para ver"/"Assistindo"/"Assistido") e a nova `library_marked_watched_partial` em pt-BR, es e fr.
+- **i18n - cobertura:** `values-es` e `values-fr` agora cobrem **todas** as 1.403 chaves traduzíveis do app (antes 878), incluindo as 519 `ui_*` de menus, player, detalhes, Configurações, addons e doações; o pt-BR recebeu as chaves restantes de home/biblioteca.
+- **i18n - porcentagens:** `100%` e `80%` passaram a usar o escape nativo `%%` nos 4 idiomas, mantendo a paridade de format specifiers exigida pelos testes.
+- versionCode `56` → `57`, versionName `1.0.24` → `1.0.25`.
+
+---
+
+## Catflix v1.0.23
+
+- **Detalhes — download:** o botão ao lado de "Assistir" agora é **circular e branco** (vidro pérola claro) com ícone escuro, mantendo os estados de progresso, pausa e concluído.
+- **Detalhes — ordem das ações:** a fileira agora é **Minha lista → Assistido → Favoritar**.
+- **i18n:** traduzidos os rótulos que apareciam em inglês no seletor de lista em pt-BR (`Para ver`, `Assistindo`, `Assistido`).
+- versionCode `54` → `55`, versionName `1.0.22` → `1.0.23`.
+
+---
+
+## Catflix v1.0.22
+
+- **Detalhes — ajustes de topo/ações:** removida a lupa do topo-direita; ícone de TV trocado pelo ícone padrão de Cast; botão de download (ao lado do Assistir) ajustado para formato quadrado.
+
+---
+
+## Catflix v1.0.21
+
+- **Detalhes — topo e ações:** Voltar passou para o topo-esquerda e **Compartilhar/TV** para o topo-direita (tablet e celular). Download virou ícone ao lado do botão Assistir (com estado de progresso/pausa/retomar). A fileira de ações ficou com **Minha lista, Favoritar e Assistido** (toggle do título: filme marca/desmarca concluído; série marca todos os episódios via fluxo existente).
+- **Minha lista (sheet):** categoria “Concluído” removida do seletor (o concluído fica no botão Assistido). O menu de episódio mantém “Marcar como assistido”.
+- **Salvos/séries:** aviso quando a conclusão da série é parcial/offline (sincroniza o restante ao voltar a ficar online).
+- **i18n:** strings novas/localizadas (pt-BR, es, fr, tr, ar, hi, id) e rótulos hardcoded do sheet/lista substituídos por recursos.
+- versionCode `52` → `53`, versionName `1.0.20` → `1.0.21`.
+
+---
+
 ## Catflix v1.0.19
 
 - **Correção da Action de SDK no Workflow (`release.yml`):** Substituída a action inexistente `subosito/android-action` pela action oficial `android-actions/setup-android@v3`, corrigindo a falha de resolução no GitHub Actions.

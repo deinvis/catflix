@@ -7,6 +7,7 @@ import com.catflix.core.model.MediaType
 import com.catflix.data.repository.LibraryRepository
 import com.catflix.data.repository.Playlist
 import com.catflix.data.repository.PlaylistRepository
+import com.catflix.data.repository.LibraryRepository.LibraryNotice
 import com.catflix.ui.theme.ItemRemovalVisualState
 import com.catflix.ui.theme.QuietRecedeMotionTokens
 import com.catflix.ui.theme.computeBatchExitStaggers
@@ -46,6 +47,35 @@ enum class LibraryFilter(val label: String) {
     WATCHING("Watching"),
     TO_BE_WATCHED("To Be Watched"),
     COMPLETED("Completed")
+}
+
+/**
+ * First filter level of the Saved tab: the media kind the user is browsing.
+ * Kept separate from [LibraryFilter] because the Playlist tab must keep its own filter axis.
+ */
+enum class SavedMediaKind(@param:androidx.annotation.StringRes val labelRes: Int) {
+    MOVIES(com.catflix.R.string.library_filter_movies),
+    SERIES(com.catflix.R.string.library_filter_series)
+}
+
+/**
+ * Second filter level of the Saved tab: the watched state within a [SavedMediaKind].
+ *
+ * There is intentionally no "all" entry — the user always sees one concrete bucket, and
+ * [defaultFor] picks the most useful starting point for each media kind.
+ */
+enum class SavedFilter(@param:androidx.annotation.StringRes val labelRes: Int) {
+    WATCHING(com.catflix.R.string.library_status_watching),
+    WATCHED(com.catflix.R.string.library_status_watched),
+    WATCHLIST(com.catflix.R.string.library_filter_watchlist),
+    FAVORITES(com.catflix.R.string.library_filter_favorites);
+
+    companion object {
+        /** Starting bucket when the Saved tab opens or the media kind changes. */
+        fun defaultFor(kind: SavedMediaKind): SavedFilter = when (kind) {
+            SavedMediaKind.MOVIES, SavedMediaKind.SERIES -> WATCHING
+        }
+    }
 }
 
 enum class LibrarySortOrder(
@@ -111,9 +141,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                 _selectedFilter.value = LibraryFilter.DOWNLOADS
             }
             LibrarySection.SAVED -> {
-                if (_selectedFilter.value !in listOf(LibraryFilter.ALL, LibraryFilter.WATCHLIST, LibraryFilter.FAVORITES, LibraryFilter.TO_BE_WATCHED, LibraryFilter.COMPLETED)) {
-                    _selectedFilter.value = LibraryFilter.ALL
-                }
+                applySavedSelection(syncFilter = true)
             }
             LibrarySection.PLAYLIST -> {
                 if (_selectedFilter.value !in listOf(LibraryFilter.HISTORY, LibraryFilter.WATCHING, LibraryFilter.COMPLETED)) {
@@ -125,6 +153,53 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     private val _selectedFilter = MutableStateFlow(LibraryFilter.ALL)
     val selectedFilter: StateFlow<LibraryFilter> = _selectedFilter.asStateFlow()
+
+    // ---------------------------------------------------------------------------------------------
+    // Saved tab: two independent filter levels (kind -> filter), each kind remembering its own
+    // selection so switching Filmes <-> Séries never surprises the user with an empty reset.
+    // ---------------------------------------------------------------------------------------------
+
+    private val _savedMediaKind = MutableStateFlow(SavedMediaKind.MOVIES)
+    val savedMediaKind: StateFlow<SavedMediaKind> = _savedMediaKind.asStateFlow()
+
+    private val _savedFilters = MutableStateFlow(
+        SavedMediaKind.entries.associateWith { SavedFilter.defaultFor(it) }
+    )
+    val savedFilters: StateFlow<Map<SavedMediaKind, SavedFilter>> = _savedFilters.asStateFlow()
+
+    /** Currently active second-level filter for the visible media kind. */
+    val savedFilter: StateFlow<SavedFilter> = combine(_savedMediaKind, _savedFilters) { kind, filters ->
+        filters[kind] ?: SavedFilter.defaultFor(kind)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SavedFilter.WATCHING)
+
+    fun selectSavedMediaKind(kind: SavedMediaKind) {
+        if (_savedMediaKind.value == kind) return
+        exitSelectionMode()
+        _savedMediaKind.value = kind
+        applySavedSelection(syncFilter = true)
+    }
+
+    fun selectSavedFilter(filter: SavedFilter) {
+        exitSelectionMode()
+        _savedFilters.update { it + (_savedMediaKind.value to filter) }
+        applySavedSelection(syncFilter = true)
+    }
+
+    /**
+     * Projects the active Saved selection onto [LibraryFilter] so the Playlist tab and the removal
+     * pipeline keep working unchanged, while the Saved grid itself is driven by kind + filter.
+     */
+    private fun applySavedSelection(syncFilter: Boolean) {
+        if (!syncFilter) return
+        val kind = _savedMediaKind.value
+        val filter = _savedFilters.value[kind] ?: SavedFilter.defaultFor(kind)
+        _selectedFilter.value = when (filter) {
+            SavedFilter.WATCHLIST -> LibraryFilter.WATCHLIST
+            SavedFilter.FAVORITES -> LibraryFilter.FAVORITES
+            SavedFilter.WATCHED -> LibraryFilter.COMPLETED
+            SavedFilter.WATCHING -> LibraryFilter.WATCHING
+        }
+    }
 
     private val _sortOrder = MutableStateFlow(LibrarySortOrder.RECENTLY_ADDED)
     val sortOrder: StateFlow<LibrarySortOrder> = _sortOrder.asStateFlow()
@@ -196,6 +271,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     val libraryLastTab: Flow<Int> = preferencesRepository.libraryLastTab
 
+    val userNotices = repository.userNotices
+
     fun saveLastTab(tabIndex: Int) {
         viewModelScope.launch {
             preferencesRepository.setLibraryLastTab(tabIndex)
@@ -248,6 +325,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /** Legacy per-[LibraryFilter] counts kept for the Playlist and Downloads tabs. */
     val filterCounts: StateFlow<Map<LibraryFilter, Int>> = combine(
         repository.watchlist,
         repository.history,
@@ -318,11 +396,14 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         LibraryData(watchlists, histories, completeds, favoriteIds, downloads)
     }
 
-    private val unfilteredItems: Flow<List<LibraryItem>> = combine(
-        _selectedFilter,
-        _sortOrder,
-        libraryDataFlow
-    ) { filter, sortOrder, data ->
+    /** Everything needed to answer both filter levels of the Saved tab without re-reading the DB. */
+    private data class LibrarySnapshot(
+        val allCombined: List<LibraryItem>,
+        val fromWatchlist: List<LibraryItem>,
+        val historyItems: List<LibraryItem>
+    )
+
+    private fun buildLibrarySnapshot(data: LibraryData, sortOrder: LibrarySortOrder): LibrarySnapshot {
         val (watchlists, histories, completeds, favoriteIds, downloads) = data
         val historyMap = mutableMapOf<String, com.catflix.data.local.PlaybackHistoryEntity>()
         for (h in histories) {
@@ -454,80 +535,160 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                 )
             }
 
-        val allCombined = (fromWatchlist + fromHistoryOnly + fromDownloadsOnly)
+        val historyItems = histories.map { h ->
+            val resolvedType = h.mediaType?.let {
+                try { MediaType.valueOf(it) } catch (_: Exception) { null }
+            } ?: if (h.seasonNumber != null || h.episodeNumber != null) MediaType.TV_SERIES else MediaType.MOVIE
 
-        val rawList = when (filter) {
-            LibraryFilter.WATCHLIST -> fromWatchlist
-
-            LibraryFilter.FAVORITES -> allCombined.filter { it.isFavorite }
-
-            LibraryFilter.HISTORY -> {
-                histories.map { h ->
-                    val resolvedType = h.mediaType?.let {
-                        try { MediaType.valueOf(it) } catch (_: Exception) { null }
-                    } ?: if (h.seasonNumber != null || h.episodeNumber != null) MediaType.TV_SERIES else MediaType.MOVIE
-
-                    LibraryItem(
-                        id = h.id,
-                        mediaId = h.mediaId,
-                        title = sanitizeTitle(h.title),
-                        episodeTitle = h.episodeTitle?.let { sanitizeTitle(it) },
-                        seasonNumber = h.seasonNumber,
-                        episodeNumber = h.episodeNumber,
-                        posterUrl = h.posterUrl,
-                        backdropUrl = h.backdropUrl,
-                        mediaType = resolvedType,
-                        rating = null,
-                        year = null,
-                        currentPositionMs = h.currentPositionMs,
-                        durationMs = h.durationMs,
-                        isCompleted = h.isCompleted,
-                        isWatchlist = h.mediaId in watchlistMediaIds,
-                        isHistory = true,
-                        isFavorite = h.mediaId in favoriteIds,
-                        status = if (h.isCompleted) "COMPLETED" else "WATCHING",
-                        provider = h.provider,
-                        episodeData = h.episodeData,
-                        timestamp = h.lastWatchedTimestamp
-                    )
-                }
-            }
-
-            LibraryFilter.ALL -> allCombined
-
-            LibraryFilter.WATCHING -> {
-                allCombined.filter { it.status == "WATCHING" || (!it.isCompleted && it.currentPositionMs > 5000L) }
-            }
-
-            LibraryFilter.TO_BE_WATCHED -> {
-                fromWatchlist.filter { it.status == "TO_BE_WATCHED" || (!it.isCompleted && it.currentPositionMs <= 5000L) }
-            }
-
-            LibraryFilter.COMPLETED -> {
-                allCombined.filter { it.isCompleted || it.status == "COMPLETED" }
-            }
-
-            LibraryFilter.DOWNLOADS -> allCombined
+            LibraryItem(
+                id = h.id,
+                mediaId = h.mediaId,
+                title = sanitizeTitle(h.title),
+                episodeTitle = h.episodeTitle?.let { sanitizeTitle(it) },
+                seasonNumber = h.seasonNumber,
+                episodeNumber = h.episodeNumber,
+                posterUrl = h.posterUrl,
+                backdropUrl = h.backdropUrl,
+                mediaType = resolvedType,
+                rating = null,
+                year = null,
+                currentPositionMs = h.currentPositionMs,
+                durationMs = h.durationMs,
+                isCompleted = h.isCompleted,
+                isWatchlist = h.mediaId in watchlistMediaIds,
+                isHistory = true,
+                isFavorite = h.mediaId in favoriteIds,
+                status = if (h.isCompleted) "COMPLETED" else "WATCHING",
+                provider = h.provider,
+                episodeData = h.episodeData,
+                timestamp = h.lastWatchedTimestamp
+            )
         }
 
+        return LibrarySnapshot(
+            allCombined = sortItems(fromWatchlist + fromHistoryOnly + fromDownloadsOnly, sortOrder),
+            fromWatchlist = sortItems(fromWatchlist, sortOrder),
+            historyItems = sortItems(historyItems, sortOrder)
+        )
+    }
+
+    private fun sortItems(items: List<LibraryItem>, sortOrder: LibrarySortOrder): List<LibraryItem> =
         when (sortOrder) {
-            LibrarySortOrder.RECENTLY_ADDED -> rawList.sortedByDescending { it.timestamp.coerceAtLeast(0L) }
-            LibrarySortOrder.TITLE -> rawList.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { normalizeTitleForSort(it.title) })
-            LibrarySortOrder.RELEASE_DATE -> rawList.sortedByDescending { it.year ?: 0 }
+            LibrarySortOrder.RECENTLY_ADDED -> items.sortedByDescending { it.timestamp.coerceAtLeast(0L) }
+            LibrarySortOrder.TITLE -> items.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { normalizeTitleForSort(it.title) })
+            LibrarySortOrder.RELEASE_DATE -> items.sortedByDescending { it.year ?: 0 }
+        }
+
+    /** Progress ratio from which a movie counts as watched inside the Saved tab. */
+    private companion object {
+        const val SAVED_WATCHED_RATIO = 0.75f
+        const val SAVED_MIN_PROGRESS_MS = 1_000L
+    }
+
+    private fun SavedMediaKind.matches(item: LibraryItem): Boolean = when (this) {
+        SavedMediaKind.MOVIES -> item.mediaType == MediaType.MOVIE
+        SavedMediaKind.SERIES -> item.mediaType == MediaType.TV_SERIES || item.mediaType == MediaType.ANIME
+    }
+
+    private fun isWatchedForSavedTab(item: LibraryItem, kind: SavedMediaKind): Boolean {
+        if (item.isCompleted || item.status == "COMPLETED") return true
+        // A series is whole-watched only when the completion rule already flagged it; a single
+        // episode crossing the ratio must never complete the series.
+        if (kind == SavedMediaKind.SERIES) return false
+        return item.durationMs > 0L && item.currentPositionMs.toFloat() / item.durationMs >= SAVED_WATCHED_RATIO
+    }
+
+    private fun isWatchingForSavedTab(item: LibraryItem, kind: SavedMediaKind): Boolean {
+        if (isWatchedForSavedTab(item, kind)) return false
+        return item.currentPositionMs > SAVED_MIN_PROGRESS_MS || item.status == "WATCHING"
+    }
+
+    private fun savedItems(snapshot: LibrarySnapshot, kind: SavedMediaKind, filter: SavedFilter): List<LibraryItem> {
+        val ofKind = snapshot.allCombined.filter { kind.matches(it) }
+        return when (filter) {
+            SavedFilter.WATCHING -> ofKind.filter { isWatchingForSavedTab(it, kind) }
+            SavedFilter.WATCHED -> ofKind.filter { isWatchedForSavedTab(it, kind) }
+            // "Minha lista" = planned/watching only; watched is an exclusive state.
+            SavedFilter.WATCHLIST -> snapshot.fromWatchlist.filter { kind.matches(it) && it.status != "COMPLETED" }
+            SavedFilter.FAVORITES -> ofKind.filter { it.isFavorite }
         }
     }
 
+    private val librarySnapshot: Flow<LibrarySnapshot> = combine(
+        _sortOrder,
+        libraryDataFlow
+    ) { sortOrder, data -> buildLibrarySnapshot(data, sortOrder) }
+
+    /**
+     * Badge counts for the Saved tab chips, split by both filter levels so the numbers on screen
+     * always match what tapping the chip actually shows.
+     */
+    data class SavedFilterCounts(
+        val byKind: Map<SavedMediaKind, Int>,
+        val byFilter: Map<SavedMediaKind, Map<SavedFilter, Int>>
+    ) {
+        fun kindCount(kind: SavedMediaKind): Int = byKind[kind] ?: 0
+        fun filterCount(kind: SavedMediaKind, filter: SavedFilter): Int =
+            byFilter[kind]?.get(filter) ?: 0
+    }
+
+    val savedFilterCounts: StateFlow<SavedFilterCounts> = librarySnapshot
+        .map { snapshot -> computeSavedFilterCounts(snapshot) }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            SavedFilterCounts(emptyMap(), emptyMap())
+        )
+
+    private fun computeSavedFilterCounts(snapshot: LibrarySnapshot): SavedFilterCounts {
+        val byKind = SavedMediaKind.entries.associateWith { candidate ->
+            snapshot.allCombined.count { candidate.matches(it) }
+        }
+        val byFilter = SavedMediaKind.entries.associateWith { candidate ->
+            SavedFilter.entries.associateWith { filter ->
+                savedItems(snapshot, candidate, filter).size
+            }
+        }
+        return SavedFilterCounts(byKind = byKind, byFilter = byFilter)
+    }
+
+    private val savedSelection: Flow<Pair<SavedMediaKind, SavedFilter>> =
+        combine(_savedMediaKind, savedFilter) { kind, filter -> kind to filter }
+
+    private val sectionSelection: Flow<Pair<LibrarySection, LibraryFilter>> =
+        combine(_selectedSection, _selectedFilter) { section, filter -> section to filter }
+
+    private val pendingState: Flow<Pair<Set<String>, Boolean>> =
+        combine(_pendingRemovalIds, _pendingClearHistory) { ids, clear -> ids to clear }
+
     val items: StateFlow<List<LibraryItem>> = combine(
-        _selectedFilter,
-        unfilteredItems,
-        _pendingRemovalIds,
-        _pendingClearHistory
-    ) { filter, unfiltered, pendingRemovalIds, pendingClearHistory ->
-        if (pendingClearHistory && filter == LibraryFilter.HISTORY) {
+        savedSelection,
+        sectionSelection,
+        librarySnapshot,
+        pendingState
+    ) { (kind, savedFilter), (section, filter), snapshot, (pendingRemovalIds, pendingClearHistory) ->
+        val rawList = if (section == LibrarySection.SAVED) {
+            savedItems(snapshot, kind, savedFilter)
+        } else if (pendingClearHistory && filter == LibraryFilter.HISTORY) {
             emptyList()
         } else {
-            unfiltered.filter { it.id !in pendingRemovalIds }
+            when (filter) {
+                LibraryFilter.WATCHLIST -> snapshot.fromWatchlist
+                LibraryFilter.FAVORITES -> snapshot.allCombined.filter { it.isFavorite }
+                LibraryFilter.HISTORY -> snapshot.historyItems
+                LibraryFilter.ALL, LibraryFilter.DOWNLOADS -> snapshot.allCombined
+                LibraryFilter.WATCHING -> snapshot.allCombined.filter {
+                    it.status == "WATCHING" || (!it.isCompleted && it.currentPositionMs > 5000L)
+                }
+                LibraryFilter.TO_BE_WATCHED -> snapshot.fromWatchlist.filter {
+                    it.status == "TO_BE_WATCHED" || (!it.isCompleted && it.currentPositionMs <= 5000L)
+                }
+                LibraryFilter.COMPLETED -> snapshot.allCombined.filter {
+                    it.isCompleted || it.status == "COMPLETED"
+                }
+            }
         }
+        rawList.filter { it.id !in pendingRemovalIds }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _selectedItemIds = MutableStateFlow<Set<String>>(emptySet())
@@ -639,62 +800,122 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /**
+     * What the user is looking at when deleting, so removal matches the bucket on screen instead of
+     * guessing from the shared filter. The Saved tab carries both levels; other tabs use [Legacy].
+     */
+    private sealed interface RemovalScope {
+        data class Saved(val kind: SavedMediaKind, val filter: SavedFilter) : RemovalScope
+        data class Legacy(val filter: LibraryFilter) : RemovalScope
+    }
+
+    private fun currentRemovalScope(): RemovalScope =
+        if (_selectedSection.value == LibrarySection.SAVED) {
+            val kind = _savedMediaKind.value
+            RemovalScope.Saved(kind, _savedFilters.value[kind] ?: SavedFilter.defaultFor(kind))
+        } else {
+            RemovalScope.Legacy(_selectedFilter.value)
+        }
+
     fun removeFromCurrentFilter(item: LibraryItem) {
         removeGroupFromCurrentFilter(listOf(item))
     }
 
     fun removeGroupFromCurrentFilter(itemsToRemove: List<LibraryItem>): Job =
-        removeGroupForFilter(itemsToRemove, _selectedFilter.value)
+        removeGroupForScope(itemsToRemove, currentRemovalScope())
 
     private fun removeGroupForFilter(
         itemsToRemove: List<LibraryItem>,
         filter: LibraryFilter
+    ): Job = removeGroupForScope(itemsToRemove, RemovalScope.Legacy(filter))
+
+    private fun removeGroupForScope(
+        itemsToRemove: List<LibraryItem>,
+        scope: RemovalScope
     ): Job {
         if (itemsToRemove.isEmpty()) return Job().apply { complete() }
         return viewModelScope.launch {
             val mediaIds = itemsToRemove.map { it.mediaId }.distinct()
             val historyIds = itemsToRemove.map { it.id }.distinct()
 
-            when (filter) {
-                LibraryFilter.WATCHLIST, LibraryFilter.TO_BE_WATCHED -> {
-                    repository.removeFromWatchlistBatch(mediaIds)
-                }
-                LibraryFilter.FAVORITES -> {
-                    for (item in itemsToRemove) {
-                        preferencesRepository.setFavorite(item.mediaId, false)
+            when (scope) {
+                is RemovalScope.Saved -> removeGroupFromSavedFilter(itemsToRemove, mediaIds, historyIds, scope.filter)
+                is RemovalScope.Legacy -> when (scope.filter) {
+                    LibraryFilter.WATCHLIST, LibraryFilter.TO_BE_WATCHED -> {
+                        repository.removeFromWatchlistBatch(mediaIds)
                     }
-                }
-                LibraryFilter.WATCHING -> {
-                    for (item in itemsToRemove) {
-                        if (item.isWatchlist) repository.updateWatchlistStatus(item.mediaId, "TO_BE_WATCHED")
-                    }
-                    repository.removeFromHistoryByMediaIdsBatch(mediaIds)
-                    repository.removeFromHistoryBatch(historyIds)
-                }
-                LibraryFilter.COMPLETED -> {
-                    repository.removeFromHistoryByMediaIdsBatch(mediaIds)
-                    repository.removeFromHistoryBatch(historyIds)
-                    repository.removeFromWatchlistBatch(mediaIds)
-                }
-                LibraryFilter.HISTORY -> {
-                    repository.removeFromHistoryBatch(historyIds)
-                    repository.removeFromHistoryByMediaIdsBatch(mediaIds)
-                }
-                LibraryFilter.DOWNLOADS -> {
-                    for (item in itemsToRemove) {
-                        downloadRepository.removeDownload(item.id)
-                    }
-                }
-                LibraryFilter.ALL -> {
-                    repository.removeFromWatchlistBatch(mediaIds)
-                    repository.removeFromHistoryByMediaIdsBatch(mediaIds)
-                    repository.removeFromHistoryBatch(historyIds)
-                    for (item in itemsToRemove) {
-                        if (item.isFavorite) {
+                    LibraryFilter.FAVORITES -> {
+                        for (item in itemsToRemove) {
                             preferencesRepository.setFavorite(item.mediaId, false)
                         }
                     }
+                    LibraryFilter.WATCHING -> {
+                        for (item in itemsToRemove) {
+                            if (item.isWatchlist) repository.updateWatchlistStatus(item.mediaId, "TO_BE_WATCHED")
+                        }
+                        repository.removeFromHistoryByMediaIdsBatch(mediaIds)
+                        repository.removeFromHistoryBatch(historyIds)
+                    }
+                    LibraryFilter.COMPLETED -> {
+                        repository.removeFromHistoryByMediaIdsBatch(mediaIds)
+                        repository.removeFromHistoryBatch(historyIds)
+                        repository.removeFromWatchlistBatch(mediaIds)
+                    }
+                    LibraryFilter.HISTORY -> {
+                        repository.removeFromHistoryBatch(historyIds)
+                        repository.removeFromHistoryByMediaIdsBatch(mediaIds)
+                    }
+                    LibraryFilter.DOWNLOADS -> {
+                        for (item in itemsToRemove) {
+                            downloadRepository.removeDownload(item.id)
+                        }
+                    }
+                    LibraryFilter.ALL -> {
+                        repository.removeFromWatchlistBatch(mediaIds)
+                        repository.removeFromHistoryByMediaIdsBatch(mediaIds)
+                        repository.removeFromHistoryBatch(historyIds)
+                        for (item in itemsToRemove) {
+                            if (item.isFavorite) {
+                                preferencesRepository.setFavorite(item.mediaId, false)
+                            }
+                        }
+                    }
                 }
+            }
+        }
+    }
+
+    /**
+     * Removal semantics per Saved bucket:
+     * - Watchlist: leaves the watchlist only.
+     * - Favoritos: only unfavorites.
+     * - Assistindo: undoes progress, sending watchlisted titles back to "assistir depois".
+     * - Concluído: fully forgets the title (progress + watchlist), matching the old behaviour.
+     */
+    private suspend fun removeGroupFromSavedFilter(
+        itemsToRemove: List<LibraryItem>,
+        mediaIds: List<String>,
+        historyIds: List<String>,
+        filter: SavedFilter
+    ) {
+        when (filter) {
+            SavedFilter.WATCHLIST -> repository.removeFromWatchlistBatch(mediaIds)
+            SavedFilter.FAVORITES -> {
+                for (item in itemsToRemove) {
+                    preferencesRepository.setFavorite(item.mediaId, false)
+                }
+            }
+            SavedFilter.WATCHING -> {
+                for (item in itemsToRemove) {
+                    if (item.isWatchlist) repository.updateWatchlistStatus(item.mediaId, "TO_BE_WATCHED")
+                }
+                repository.removeFromHistoryByMediaIdsBatch(mediaIds)
+                repository.removeFromHistoryBatch(historyIds)
+            }
+            SavedFilter.WATCHED -> {
+                repository.removeFromHistoryByMediaIdsBatch(mediaIds)
+                repository.removeFromHistoryBatch(historyIds)
+                repository.removeFromWatchlistBatch(mediaIds)
             }
         }
     }
@@ -714,7 +935,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     private fun captureRemovalUndoPayload(
         itemsToRemove: List<LibraryItem>,
-        filter: LibraryFilter
+        scope: RemovalScope
     ): RemovalUndoPayload {
         val removedItemIds = itemsToRemove.map { it.id }.toSet()
         val watchlistSnapshots = itemsToRemove.filter { it.isWatchlist }.map { item ->
@@ -751,10 +972,19 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                 episodeData = item.episodeData
             )
         }
-        val favoriteMediaIdsToRestore = if (filter == LibraryFilter.FAVORITES || filter == LibraryFilter.ALL) {
-            itemsToRemove.filter { it.isFavorite }.map { it.mediaId }
-        } else {
-            emptyList()
+        val favoriteMediaIdsToRestore = when (scope) {
+            is RemovalScope.Saved ->
+                if (scope.filter == SavedFilter.FAVORITES) {
+                    itemsToRemove.filter { it.isFavorite }.map { it.mediaId }
+                } else {
+                    emptyList()
+                }
+            is RemovalScope.Legacy ->
+                if (scope.filter == LibraryFilter.FAVORITES || scope.filter == LibraryFilter.ALL) {
+                    itemsToRemove.filter { it.isFavorite }.map { it.mediaId }
+                } else {
+                    emptyList()
+                }
         }
         return RemovalUndoPayload(
             removedItemIds = removedItemIds,
@@ -784,8 +1014,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     ) {
         if (itemsToRemove.isEmpty()) return
 
-        val capturedFilter = _selectedFilter.value
-        val payload = captureRemovalUndoPayload(itemsToRemove, capturedFilter)
+        val capturedScope = currentRemovalScope()
+        val payload = captureRemovalUndoPayload(itemsToRemove, capturedScope)
         val removedItemIds = payload.removedItemIds
         val txId = ++savedRemovalTxCounter
         val staggers = if (reduceMotion) {
@@ -814,7 +1044,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             }
 
             pendingDeletionJob?.cancel()
-            val deletionJob = removeGroupForFilter(itemsToRemove, capturedFilter)
+            val deletionJob = removeGroupForScope(itemsToRemove, capturedScope)
             pendingDeletionJob = deletionJob
 
             pendingTimeoutJob?.cancel()
@@ -861,7 +1091,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     ) {
         if (itemsToRemove.isEmpty()) return
 
-        val payload = captureRemovalUndoPayload(itemsToRemove, _selectedFilter.value)
+        val capturedScope = currentRemovalScope()
+        val payload = captureRemovalUndoPayload(itemsToRemove, capturedScope)
         val removedItemIds = payload.removedItemIds
 
         // 1. Immediately reflect deletion in UI state so items disappear without any UI lag
@@ -869,7 +1100,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
         // 2. Launch DB deletion and save the Job
         pendingDeletionJob?.cancel()
-        val deletionJob = removeGroupFromCurrentFilter(itemsToRemove)
+        val deletionJob = removeGroupForScope(itemsToRemove, capturedScope)
         pendingDeletionJob = deletionJob
 
         // 3. Register undo action

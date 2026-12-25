@@ -32,49 +32,55 @@ class AppLocaleManagerTest {
     fun setup() {
         context = ApplicationProvider.getApplicationContext()
         repository = PreferencesRepository.getInstance(context)
-        AppLocaleManager.saveTagSync(context, "")
+        AppLocaleManager.saveTagSync(context, "pt-BR")
     }
 
     @After
     fun tearDown() = runBlocking {
-        repository.setAppLanguageTag("")
-        AppLocaleManager.saveTagSync(context, "")
+        repository.setAppLanguageTag("pt-BR")
+        AppLocaleManager.saveTagSync(context, "pt-BR")
     }
 
     @Test
-    fun appLanguageFromTag_resolvesAllSupportedAndFallbackCodes() {
-        assertEquals(AppLanguage.SYSTEM, AppLanguage.fromTag(null))
-        assertEquals(AppLanguage.SYSTEM, AppLanguage.fromTag(""))
-        assertEquals(AppLanguage.SYSTEM, AppLanguage.fromTag("   "))
-        assertEquals(AppLanguage.SYSTEM, AppLanguage.fromTag("xx-UNKNOWN"))
+    fun appLanguageFromTag_resolvesSupportedCodesAndFallsBackToBrazilianPortuguese() {
+        // Unset or unknown tags land on the app default, Brazilian Portuguese.
+        assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTag(null))
+        assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTag(""))
+        assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTag("   "))
+        assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTag("xx-UNKNOWN"))
 
         assertEquals(AppLanguage.ENGLISH, AppLanguage.fromTag("en"))
         assertEquals(AppLanguage.ENGLISH, AppLanguage.fromTag("EN-US"))
-        assertEquals(AppLanguage.HINDI, AppLanguage.fromTag("hi"))
         assertEquals(AppLanguage.SPANISH, AppLanguage.fromTag("es"))
+        assertEquals(AppLanguage.SPANISH, AppLanguage.fromTag("es-MX"))
         assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTag("pt-BR"))
         assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTag("pt_br"))
         assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTag("pt"))
-        assertEquals(AppLanguage.ARABIC, AppLanguage.fromTag("ar"))
         assertEquals(AppLanguage.FRENCH, AppLanguage.fromTag("fr"))
-        assertEquals(AppLanguage.INDONESIAN, AppLanguage.fromTag("id"))
-        assertEquals(AppLanguage.INDONESIAN, AppLanguage.fromTag("in"))
-        assertEquals(AppLanguage.TURKISH, AppLanguage.fromTag("tr"))
+        assertEquals(AppLanguage.FRENCH, AppLanguage.fromTag("fr-CA"))
+
+        // Retired locales are no longer offered and fall back to pt-BR.
+        assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTag("hi"))
+        assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTag("ar"))
+        assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTag("id"))
+        assertEquals(AppLanguage.PORTUGUESE, AppLanguage.fromTag("tr"))
     }
 
     @Test
-    fun rtlDetection_onlyTrueForArabicAndRtlLocales() {
-        assertTrue(AppLanguage.ARABIC.isRtl)
-        AppLanguage.entries
-            .filter { it != AppLanguage.ARABIC }
-            .forEach { lang ->
-                assertFalse("Expected $lang not to be RTL", lang.isRtl)
-            }
+    fun supportedLanguages_areExactlyTheFourShippedLocales() {
+        assertEquals(
+            listOf("pt-BR", "en", "es", "fr"),
+            AppLanguage.entries.map { it.tag },
+        )
+    }
 
+    @Test
+    fun rtlDetection_flagsRtlScriptsEvenWhenUnsupported() {
         assertTrue(AppLocaleManager.isRtlLocale(Locale.forLanguageTag("ar")))
         assertFalse(AppLocaleManager.isRtlLocale(Locale.forLanguageTag("en")))
-        assertFalse(AppLocaleManager.isRtlLocale(Locale.forLanguageTag("hi")))
+        assertFalse(AppLocaleManager.isRtlLocale(Locale.forLanguageTag("es")))
         assertFalse(AppLocaleManager.isRtlLocale(Locale.forLanguageTag("pt-BR")))
+        assertFalse(AppLocaleManager.isRtlLocale(Locale.forLanguageTag("fr")))
     }
 
     @Test
@@ -82,49 +88,50 @@ class AppLocaleManagerTest {
         val activity = Robolectric.buildActivity(Activity::class.java).create().get()
         val (wrappedContext, localizedConfig) = AppLocaleManager.createLocalizedContextWrapper(
             activityContext = activity,
-            tag = "ar"
+            tag = "fr"
         )
 
         assertSame(activity, wrappedContext.findActivity())
-        assertEquals("ar", localizedConfig.locales[0].language)
-        assertTrue(AppLocaleManager.isRtlLocale(localizedConfig.locales[0]))
-        assertEquals("ar", wrappedContext.resources.configuration.locales[0].language)
+        assertEquals("fr", localizedConfig.locales[0].language)
+        assertFalse(AppLocaleManager.isRtlLocale(localizedConfig.locales[0]))
+        assertEquals("fr", wrappedContext.resources.configuration.locales[0].language)
     }
 
     @Test
     fun appLocaleManager_saveReadAndWrapBaseContextWorkTogether() {
+        AppLocaleManager.saveTagSync(context, "es")
+        assertEquals("es", AppLocaleManager.readSavedTagSync(context))
+
+        val wrappedEs = AppLocaleManager.wrapAttachBaseContext(context)
+        assertEquals("es", wrappedEs.resources.configuration.locales[0].language)
+
+        AppLocaleManager.saveTagSync(context, "pt_br")
+        assertEquals("pt-BR", AppLocaleManager.readSavedTagSync(context))
+
+        // Unsupported tags collapse to Brazilian Portuguese, never to a blank/system tag.
         AppLocaleManager.saveTagSync(context, "hi")
-        assertEquals("hi", AppLocaleManager.readSavedTagSync(context))
-
-        val wrappedHi = AppLocaleManager.wrapAttachBaseContext(context)
-        assertEquals("hi", wrappedHi.resources.configuration.locales[0].language)
-
-        AppLocaleManager.saveTagSync(context, "in")
-        assertEquals("id", AppLocaleManager.readSavedTagSync(context))
-
-        AppLocaleManager.saveTagSync(context, "unsupported")
-        assertEquals("", AppLocaleManager.readSavedTagSync(context))
+        assertEquals("pt-BR", AppLocaleManager.readSavedTagSync(context))
     }
 
     @Test
     fun preferencesRepository_persistsAndSyncRoundTripsAppLanguageTag() = runBlocking {
         repository.setAppLanguageTag("")
-        assertEquals("", repository.appLanguageTag.first())
+        assertEquals("pt-BR", repository.appLanguageTag.first())
 
-        repository.setAppLanguageTag("hi")
-        assertEquals("hi", repository.appLanguageTag.first())
+        repository.setAppLanguageTag("fr")
+        assertEquals("fr", repository.appLanguageTag.first())
 
-        repository.setAppLanguageTag("in")
-        assertEquals("id", repository.appLanguageTag.first())
+        repository.setAppLanguageTag("es")
+        assertEquals("es", repository.appLanguageTag.first())
 
         val exported = repository.getAllSyncableSettings()
-        assertEquals("id", exported["app_language_tag"])
+        assertEquals("es", exported["app_language_tag"])
 
-        repository.applySyncableSettings(mapOf("app_language_tag" to "ar"))
-        assertEquals("ar", repository.appLanguageTag.first())
+        repository.applySyncableSettings(mapOf("app_language_tag" to "en"))
+        assertEquals("en", repository.appLanguageTag.first())
 
         repository.applySyncableSettings(mapOf("app_language_tag" to "unsupported-locale"))
-        assertEquals("", repository.appLanguageTag.first())
+        assertEquals("pt-BR", repository.appLanguageTag.first())
     }
 
     @Test

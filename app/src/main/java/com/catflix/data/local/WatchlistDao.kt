@@ -61,6 +61,9 @@ interface WatchlistDao {
     @Query("UPDATE watchlist SET isDirty = 0 WHERE profileId = :profileId AND mediaId IN (:mediaIds) AND clientUpdatedAtMs <= :upToTimestamp")
     suspend fun markClean(mediaIds: List<String>, profileId: String = "default_user", upToTimestamp: Long)
 
+    @Query("UPDATE watchlist SET status = 'WATCHED', isDirty = 1, clientUpdatedAtMs = MAX(:now, clientUpdatedAtMs + 1) WHERE profileId = :profileId AND mediaId = :mediaId")
+    suspend fun markAsWatched(mediaId: String, profileId: String = "default_user", now: Long = System.currentTimeMillis())
+
     @Query("UPDATE watchlist SET isDirty = 0 WHERE profileId = :profileId AND mediaId = :mediaId AND clientUpdatedAtMs = :expectedTimestamp")
     suspend fun markCleanExact(mediaId: String, profileId: String = "default_user", expectedTimestamp: Long)
 

@@ -599,11 +599,8 @@ object CatalogMetadataMediator {
         ContentRegionPreset.GERMANY -> "DE"
         ContentRegionPreset.ITALY -> "IT"
         ContentRegionPreset.NORDIC -> "SE"
-        ContentRegionPreset.TURKEY -> "TR"
-        ContentRegionPreset.ARABIC_MENA -> "EG"
         ContentRegionPreset.CHINESE -> "CN"
         ContentRegionPreset.THAILAND -> "TH"
-        ContentRegionPreset.INDONESIA -> "ID"
         ContentRegionPreset.GLOBAL -> "US"
     }
 }

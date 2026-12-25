@@ -1782,7 +1782,7 @@ class MediaSyncManager private constructor(
             if (!isTraktSessionStillValid(traktGen)) break
             _traktStatusMessage.value = "Baixando histórico do Trakt (Página $page, ${historyItems.size} itens)..."
             val (nextToken, pageResult) = withTraktTokenRetry(activeToken) { t ->
-                traktClient.getHistory(t, page = page, limit = 250)
+                traktClient.getHistory(t, type = "movies", page = page, limit = 250)
             }
             activeToken = nextToken
             if (pageResult.isFailure) {
@@ -2011,6 +2011,123 @@ class MediaSyncManager private constructor(
             activeToken = nextTok
         }
         return SubSyncOutcome(didMutateLocal = mutated, activeToken = activeToken)
+    }
+
+    /**
+     * On-demand synchronization of episode watch history for a specific TV show from Trakt.
+     * Fetches watched episodes for [mediaId] / [imdbId] / [tmdbId] and reconciles them into local storage.
+     */
+    suspend fun syncTraktShowHistoryOnDemand(
+        mediaId: String,
+        imdbId: String? = null,
+        tmdbId: Long? = null
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val activeToken = preferencesRepository.traktAccessToken.first()
+        if (activeToken.isBlank()) return@withContext Result.success(Unit)
+        val traktHistoryEnabled = preferencesRepository.traktSyncHistory.first()
+        if (!traktHistoryEnabled) return@withContext Result.success(Unit)
+
+        val syncProfileId = currentProfileId()
+
+        val showLookupId = imdbId?.takeIf { it.startsWith("tt") }
+            ?: tmdbId?.toString()
+            ?: mediaId.takeIf { it.startsWith("tt") || it.all { c -> c.isDigit() } }
+            ?: mediaId
+
+        Log.d(TAG, "Fetching on-demand Trakt episode history for show: $showLookupId (mediaId: $mediaId)")
+
+        val historyItems = mutableListOf<TraktHistoryItem>()
+        var page = 1
+        var tokenToUse = activeToken
+
+        while (page <= 10) {
+            val (nextToken, pageResult) = withTraktTokenRetry(tokenToUse) { t ->
+                traktClient.getShowHistory(t, showLookupId, page = page, limit = 250)
+            }
+            tokenToUse = nextToken
+            val items = pageResult.getOrNull().orEmpty()
+            if (items.isEmpty()) break
+            historyItems.addAll(items)
+            if (items.size < 250) break
+            page++
+        }
+
+        if (historyItems.isEmpty()) {
+            return@withContext Result.success(Unit)
+        }
+
+        val hydrated = hydrateMediaMeta(
+            rawMediaId = mediaId,
+            tmdbId = tmdbId,
+            imdbId = imdbId,
+            title = "",
+            year = null,
+            isTv = true,
+            fetchRemoteIfUncached = false
+        )
+        val targetMediaId = hydrated.mediaId.ifBlank { mediaId }
+        val targetImdbId = hydrated.imdbId ?: imdbId
+        val targetTmdbId = hydrated.tmdbId ?: tmdbId
+
+        val allLocalHistory = playbackHistoryDao.getAllHistoryIncludingDeleted(syncProfileId)
+        val itemsToUpsert = mutableListOf<PlaybackHistoryEntity>()
+        val seenEpKeys = mutableSetOf<String>()
+
+        for (item in historyItems) {
+            val episode = item.episode ?: continue
+            val sNum = episode.season
+            val eNum = episode.number
+            if (sNum <= 0 || eNum <= 0) continue
+            val epKey = "${sNum}_${eNum}"
+            if (!seenEpKeys.add(epKey)) continue
+
+            val watchedEpoch = parseIsoTimestamp(item.watched_at) ?: System.currentTimeMillis()
+
+            val matchingLocal = allLocalHistory.firstOrNull {
+                (it.mediaId == targetMediaId || it.mediaId == mediaId || (targetImdbId != null && it.mediaId == targetImdbId) || (targetTmdbId != null && it.mediaId == targetTmdbId.toString())) &&
+                    it.seasonNumber == sNum && it.episodeNumber == eNum
+            }
+
+            if (matchingLocal == null) {
+                val entityId = "${targetMediaId}_s${sNum}_e${eNum}"
+                itemsToUpsert.add(
+                    PlaybackHistoryEntity(
+                        id = entityId,
+                        profileId = syncProfileId,
+                        mediaId = targetMediaId,
+                        title = item.show?.title.orEmpty(),
+                        episodeTitle = episode.title,
+                        seasonNumber = sNum,
+                        episodeNumber = eNum,
+                        currentPositionMs = 1000L,
+                        durationMs = 1000L,
+                        posterUrl = hydrated.posterUrl,
+                        backdropUrl = hydrated.backdropUrl,
+                        lastWatchedTimestamp = watchedEpoch,
+                        isCompleted = true,
+                        isDirty = false,
+                        clientUpdatedAtMs = watchedEpoch
+                    )
+                )
+            } else if (!matchingLocal.isCompleted || matchingLocal.lastWatchedTimestamp < watchedEpoch) {
+                itemsToUpsert.add(
+                    matchingLocal.copy(
+                        isCompleted = true,
+                        currentPositionMs = if (matchingLocal.durationMs > 0) matchingLocal.durationMs else 1000L,
+                        durationMs = if (matchingLocal.durationMs > 0) matchingLocal.durationMs else 1000L,
+                        lastWatchedTimestamp = maxOf(matchingLocal.lastWatchedTimestamp, watchedEpoch),
+                        isDirty = false
+                    )
+                )
+            }
+        }
+
+        if (itemsToUpsert.isNotEmpty()) {
+            playbackHistoryDao.upsertBatch(itemsToUpsert)
+            Log.i(TAG, "On-demand Trakt episode history synced: ${itemsToUpsert.size} episodes updated for $targetMediaId")
+        }
+
+        Result.success(Unit)
     }
 
     /* -------------------------------------------------------------------------- */

@@ -18,7 +18,7 @@ App Android para descobrir e assistir **filmes, séries e anime**, com visual es
 - 🔌 Plugins Nuvio e addons Stremio configuráveis pelo usuário
 - ☁️ Login com Google e sincronização (histórico, listas e configurações), além de Trakt/Simkl
 - 📥 Downloads para assistir offline
-- 🌍 Interface em vários idiomas, incluindo português (BR)
+- 🌍 Interface em português (BR), inglês, espanhol e francês — com português (BR) como padrão
 - 📺 Suporte a Android TV / Google TV
 
 ## 🛠️ Compilar do código-fonte

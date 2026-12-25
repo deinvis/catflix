@@ -1402,7 +1402,9 @@ open class ProviderRepository(
                         year = rawDetail.year ?: enriched.year,
                         imdbId = rawDetail.imdbId ?: enriched.imdbId,
                         recommendations = if (rawDetail.recommendations.isNotEmpty()) rawDetail.recommendations else enriched.recommendations,
-                        episodes = episodes
+                        episodes = episodes,
+                        originalTitle = rawDetail.originalTitle ?: enriched.originalTitle,
+                        englishTitle = rawDetail.englishTitle ?: enriched.englishTitle
                     )
                 }
             } catch (_: Throwable) {}
@@ -1937,7 +1939,9 @@ open class ProviderRepository(
         genres = if (base.genres.isNotEmpty()) base.genres else enriched.genres,
         directors = if (base.directors.isNotEmpty()) base.directors else enriched.directors,
         contentRating = base.contentRating ?: enriched.contentRating,
-        rottenTomatoesRating = base.rottenTomatoesRating ?: enriched.rottenTomatoesRating
+        rottenTomatoesRating = base.rottenTomatoesRating ?: enriched.rottenTomatoesRating,
+        originalTitle = base.originalTitle ?: enriched.originalTitle,
+        englishTitle = base.englishTitle ?: enriched.englishTitle
     )
 
     private fun buildEnrichedMediaDetail(
@@ -2008,7 +2012,9 @@ open class ProviderRepository(
             rottenTomatoesRating = enriched.rottenTomatoesRating,
             recommendations = enriched.recommendations,
             trailerUrl = enriched.trailerUrl,
-            directors = enriched.directors
+            directors = enriched.directors,
+            originalTitle = enriched.originalTitle,
+            englishTitle = enriched.englishTitle
         )
         return if (initialDetail.recommendations.isEmpty()) {
             initialDetail.copy(

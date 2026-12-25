@@ -149,6 +149,21 @@ fun LibraryScreen(
     val windowDimensions = LocalWindowDimensions.current
     val reduceMotion = LocalReduceMotion.current
     val snackbarController = LocalSnackbarController.current
+    LaunchedEffect(viewModel, snackbarController, context) {
+        viewModel.userNotices.collect { notice ->
+            when (notice) {
+                is com.catflix.data.repository.LibraryRepository.LibraryNotice.SeriesPartiallyCompleted -> {
+                    snackbarController.show(
+                        context.getString(
+                            R.string.library_marked_watched_partial,
+                            notice.watchedCount,
+                            notice.totalCount
+                        )
+                    )
+                }
+            }
+        }
+    }
     val navbarVisible = com.catflix.ui.navigation.LocalNavbarVisible.current
 
     val hazeState = remember { HazeState() }
@@ -165,7 +180,9 @@ fun LibraryScreen(
     val sortOrder by viewModel.sortOrder.collectAsState()
     val isSelectionMode by viewModel.isSelectionMode.collectAsState()
     val selectedItemIds by viewModel.selectedItemIds.collectAsState()
-    val selectedFilter by viewModel.selectedFilter.collectAsState()
+    val savedMediaKind by viewModel.savedMediaKind.collectAsState()
+    val savedFilter by viewModel.savedFilter.collectAsState()
+    val savedCounts by viewModel.savedFilterCounts.collectAsState()
     val persistedLastTab by viewModel.libraryLastTab.collectAsState(initial = 1)
 
     val storageStats by produceState<StorageStats?>(initialValue = null, downloads) {
@@ -575,8 +592,11 @@ fun LibraryScreen(
                             onToggleOfflineOnly = { viewModel.toggleOfflineOnly() },
                             sortOrder = sortOrder,
                             onSelectSortOrder = { viewModel.setSortOrder(it) },
-                            selectedFilter = selectedFilter,
-                            onSelectFilter = { viewModel.selectFilter(it) },
+                            savedMediaKind = savedMediaKind,
+                            onSelectMediaKind = { viewModel.selectSavedMediaKind(it) },
+                            savedFilter = savedFilter,
+                            onSelectSavedFilter = { viewModel.selectSavedFilter(it) },
+                            savedCounts = savedCounts,
                             isSelectionMode = isSelectionMode,
                             selectedIds = selectedItemIds,
                             onToggleSelect = { id ->

@@ -306,13 +306,19 @@ class TraktClient(
 
     /**
      * Retrieves user watch history.
-     * Endpoint: GET /sync/history?page={page}&limit={limit}
+     * Endpoint: GET /sync/history/{type}?page={page}&limit={limit}
      */
-    suspend fun getHistory(accessToken: String, page: Int = 1, limit: Int = 100): Result<List<TraktHistoryItem>> = withContext(Dispatchers.IO) {
+    suspend fun getHistory(
+        accessToken: String,
+        type: String? = null,
+        page: Int = 1,
+        limit: Int = 100
+    ): Result<List<TraktHistoryItem>> = withContext(Dispatchers.IO) {
         if (accessToken.isBlank()) return@withContext Result.failure(IllegalArgumentException("No access token"))
         try {
+            val endpoint = if (type.isNullOrBlank()) "$BASE_URL/sync/history?page=$page&limit=$limit" else "$BASE_URL/sync/history/$type?page=$page&limit=$limit"
             val request = Request.Builder()
-                .url("$BASE_URL/sync/history?page=$page&limit=$limit")
+                .url(endpoint)
                 .header("Content-Type", "application/json")
                 .header("trakt-api-version", "2")
                 .header("trakt-api-key", clientId)
@@ -327,6 +333,42 @@ class TraktClient(
                     Result.success(items)
                 } else {
                     Result.failure(IOException("Failed to fetch Trakt watch history: HTTP ${response.code}"))
+                }
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Retrieves watched episode history for a specific show on-demand.
+     * Endpoint: GET /sync/history/shows/{showId}?page={page}&limit={limit}
+     */
+    suspend fun getShowHistory(
+        accessToken: String,
+        showId: String,
+        page: Int = 1,
+        limit: Int = 250
+    ): Result<List<TraktHistoryItem>> = withContext(Dispatchers.IO) {
+        if (accessToken.isBlank()) return@withContext Result.failure(IllegalArgumentException("No access token"))
+        if (showId.isBlank()) return@withContext Result.failure(IllegalArgumentException("No show ID"))
+        try {
+            val request = Request.Builder()
+                .url("$BASE_URL/sync/history/shows/$showId?page=$page&limit=$limit")
+                .header("Content-Type", "application/json")
+                .header("trakt-api-version", "2")
+                .header("trakt-api-key", clientId)
+                .header("Authorization", "Bearer $accessToken")
+                .get()
+                .build()
+
+            httpClient.newCall(request).execute().use { response ->
+                if (response.isSuccessful) {
+                    val raw = response.body?.string() ?: ""
+                    val items = json.decodeFromString<List<TraktHistoryItem>>(raw)
+                    Result.success(items)
+                } else {
+                    Result.failure(IOException("Failed to fetch Trakt show history for $showId: HTTP ${response.code}"))
                 }
             }
         } catch (e: Exception) {

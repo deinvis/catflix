@@ -17,13 +17,9 @@ class LocalizationIntegrityTest {
     )
 
     private val localizedDirectories = listOf(
-        "values-hi",
         "values-es",
         "values-pt-rBR",
-        "values-ar",
         "values-fr",
-        "values-id",
-        "values-tr",
     )
 
     private val formatTokenRegex = Regex("""%%|%[0-9]+\$[sd]""")
@@ -200,9 +196,7 @@ class LocalizationIntegrityTest {
             xmlTags.add(attr)
         }
 
-        val expectedTags = AppLanguage.entries
-            .filter { it != AppLanguage.SYSTEM }
-            .map { it.tag }
+        val expectedTags = AppLanguage.entries.map { it.tag }
 
         assertEquals(
             "Duplicate tags in locales_config.xml",

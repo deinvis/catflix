@@ -44,14 +44,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import com.catflix.core.model.MediaDetail
-import com.catflix.core.model.MediaType
-import com.catflix.data.preferences.PreferencesRepository
-import com.catflix.data.repository.LibraryRepository
+
 import kotlinx.coroutines.flow.first
 import com.catflix.R
 import com.catflix.ui.icons.LucideIcons
@@ -160,11 +154,7 @@ fun MediaDetailsActionSheet(
 ) {
     val context = LocalContext.current
     val playlistRepository = remember { PlaylistRepository.getInstance(context) }
-    val preferencesRepository = remember { PreferencesRepository.getInstance(context) }
-    val libraryRepository = remember { LibraryRepository.getInstance(context) }
     val userPlaylists by playlistRepository.userPlaylists.collectAsState()
-    val favoriteIds by preferencesRepository.favoriteMediaIds.collectAsState(initial = emptySet())
-    val isFavorite = mediaId in favoriteIds
     val scope = rememberCoroutineScope()
     val reduceMotion = LocalReduceMotion.current
     val configuration = LocalConfiguration.current
@@ -381,41 +371,11 @@ fun MediaDetailsActionSheet(
                             WatchlistCategoryContent(
                                 title = cleanTitle,
                                 currentStatus = watchlistStatus,
-                                isFavorite = isFavorite,
                                 onSelectCategory = { statusKey, label ->
                                     onSelectWatchlistCategory?.invoke(statusKey, label)
                                     scope.launch {
                                         delay(250)
                                         dismissWithAnim()
-                                    }
-                                },
-                                onToggleFavorite = {
-                                    val nextFav = !isFavorite
-                                    scope.launch {
-                                        preferencesRepository.setFavorite(mediaId, nextFav)
-                                        if (nextFav && watchlistStatus.isNullOrBlank()) {
-                                            val existing = libraryRepository.getWatchlistEntity(mediaId).first()
-                                            if (existing == null) {
-                                                val resolvedType = if (isTvSeries) MediaType.TV_SERIES else MediaType.MOVIE
-                                                libraryRepository.setWatchlistStatus(
-                                                    MediaDetail(
-                                                        id = mediaId,
-                                                        title = cleanTitle,
-                                                        url = "",
-                                                        posterUrl = posterUrl,
-                                                        backdropUrl = backdropUrl,
-                                                        type = resolvedType,
-                                                        year = year,
-                                                        synopsis = null,
-                                                        provider = provider
-                                                    ),
-                                                    "TO_BE_WATCHED"
-                                                )
-                                            }
-                                        }
-                                        onPlaylistAction?.invoke(
-                                            if (nextFav) "Added to Favorites" else "Removed from Favorites"
-                                        )
                                     }
                                 },
                                 onNavigateToPlaylist = {
@@ -478,9 +438,7 @@ fun MediaDetailsActionSheet(
 private fun WatchlistCategoryContent(
     title: String,
     currentStatus: String?,
-    isFavorite: Boolean,
     onSelectCategory: (statusKey: String, label: String) -> Unit,
-    onToggleFavorite: () -> Unit,
     onNavigateToPlaylist: () -> Unit,
     onRemoveFromWatchlist: () -> Unit
 ) {
@@ -493,7 +451,7 @@ private fun WatchlistCategoryContent(
     ) {
         // Header block
         Text(
-            text = "Add to watchlist",
+            text = stringResource(R.string.hero_add_to_watchlist),
             style = TextStyle(
                 fontFamily = AppFontFamily,
                 fontWeight = FontWeight.Medium,
@@ -520,18 +478,17 @@ private fun WatchlistCategoryContent(
         Spacer(modifier = Modifier.height(Dimens.spacing12))
         HorizontalDivider(thickness = Dimens.HairlineWidth, color = EuthopiarGlassTokens.HairlineDivider)
 
-        // Category rows
+        // Category rows (watched/completed is toggled from the details action row).
         val categories = listOf(
-            "TO_BE_WATCHED" to "To be watched",
-            "WATCHING" to "Watching",
-            "COMPLETED" to "Completed"
+            "TO_BE_WATCHED" to stringResource(R.string.library_status_planned),
+            "WATCHING" to stringResource(R.string.library_status_watching)
         )
 
         categories.forEach { (key, label) ->
             val icon = when (key) {
                 "TO_BE_WATCHED" -> LucideIcons.Bookmark
                 "WATCHING" -> LucideIcons.Play
-                else -> Icons.Outlined.CheckCircle
+                else -> Icons.Outlined.Check
             }
             val isSelected = selectedCategoryKey == key
 
@@ -549,19 +506,6 @@ private fun WatchlistCategoryContent(
 
             HorizontalDivider(thickness = Dimens.HairlineWidth, color = EuthopiarGlassTokens.HairlineDivider)
         }
-
-        // "Favorites" toggle row
-        SheetActionRow(
-            icon = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-            iconTint = if (isFavorite) Color(0xFFFF4D6D) else TextPrimary.copy(alpha = 0.85f),
-            title = stringResource(R.string.library_filter_favorites),
-            hint = null,
-            isSelected = isFavorite,
-            showCheckbox = true,
-            onClick = onToggleFavorite
-        )
-
-        HorizontalDivider(thickness = Dimens.HairlineWidth, color = EuthopiarGlassTokens.HairlineDivider)
 
         // "Add to playlist" row
         SheetActionRow(

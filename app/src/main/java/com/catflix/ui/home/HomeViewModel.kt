@@ -170,23 +170,26 @@ class HomeViewModel(
     val watchlistItems: StateFlow<List<MediaItem>> =
         libraryRepository.watchlist
             .map { list ->
-                list.map { entity ->
-                    val type = try {
-                        com.catflix.core.model.MediaType.valueOf(entity.mediaType)
-                    } catch (_: Exception) {
-                        com.catflix.core.model.MediaType.MOVIE
+                list
+                    // Home shelf only surfaces planned + in-progress titles; finished ones drop out.
+                    .filter { it.status == "TO_BE_WATCHED" || it.status == "WATCHING" }
+                    .map { entity ->
+                        val type = try {
+                            com.catflix.core.model.MediaType.valueOf(entity.mediaType)
+                        } catch (_: Exception) {
+                            com.catflix.core.model.MediaType.MOVIE
+                        }
+                        MediaItem(
+                            id = entity.mediaId,
+                            title = entity.title,
+                            url = "",
+                            posterUrl = entity.posterUrl,
+                            backdropUrl = entity.backdropUrl,
+                            type = type,
+                            rating = entity.rating?.toString(),
+                            year = entity.year
+                        )
                     }
-                    MediaItem(
-                        id = entity.mediaId,
-                        title = entity.title,
-                        url = "",
-                        posterUrl = entity.posterUrl,
-                        backdropUrl = entity.backdropUrl,
-                        type = type,
-                        rating = entity.rating?.toString(),
-                        year = entity.year
-                    )
-                }
             }
             .stateIn(
                 viewModelScope,
@@ -270,6 +273,12 @@ class HomeViewModel(
     fun removeFromWatchlist(mediaId: String) {
         viewModelScope.launch {
             libraryRepository.removeFromWatchlist(mediaId)
+        }
+    }
+
+    fun markAsWatched(item: MediaItem) {
+        viewModelScope.launch {
+            libraryRepository.markAsWatched(item)
         }
     }
 

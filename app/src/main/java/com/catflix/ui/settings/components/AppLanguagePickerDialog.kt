@@ -69,8 +69,6 @@ fun AppLanguagePickerDialog(
     val activeLanguage = AppLanguage.fromTag(selectedTag)
     val reduceMotion = LocalReduceMotion.current
     val haptic = LocalHapticFeedback.current
-    val systemTitle = stringResource(R.string.language_system_default)
-    val systemSubtitle = stringResource(R.string.language_follow_device)
     val selectedDesc = stringResource(R.string.onboarding_selected_desc)
 
     EuthopiarGlassDialog(
@@ -99,12 +97,8 @@ fun AppLanguagePickerDialog(
                         animationSpec = if (reduceMotion) snap() else tween(Motion.DurationMicro),
                         label = "langRowBg_${language.name}",
                     )
-                    val titleText = if (language == AppLanguage.SYSTEM) systemTitle else language.nativeName
-                    val subtitleText = when {
-                        language == AppLanguage.SYSTEM -> systemSubtitle
-                        language.englishName != language.nativeName -> language.englishName
-                        else -> null
-                    }
+                    val titleText = language.nativeName
+                    val subtitleText = language.englishName
 
                     Row(
                         modifier = Modifier

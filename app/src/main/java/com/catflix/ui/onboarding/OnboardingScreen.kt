@@ -186,7 +186,7 @@ private enum class OnboardingRegionTab {
     INDIA,
     ASIA,
     EUROPE,
-    AMERICAS_MENA,
+    AMERICAS,
     ALL,
 }
 
@@ -227,16 +227,8 @@ fun OnboardingScreen(
     )
     var showLanguagePicker by remember { mutableStateOf(false) }
     val activeLanguage = AppLanguage.fromTag(selectedLanguageTag)
-    val languageChipLabel = if (activeLanguage == AppLanguage.SYSTEM) {
-        stringResource(R.string.language_system_short)
-    } else {
-        activeLanguage.nativeName
-    }
-    val languageSummaryLabel = if (activeLanguage == AppLanguage.SYSTEM) {
-        stringResource(R.string.language_system_default)
-    } else {
-        activeLanguage.nativeName
-    }
+    val languageChipLabel = activeLanguage.nativeName
+    val languageSummaryLabel = activeLanguage.nativeName
 
     // Current page: 0 = Welcome, 1 = Profile, 2 = Regions, 3 = Look & Feel, 4 = Playback & Ready
     var currentPage by remember { mutableIntStateOf(0) }
@@ -1836,7 +1828,6 @@ private fun OnboardingPage3Regions(
                 ContentRegionPreset.JAPAN,
                 ContentRegionPreset.CHINESE,
                 ContentRegionPreset.THAILAND,
-                ContentRegionPreset.INDONESIA,
             )
             OnboardingRegionTab.EUROPE -> listOf(
                 ContentRegionPreset.UNITED_KINGDOM,
@@ -1845,13 +1836,11 @@ private fun OnboardingPage3Regions(
                 ContentRegionPreset.GERMANY,
                 ContentRegionPreset.ITALY,
                 ContentRegionPreset.NORDIC,
-                ContentRegionPreset.TURKEY,
             )
-            OnboardingRegionTab.AMERICAS_MENA -> listOf(
+            OnboardingRegionTab.AMERICAS -> listOf(
                 ContentRegionPreset.UNITED_STATES,
                 ContentRegionPreset.SPANISH_LATAM,
                 ContentRegionPreset.BRAZIL,
-                ContentRegionPreset.ARABIC_MENA,
             )
             OnboardingRegionTab.ALL -> ContentRegionPreset.entries.toList()
         }
@@ -2071,7 +2060,7 @@ private fun OnboardingRegionBrowserColumn(
                     OnboardingRegionTab.INDIA -> stringResource(R.string.onboarding_region_tab_india)
                     OnboardingRegionTab.ASIA -> stringResource(R.string.onboarding_region_tab_asia)
                     OnboardingRegionTab.EUROPE -> stringResource(R.string.onboarding_region_tab_europe)
-                    OnboardingRegionTab.AMERICAS_MENA -> stringResource(R.string.onboarding_region_tab_americas_mena)
+                    OnboardingRegionTab.AMERICAS -> stringResource(R.string.onboarding_region_tab_americas)
                     OnboardingRegionTab.ALL -> stringResource(R.string.onboarding_region_tab_all)
                 }
 

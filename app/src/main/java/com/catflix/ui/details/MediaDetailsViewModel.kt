@@ -142,6 +142,8 @@ class MediaDetailsViewModel(
         }
         .map { it.message }
 
+    val libraryNotices = libraryRepository.userNotices
+
     private var currentMediaId: String? = null
     private var currentProvider: String? = null
     private var currentType: MediaType? = null
@@ -298,6 +300,18 @@ class MediaDetailsViewModel(
                         ensureSeasonEpisodesLoaded(_selectedSeason.value)
                     }
                     enrichSeasonExtras(detail, _selectedSeason.value)
+                }
+
+                if (detail.type == MediaType.TV_SERIES || detail.type == MediaType.ANIME) {
+                    launch {
+                        try {
+                            val tmdbIdNum = detail.id.toLongOrNull() ?: detail.id.split(':').lastOrNull()?.toLongOrNull()
+                            com.catflix.data.sync.MediaSyncManager.getInstance(getApplication())
+                                .syncTraktShowHistoryOnDemand(detail.id, detail.imdbId, tmdbIdNum)
+                        } catch (t: Throwable) {
+                            android.util.Log.d("MediaDetailsViewModel", "On-demand Trakt show sync skipped: ${t.message}")
+                        }
+                    }
                 }
 
                 // 2. Asynchronously fetch studio/network & OTT platform logos once per tab
@@ -551,6 +565,72 @@ class MediaDetailsViewModel(
                     provider = currentProvider,
                     mediaType = detail.type.name
                 )
+            }
+        }
+    }
+
+    /**
+     * Toggles the whole-title watched state.
+     * - TV/Anime: COMPLETED marks every known episode. Un-completing clears COMPLETED state
+     *   (keeps episode progress; status becomes WATCHING only if there is progress, else removed).
+     * - Movie: toggles a completed playback record. Marking watched is exclusive with
+     *   WATCHING/TO_BE_WATCHED.
+     */
+    fun toggleTitleWatched(detail: MediaDetail, isCurrentlyWatched: Boolean, onError: ((String) -> Unit)? = null) {
+        val isSeries = detail.type == MediaType.TV_SERIES || detail.type == MediaType.ANIME
+        if (isSeries) {
+            if (isCurrentlyWatched) {
+                val hasProgress = _episodePlaybackMap.value.values.any { it.currentPositionMs > 0L || it.isCompleted }
+                setWatchlistCategory(if (hasProgress) "WATCHING" else "REMOVE", onError)
+            } else {
+                setWatchlistCategory("COMPLETED", onError)
+            }
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val latest = _latestPlayback.value
+                if (isCurrentlyWatched) {
+                    libraryRepository.updatePlaybackProgress(
+                        mediaId = detail.id,
+                        title = detail.title,
+                        episodeTitle = null,
+                        seasonNumber = null,
+                        episodeNumber = null,
+                        currentPositionMs = 0L,
+                        durationMs = latest?.durationMs?.takeIf { it > 0L } ?: 0L,
+                        backdropUrl = detail.backdropUrl ?: detail.posterUrl,
+                        posterUrl = detail.posterUrl ?: detail.backdropUrl,
+                        provider = currentProvider,
+                        mediaType = detail.type.name
+                    )
+                    if (_watchlistStatus.value == "COMPLETED" || _watchlistStatus.value == "WATCHING") {
+                        // Unwatched movie should not remain in watching/watchlist states.
+                        libraryRepository.removeFromWatchlist(detail.id)
+                        _watchlistStatus.value = null
+                        _isWatchlist.value = false
+                    }
+                } else {
+                    val duration = latest?.durationMs?.takeIf { it > 0L } ?: 1000L
+                    libraryRepository.updatePlaybackProgress(
+                        mediaId = detail.id,
+                        title = detail.title,
+                        episodeTitle = null,
+                        seasonNumber = null,
+                        episodeNumber = null,
+                        currentPositionMs = duration,
+                        durationMs = duration,
+                        backdropUrl = detail.backdropUrl ?: detail.posterUrl,
+                        posterUrl = detail.posterUrl ?: detail.backdropUrl,
+                        provider = currentProvider,
+                        mediaType = detail.type.name
+                    )
+                    // Ensure exclusive state: watched movie is COMPLETED (not watching/to-be-watched).
+                    libraryRepository.setWatchlistStatus(detail, "COMPLETED")
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("MediaDetailsViewModel", "Failed to toggle watched", e)
+                onError?.invoke("Failed to update watched state")
             }
         }
     }

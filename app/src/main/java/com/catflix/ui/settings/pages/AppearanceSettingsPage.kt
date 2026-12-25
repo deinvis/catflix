@@ -120,11 +120,7 @@ fun AppearanceSettingsPage(
     var showLanguageDialog by remember { mutableStateOf(false) }
 
     val activeLanguage = AppLanguage.fromTag(appLanguageTag)
-    val languageSummary = if (activeLanguage == AppLanguage.SYSTEM) {
-        stringResource(R.string.language_system_default)
-    } else {
-        activeLanguage.nativeName
-    }
+    val languageSummary = activeLanguage.nativeName
 
     SettingsScaffold(
         title = stringResource(R.string.settings_appearance_title),

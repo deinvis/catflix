@@ -197,7 +197,7 @@
     <string name="onboarding_region_tab_india">Índia</string>
     <string name="onboarding_region_tab_asia">Ásia</string>
     <string name="onboarding_region_tab_europe">Europa</string>
-    <string name="onboarding_region_tab_americas_mena">Américas e MENA</string>
+    <string name="onboarding_region_tab_americas">Américas</string>
     <string name="onboarding_region_tab_all">Todas</string>
 
     <!-- Onboarding Step 4: Look & Feel -->
@@ -258,9 +258,6 @@
     <string name="language_picker_title">Idioma do app</string>
     <string name="language_picker_subtitle">Escolha o idioma de exibição</string>
     <string name="language_picker_button_desc">Mudar idioma do app</string>
-    <string name="language_system_default">Padrão do sistema</string>
-    <string name="language_system_short">Auto</string>
-    <string name="language_follow_device">Segue o idioma do aparelho</string>
     <string name="settings_app_language_title">Idioma do app</string>
     <string name="settings_app_language_subtitle">Trocar idioma e layout RTL na hora</string>
 
@@ -364,6 +361,11 @@
     <string name="home_my_list_title">Minha lista</string>
     <string name="home_my_list_subtitle">Seus filmes e séries salvos</string>
     <string name="home_my_list_eyebrow">Lista</string>
+    <string name="home_watchlist_eyebrow">Sua lista</string>
+    <string name="home_watchlist_series_title">Sua lista de séries</string>
+    <string name="home_watchlist_series_subtitle">Séries que você salvou para depois</string>
+    <string name="home_watchlist_movies_title">Sua lista de filmes</string>
+    <string name="home_watchlist_movies_subtitle">Filmes que você salvou para depois</string>
     <string name="home_top_10_anime_today">Top 10 Animes hoje</string>
     <string name="home_top_10_today">Top 10 hoje</string>
     <string name="home_top_10_subtitle">Atualizado diariamente</string>
@@ -478,9 +480,15 @@
     <string name="library_offline">Off-line</string>
     <string name="library_offline_only">Só off-line</string>
     <string name="library_filter_all">Tudo</string>
+    <string name="library_filter_movies">Filmes</string>
+    <string name="library_filter_series">Séries</string>
     <string name="library_filter_watchlist">Minha lista</string>
     <string name="library_filter_favorites">Favoritos</string>
     <string name="library_filter_completed">Concluídos</string>
+    <string name="library_marked_watched_partial">%1$d de %2$d episódios marcados como assistidos.</string>
+    <string name="library_status_watching">Assistindo</string>
+    <string name="library_status_watched">Assistido</string>
+    <string name="library_status_planned">Para ver</string>
     <string name="library_empty_offline_title">Nenhum salvo foi baixado</string>
     <string name="library_empty_offline_subtitle">Desative \"Só off-line\" para ver todos os itens salvos.</string>
     <string name="library_empty_watchlist_title">Nada na sua lista</string>
@@ -557,6 +565,8 @@
     <string name="details_status_to_watch">Para ver</string>
     <string name="details_status_saved">Salvo</string>
     <string name="details_playlist">Lista</string>
+    <string name="details_favorite">Favoritar</string>
+    <string name="details_favorited">Favoritado</string>
     <string name="details_share">Compartilhar</string>
     <string name="details_on_tv">Na TV</string>
     <string name="details_tv">TV</string>
@@ -588,6 +598,7 @@
     <string name="details_episode_options_desc">Opções do episódio</string>
     <string name="details_mark_unwatched">Marcar como não visto</string>
     <string name="details_mark_watched">Marcar como visto</string>
+    <string name="details_mark_series_complete_confirm">Marcar todos os episódios como assistidos?</string>
     <string name="details_add_to_playlist_ellipsis">Adicionar à lista…</string>
     <string name="details_resume_episode_pct">Continuar episódio (%1$d%%)</string>
     <string name="details_play_episode">Assistir episódio</string>
@@ -929,7 +940,7 @@
     <!-- End Home Screen Catalog & Widget Localization -->
 
     <!-- Textos de interface (Configurações, Player, Presentes, Perfis, TV) -->
-    <string name="ui_100_kotlin_jetpack_compose_material3_with_fluid_">100% Kotlin, Jetpack Compose e Material3 com animações fluidas</string>
+    <string name="ui_100_kotlin_jetpack_compose_material3_with_fluid_">100%% Kotlin, Jetpack Compose e Material3 com animações fluidas</string>
     <string name="ui_active_pass">Passe ativo</string>
     <string name="ui_active_scrapers">Scrapers ativos</string>
     <string name="ui_add_a_manifest_url_above_to_install_community_ad">Adicione uma URL de manifesto acima para instalar addons da comunidade.</string>
@@ -944,7 +955,8 @@
     <string name="ui_addons_2">Addons</string>
     <string name="ui_adjust_video_frame_scaling_and_crop">Ajuste a escala e o corte do quadro de vídeo</string>
     <string name="ui_allow_p2p_torrent_streams">Permitir streams torrent P2P</string>
-    <string name="ui_americas_middle_east">Américas e Oriente Médio</string>
+    <string name="ui_mark_watched">Marcar como assistido</string>
+    <string name="ui_share">Compartilhar</string>
     <string name="ui_an_independent_android_app">UM APP ANDROID INDEPENDENTE</string>
     <string name="ui_anime_crisp">Anime nítido</string>
     <string name="ui_api_key_for_recommendations">Chave de API para recomendações</string>
@@ -1081,7 +1093,6 @@
     <string name="ui_enter_4_digit_pin_to_access">Digite o PIN de 4 dígitos para acessar</string>
     <string name="ui_enter_4_digit_pin_to_switch_in">Digite o PIN de 4 dígitos para entrar</string>
     <string name="ui_episode_1">Episódio 1</string>
-    <string name="ui_europe_turkey">Europa e Turquia</string>
     <string name="ui_euth_xxxx_xxxx_xxxx">EUTH-XXXX-XXXX-XXXX</string>
     <string name="ui_evicts_oldest_p2p_stream_chunks_first_when_excee">Remove primeiro os trechos P2P e de stream mais antigos ao exceder o limite</string>
     <string name="ui_executive_producers_monthly">PRODUTORES EXECUTIVOS · MENSAL</string>
@@ -1167,7 +1178,7 @@
     <string name="ui_make_your_profile_move">Dê movimento ao seu perfil.</string>
     <string name="ui_makes_dialogue_thicker_and_easier_to_scan">Deixa o diálogo mais encorpado e fácil de ler</string>
     <string name="ui_manage_profiles">Gerenciar perfis</string>
-    <string name="ui_mark_episodes_and_movies_watched_automatically_a">Marca episódios e filmes como assistidos automaticamente aos 80% da reprodução</string>
+    <string name="ui_mark_episodes_and_movies_watched_automatically_a">Marca episódios e filmes como assistidos automaticamente aos 80%% da reprodução</string>
     <string name="ui_max_cache_limit">Limite máximo de cache</string>
     <string name="ui_maybe_later">Talvez mais tarde</string>
     <string name="ui_media3">Media3</string>
@@ -1446,4 +1457,10 @@
     <string name="ui_zero_telemetry_local_storage">Zero telemetria e armazenamento local</string>
     <string name="ui_zero_telemetry_on_device_encrypted_keys_no_centr">Zero telemetria, chaves criptografadas no dispositivo e nenhum log central</string>
     <string name="ui_zoom_level">Nível de zoom</string>
+
+    <!-- Catflix 1.0.25 — chaves da home/biblioteca remanescentes -->
+    <string name="library_empty_watching_subtitle">Nenhum episódio em andamento</string>
+    <string name="library_empty_watching_title">Sua fila de assistindo está vazia</string>
+    <string name="home_marked_watched">Marcado como assistido</string>
+    <string name="home_marked_unwatched">Marcado como não assistido</string>
 </resources>

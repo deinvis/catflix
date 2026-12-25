@@ -36,6 +36,7 @@ data class SheetItem(
     val trailerUrl: String? = null,
     val progressPercent: Int = 0,
     val inWatchlist: Boolean = false,
+    val isWatched: Boolean = false,
     val reaction: UserReaction = UserReaction.NONE,
     val cardBounds: Rect? = null,
 )
@@ -75,6 +76,7 @@ fun MediaItem.toSheetItem(
         trailerUrl = trailerUrl,
         progressPercent = progressPercent,
         inWatchlist = inWatchlist,
+        isWatched = false,
         reaction = reaction,
         cardBounds = cardBounds
     )

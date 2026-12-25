@@ -118,6 +118,19 @@ interface PlaybackHistoryDao {
         profileId: String = "default_user"
     ): PlaybackHistoryEntity?
 
+    /**
+     * One-shot read of every live row for a media item. Used to mark a whole series as watched
+     * without subscribing to a Flow (transactional, no emission wait).
+     */
+    @Query("""
+        SELECT * FROM playback_history
+        WHERE profileId = :profileId
+          AND mediaId = :mediaId
+          AND isDeleted = 0
+        ORDER BY seasonNumber ASC, episodeNumber ASC
+    """)
+    suspend fun getAllForMedia(mediaId: String, profileId: String = "default_user"): List<PlaybackHistoryEntity>
+
     @Query("SELECT * FROM playback_history WHERE isDirty = 1")
     suspend fun getDirtyRows(): List<PlaybackHistoryEntity>
 

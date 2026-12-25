@@ -135,7 +135,11 @@ data class MediaDetail(
     val trailerUrl: String? = null,
     val trailers: List<MediaTrailer> = emptyList(),
     val directors: List<String> = emptyList(),
-    val seasonPosters: Map<Int, String> = emptyMap()
+    val seasonPosters: Map<Int, String> = emptyMap(),
+    /** Title in the content's original language (e.g. French for "Three Colors: Blue"). */
+    val originalTitle: String? = null,
+    /** English title, shown as an alias when it differs from the localized title. */
+    val englishTitle: String? = null
 )
 
 @Immutable

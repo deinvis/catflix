@@ -65,8 +65,10 @@ import com.catflix.ui.components.AppAsyncImage
 import com.catflix.ui.icons.LucideIcons
 import com.catflix.ui.library.LibraryColors
 import com.catflix.ui.library.LibraryDimens
-import com.catflix.ui.library.LibraryFilter
 import com.catflix.ui.library.LibraryItem
+import com.catflix.ui.library.LibraryViewModel
+import com.catflix.ui.library.SavedFilter
+import com.catflix.ui.library.SavedMediaKind
 import com.catflix.ui.library.LibrarySortOrder
 import com.catflix.ui.library.LibraryTypography
 import com.catflix.ui.library.components.ContinueWatchingCard
@@ -109,8 +111,11 @@ fun SavedWallTab(
     onToggleOfflineOnly: () -> Unit,
     sortOrder: LibrarySortOrder,
     onSelectSortOrder: (LibrarySortOrder) -> Unit,
-    selectedFilter: LibraryFilter = LibraryFilter.ALL,
-    onSelectFilter: (LibraryFilter) -> Unit = {},
+    savedMediaKind: SavedMediaKind,
+    onSelectMediaKind: (SavedMediaKind) -> Unit,
+    savedFilter: SavedFilter,
+    onSelectSavedFilter: (SavedFilter) -> Unit,
+    savedCounts: LibraryViewModel.SavedFilterCounts,
     isSelectionMode: Boolean,
     selectedIds: Set<String>,
     onToggleSelect: (String) -> Unit,
@@ -163,127 +168,107 @@ fun SavedWallTab(
         ),
         modifier = modifier.fillMaxSize()
     ) {
-        // 1. Filter Row: Sort dropdown left, Offline-only toggle right
-        if (items.isNotEmpty() || continueWatchingItem != null || selectedFilter != LibraryFilter.ALL) {
-            item(
-                key = "filter_row",
-                span = { GridItemSpan(maxLineSpan) }
+        // 1. Header: sort dropdown left, offline-only toggle right. Always visible so the
+        //    filter chips below remain reachable even when the current bucket is empty.
+        item(
+            key = "filter_row",
+            span = { GridItemSpan(maxLineSpan) }
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = Dimens.spacing4),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                val sortPairs = LibrarySortOrder.entries.map { it to stringResource(it.labelRes) }
+                val selectedSortLabel = sortPairs.firstOrNull { it.first == sortOrder }?.second ?: sortOrder.label
+                LibraryGlassDropdown(
+                    selectedLabel = selectedSortLabel,
+                    options = sortPairs.map { it.second },
+                    onSelect = { label ->
+                        sortPairs.firstOrNull { it.second == label }?.first?.let(onSelectSortOrder)
+                    },
+                    isExpanded = showSortMenu,
+                    onToggleExpand = { showSortMenu = !showSortMenu },
+                    onDismiss = { showSortMenu = false },
+                    hazeState = null
+                )
+
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = Dimens.spacing4),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                        .defaultMinSize(minHeight = Dimens.minTouchTarget)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Switch,
+                            onClick = onToggleOfflineOnly
+                        ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val sortPairs = LibrarySortOrder.entries.map { it to stringResource(it.labelRes) }
-                    val selectedSortLabel = sortPairs.firstOrNull { it.first == sortOrder }?.second ?: sortOrder.label
-                    LibraryGlassDropdown(
-                        selectedLabel = selectedSortLabel,
-                        options = sortPairs.map { it.second },
-                        onSelect = { label ->
-                            sortPairs.firstOrNull { it.second == label }?.first?.let(onSelectSortOrder)
-                        },
-                        isExpanded = showSortMenu,
-                        onToggleExpand = { showSortMenu = !showSortMenu },
-                        onDismiss = { showSortMenu = false },
-                        hazeState = null
+                    Text(
+                        text = stringResource(R.string.library_offline_only),
+                        style = TextStyle(
+                            fontFamily = AppFontFamily,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 12.5.sp,
+                            color = if (isOfflineOnly) LibraryColors.TextWhite else EuthopiarColors.TextWhite54
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-
-                    Row(
-                        modifier = Modifier
-                            .defaultMinSize(minHeight = Dimens.minTouchTarget)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                role = Role.Switch,
-                                onClick = onToggleOfflineOnly
-                            ),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.library_offline_only),
-                            style = TextStyle(
-                                fontFamily = AppFontFamily,
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 12.5.sp,
-                                color = if (isOfflineOnly) LibraryColors.TextWhite else EuthopiarColors.TextWhite54
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Spacer(modifier = Modifier.width(Dimens.spacing4))
-                        LibraryGlassToggle(
-                            checked = isOfflineOnly,
-                            onCheckedChange = { onToggleOfflineOnly() }
-                        )
-                    }
+                    Spacer(modifier = Modifier.width(Dimens.spacing4))
+                    LibraryGlassToggle(
+                        checked = isOfflineOnly,
+                        onCheckedChange = { onToggleOfflineOnly() }
+                    )
                 }
             }
+        }
 
-            // 1b. Scrollable Category Filters Row (48dp touch height, non-wrapping chips)
-            item(
-                key = "category_filters_row",
-                span = { GridItemSpan(maxLineSpan) }
+        // 2. First level: media kind (Filmes | Séries), always fully visible side by side.
+        item(
+            key = "saved_media_kind_row",
+            span = { GridItemSpan(maxLineSpan) }
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                val filterCategories = listOf(
-                    LibraryFilter.ALL to stringResource(R.string.library_filter_all),
-                    LibraryFilter.WATCHLIST to stringResource(R.string.library_filter_watchlist),
-                    LibraryFilter.FAVORITES to stringResource(R.string.library_filter_favorites),
-                    LibraryFilter.COMPLETED to stringResource(R.string.library_filter_completed)
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    filterCategories.forEach { (filter, label) ->
-                        val isSelected = selectedFilter == filter
-                        Box(
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = Dimens.minTouchTarget)
-                                .pressable(
-                                    scaleDown = EuthopiarMotionTokens.PressScaleCompact,
-                                    role = Role.Tab,
-                                    onClick = { onSelectFilter(filter) }
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .then(
-                                        if (isSelected) {
-                                            Modifier.background(Color.White)
-                                        } else {
-                                            Modifier
-                                                .background(EuthopiarColors.SurfaceSubtle)
-                                                .border(
-                                                    EuthopiarGlassTokens.HairlineWidth,
-                                                    EuthopiarGlassTokens.HairlineBorder,
-                                                    CircleShape
-                                                )
-                                        }
-                                    )
-                                    .padding(horizontal = Dimens.spacing16, vertical = Dimens.spacing8),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = TextStyle(
-                                        fontFamily = AppFontFamily,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                        fontSize = 12.5.sp,
-                                        color = if (isSelected) EuthopiarColors.TextDark else EuthopiarColors.TextWhite72
-                                    ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
+                SavedMediaKind.entries.forEach { kind ->
+                    SavedFilterChip(
+                        label = stringResource(kind.labelRes),
+                        count = savedCounts.kindCount(kind),
+                        isSelected = savedMediaKind == kind,
+                        emphasis = ChipEmphasis.Primary,
+                        onClick = { onSelectMediaKind(kind) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
+        // 3. Second level: watched state inside the selected kind.
+        item(
+            key = "saved_filter_row",
+            span = { GridItemSpan(maxLineSpan) }
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SavedFilter.entries.forEach { filter ->
+                    SavedFilterChip(
+                        label = stringResource(filter.labelRes),
+                        count = savedCounts.filterCount(savedMediaKind, filter),
+                        isSelected = savedFilter == filter,
+                        emphasis = ChipEmphasis.Secondary,
+                        onClick = { onSelectSavedFilter(filter) }
+                    )
                 }
             }
         }
@@ -365,23 +350,20 @@ fun SavedWallTab(
                 key = "empty_saved_state",
                 span = { GridItemSpan(maxLineSpan) }
             ) {
-                val (emptyTitle, emptySubtitle) = when (selectedFilter) {
-                    LibraryFilter.WATCHLIST -> {
-                        stringResource(R.string.library_empty_watchlist_title) to
-                            stringResource(R.string.library_empty_watchlist_subtitle)
-                    }
-                    LibraryFilter.FAVORITES -> {
-                        stringResource(R.string.library_empty_favorites_title) to
-                            stringResource(R.string.library_empty_favorites_subtitle)
-                    }
-                    LibraryFilter.COMPLETED -> {
-                        stringResource(R.string.library_empty_completed_title) to
-                            stringResource(R.string.library_empty_completed_subtitle)
-                    }
-                    else -> {
-                        stringResource(R.string.library_empty_saved_title) to
-                            stringResource(R.string.library_empty_saved_subtitle)
-                    }
+                // An empty kind is a different message than an empty bucket inside a kind: the
+                // first means "nothing saved here yet", the second only means "this filter is empty".
+                val isKindEmpty = savedCounts.kindCount(savedMediaKind) == 0
+                val (emptyTitle, emptySubtitle) = when {
+                    isKindEmpty -> stringResource(R.string.library_empty_saved_title) to
+                        stringResource(R.string.library_empty_saved_subtitle)
+                    savedFilter == SavedFilter.WATCHING -> stringResource(R.string.library_empty_watching_title) to
+                        stringResource(R.string.library_empty_watching_subtitle)
+                    savedFilter == SavedFilter.WATCHED -> stringResource(R.string.library_empty_completed_title) to
+                        stringResource(R.string.library_empty_completed_subtitle)
+                    savedFilter == SavedFilter.WATCHLIST -> stringResource(R.string.library_empty_watchlist_title) to
+                        stringResource(R.string.library_empty_watchlist_subtitle)
+                    else -> stringResource(R.string.library_empty_favorites_title) to
+                        stringResource(R.string.library_empty_favorites_subtitle)
                 }
                 Column(
                     modifier = Modifier
@@ -415,7 +397,9 @@ fun SavedWallTab(
                         modifier = Modifier.padding(horizontal = Dimens.spacing20)
                     )
 
-                    if (onExploreClick != null && selectedFilter == LibraryFilter.ALL) {
+                    // Discovery shortcut only when the selected kind has nothing saved at all;
+                    // an empty bucket inside a populated kind just means "pick another filter".
+                    if (onExploreClick != null && isKindEmpty) {
                         Spacer(modifier = Modifier.height(Dimens.spacing20))
                         LibraryGlassPill(
                             text = stringResource(R.string.library_explore_titles),
@@ -642,6 +626,91 @@ private fun StaggeredPosterItem(
                 progress = item.progress.coerceIn(0f, 1f),
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+    }
+}
+
+/** Visual weight of a Saved filter chip: level 1 is the primary choice, level 2 the refinement. */
+private enum class ChipEmphasis {
+    Primary,
+    Secondary
+}
+
+/**
+ * Pill chip used by both Saved filter levels.
+ *
+ * The count is rendered inline in a lighter weight so the label stays the dominant element, and
+ * the number is hidden at zero to avoid noisy "0" badges on every empty bucket.
+ */
+@Composable
+private fun SavedFilterChip(
+    label: String,
+    count: Int,
+    isSelected: Boolean,
+    emphasis: ChipEmphasis,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val horizontalPadding = if (emphasis == ChipEmphasis.Primary) Dimens.spacing16 else Dimens.spacing12
+    val fontSize = if (emphasis == ChipEmphasis.Primary) 13.sp else 12.5.sp
+    val contentColor = if (isSelected) EuthopiarColors.TextDark else EuthopiarColors.TextWhite72
+    val countColor = if (isSelected) EuthopiarColors.TextDark.copy(alpha = 0.64f) else EuthopiarColors.TextWhite54
+
+    Box(
+        modifier = modifier
+            .defaultMinSize(minHeight = Dimens.minTouchTarget)
+            .pressable(
+                scaleDown = EuthopiarMotionTokens.PressScaleCompact,
+                role = Role.Tab,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(CircleShape)
+                .then(
+                    if (isSelected) {
+                        Modifier.background(Color.White)
+                    } else {
+                        Modifier
+                            .background(EuthopiarColors.SurfaceSubtle)
+                            .border(
+                                EuthopiarGlassTokens.HairlineWidth,
+                                EuthopiarGlassTokens.HairlineBorder,
+                                CircleShape
+                            )
+                    }
+                )
+                .padding(horizontal = horizontalPadding, vertical = Dimens.spacing8),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                style = TextStyle(
+                    fontFamily = AppFontFamily,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    fontSize = fontSize,
+                    color = contentColor
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (count > 0) {
+                Spacer(modifier = Modifier.width(Dimens.spacing4))
+                Text(
+                    text = count.toString(),
+                    style = TextStyle(
+                        fontFamily = AppFontFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 11.5.sp,
+                        color = countColor
+                    ).tabularNumbers(),
+                    maxLines = 1
+                )
+            }
         }
     }
 }

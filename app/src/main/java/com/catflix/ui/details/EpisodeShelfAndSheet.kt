@@ -1719,7 +1719,7 @@ private fun UnifiedEpisodeMorphCard(
                     EpisodeVerticalMetaColumn(
                         displayTitle = displayTitle,
                         summary = cleanSummary,
-                        showSummary = !isExpandedDesc,
+                        showSummary = true,
                         metaSuffix = metaSuffix,
                         isWatched = isWatched,
                         isDownloading = isDownloading,

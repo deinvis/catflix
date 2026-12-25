@@ -95,6 +95,8 @@
 
     <!-- Player Controls -->
     <string name="player_speed">Speed</string>
+    <string name="ui_mark_watched">Mark as watched</string>
+    <string name="ui_share">Share</string>
     <string name="player_audio_subtitles">Audio &amp; subtitles</string>
     <string name="player_settings">Settings</string>
     <string name="player_next_episode">Next episode</string>
@@ -198,7 +200,7 @@
     <string name="onboarding_region_tab_india">India</string>
     <string name="onboarding_region_tab_asia">Asia</string>
     <string name="onboarding_region_tab_europe">Europe</string>
-    <string name="onboarding_region_tab_americas_mena">Americas &amp; MENA</string>
+    <string name="onboarding_region_tab_americas">Americas</string>
     <string name="onboarding_region_tab_all">All</string>
 
     <!-- Onboarding Step 4: Look & Feel -->
@@ -259,9 +261,6 @@
     <string name="language_picker_title">App language</string>
     <string name="language_picker_subtitle">Choose your preferred display language</string>
     <string name="language_picker_button_desc">Change app language</string>
-    <string name="language_system_default">System default</string>
-    <string name="language_system_short">Auto</string>
-    <string name="language_follow_device">Follows device language</string>
     <string name="settings_app_language_title">App language</string>
     <string name="settings_app_language_subtitle">Switch display language and RTL layout live</string>
 
@@ -365,6 +364,11 @@
     <string name="home_my_list_title">My List</string>
     <string name="home_my_list_subtitle">Your saved movies &amp; shows</string>
     <string name="home_my_list_eyebrow">Watchlist</string>
+    <string name="home_watchlist_eyebrow">Your list</string>
+    <string name="home_watchlist_series_title">Your series list</string>
+    <string name="home_watchlist_series_subtitle">Series you saved for later</string>
+    <string name="home_watchlist_movies_title">Your movie list</string>
+    <string name="home_watchlist_movies_subtitle">Movies you saved for later</string>
     <string name="home_top_10_anime_today">Top 10 Anime today</string>
     <string name="home_top_10_today">Top 10 today</string>
     <string name="home_top_10_subtitle">Updated daily</string>
@@ -372,6 +376,8 @@
     <string name="home_row_load_error">Could not load %1$s</string>
     <string name="home_added_to_watchlist">Added to watchlist</string>
     <string name="home_removed_from_watchlist">Removed from watchlist</string>
+    <string name="home_marked_watched">Marked as watched</string>
+    <string name="home_marked_unwatched">Marked as unwatched</string>
     <string name="home_fewer_like_this">We\'ll show fewer recommendations like this</string>
     <string name="home_share_text">Watch %1$s on CATFLIX</string>
     <string name="home_share_chooser">Share %1$s</string>
@@ -461,6 +467,8 @@
     <string name="library_season_episode_full">Season %1$d, Episode %2$d</string>
     <string name="library_type_tv_series">TV Series</string>
     <string name="library_type_movie">Movie</string>
+    <string name="library_empty_watching_title">Empty watching queue</string>
+    <string name="library_empty_watching_subtitle">No episodes currently watching</string>
     <string name="library_dialog_delete_downloads_title">Delete Selected Downloads?</string>
     <string name="library_dialog_remove_saved_title">Remove from Saved?</string>
     <string name="library_dialog_delete_downloads_one">Are you sure you want to permanently delete 1 downloaded item from local device storage?</string>
@@ -479,9 +487,14 @@
     <string name="library_offline">Offline</string>
     <string name="library_offline_only">Offline only</string>
     <string name="library_filter_all">All</string>
+    <string name="library_filter_movies">Movies</string>
+    <string name="library_filter_series">Series</string>
     <string name="library_filter_watchlist">Watchlist</string>
     <string name="library_filter_favorites">Favorites</string>
     <string name="library_filter_completed">Completed</string>
+    <string name="library_status_watching">Watching</string>
+    <string name="library_status_watched">Watched</string>
+    <string name="library_status_planned">Watch later</string>
     <string name="library_empty_offline_title">No saved titles are downloaded</string>
     <string name="library_empty_offline_subtitle">Turn off Offline only to view all saved titles.</string>
     <string name="library_empty_watchlist_title">Nothing in your watchlist</string>
@@ -589,6 +602,10 @@
     <string name="details_episode_options_desc">Episode options</string>
     <string name="details_mark_unwatched">Mark as unwatched</string>
     <string name="details_mark_watched">Mark as watched</string>
+    <string name="details_mark_series_complete_confirm">Mark every episode as watched?</string>
+    <string name="details_favorite">Favorite</string>
+    <string name="details_favorited">Favorited</string>
+    <string name="library_marked_watched_partial">Marked %1$d of %2$d episodes as watched.</string>
     <string name="details_add_to_playlist_ellipsis">Add to playlist…</string>
     <string name="details_resume_episode_pct">Resume Episode (%1$d%%)</string>
     <string name="details_play_episode">Play Episode</string>
@@ -930,7 +947,7 @@
     <!-- End Home Screen Catalog & Widget Localization -->
 
     <!-- Ported UI copy (Settings, Player, Profiles, TV) -->
-    <string name="ui_100_kotlin_jetpack_compose_material3_with_fluid_">100% Kotlin Jetpack Compose Material3 with fluid springs</string>
+    <string name="ui_100_kotlin_jetpack_compose_material3_with_fluid_">100%% Kotlin Jetpack Compose Material3 with fluid springs</string>
     <string name="ui_active_pass">Active pass</string>
     <string name="ui_active_scrapers">Active scrapers</string>
     <string name="ui_add_a_manifest_url_above_to_install_community_ad">Add a manifest URL above to install community addons.</string>
@@ -945,7 +962,6 @@
     <string name="ui_addons_2">Addons</string>
     <string name="ui_adjust_video_frame_scaling_and_crop">Adjust video frame scaling and crop</string>
     <string name="ui_allow_p2p_torrent_streams">Allow P2P torrent streams</string>
-    <string name="ui_americas_middle_east">Americas &amp; Middle East</string>
     <string name="ui_an_independent_android_app">AN INDEPENDENT ANDROID APP</string>
     <string name="ui_anime_crisp">Anime Crisp</string>
     <string name="ui_api_key_for_recommendations">API key for recommendations</string>
@@ -1082,7 +1098,6 @@
     <string name="ui_enter_4_digit_pin_to_access">Enter 4-digit PIN to access</string>
     <string name="ui_enter_4_digit_pin_to_switch_in">Enter 4-digit PIN to switch in</string>
     <string name="ui_episode_1">Episode 1</string>
-    <string name="ui_europe_turkey">Europe &amp; Turkey</string>
     <string name="ui_euth_xxxx_xxxx_xxxx">EUTH-XXXX-XXXX-XXXX</string>
     <string name="ui_evicts_oldest_p2p_stream_chunks_first_when_excee">Evicts oldest P2P &amp; stream chunks first when exceeded</string>
     <string name="ui_executive_producers_monthly">EXECUTIVE PRODUCERS · MONTHLY</string>
@@ -1168,7 +1183,7 @@
     <string name="ui_make_your_profile_move">Make your profile move.</string>
     <string name="ui_makes_dialogue_thicker_and_easier_to_scan">Makes dialogue thicker and easier to scan</string>
     <string name="ui_manage_profiles">Manage Profiles</string>
-    <string name="ui_mark_episodes_and_movies_watched_automatically_a">Mark episodes and movies watched automatically at 80% playback</string>
+    <string name="ui_mark_episodes_and_movies_watched_automatically_a">Mark episodes and movies watched automatically at 80%% playback</string>
     <string name="ui_max_cache_limit">Max cache limit</string>
     <string name="ui_maybe_later">Maybe later</string>
     <string name="ui_media3">Media3</string>

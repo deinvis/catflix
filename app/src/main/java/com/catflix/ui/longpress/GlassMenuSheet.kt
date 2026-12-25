@@ -36,6 +36,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.HorizontalDivider
@@ -469,12 +470,13 @@ fun GlassMenuSheet(
                 }
 
                 GlassMenuRow(
-                    label = "Share",
-                    icon = Icons.Outlined.Share,
+                    label = stringResource(R.string.ui_mark_watched),
+                    icon = Icons.Outlined.Check,
+                    tint = if (item.isWatched) LongPressCompleted else LongPressPrimaryText,
                     onClick = {
                         try { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } catch (_: Throwable) {}
                         dismissWithAnim()
-                        actions.onShare()
+                        actions.onMarkWatched()
                     }
                 )
 
@@ -500,6 +502,18 @@ fun GlassMenuSheet(
                         try { haptic.performHapticFeedback(HapticFeedbackType.LongPress) } catch (_: Throwable) {}
                         dismissWithAnim()
                         actions.onNotInterested()
+                    }
+                )
+
+                HorizontalDivider(color = EuthopiarGlassTokens.HairlineDivider, thickness = EuthopiarGlassTokens.HairlineWidth)
+
+                GlassMenuRow(
+                    label = stringResource(R.string.ui_share),
+                    icon = Icons.Outlined.Share,
+                    onClick = {
+                        try { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } catch (_: Throwable) {}
+                        dismissWithAnim()
+                        actions.onShare()
                     }
                 )
             }
@@ -553,7 +567,7 @@ private fun GlassMenuRow(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.weight(1f, fill = false)
         ) {
             Text(
@@ -663,4 +677,3 @@ private fun GlassMenuWatchlistRow(
         )
     }
 }
-

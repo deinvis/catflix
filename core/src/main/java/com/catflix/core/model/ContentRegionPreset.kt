@@ -32,11 +32,8 @@ enum class ContentRegionPreset(
     GERMANY("de", "Europe", "Germany", "German cinema & prestige television", "DE", "DE", "de", "Germany"),
     ITALY("it", "Europe", "Italy", "Italian cinema & crime drama", "IT", "IT", "it", "Italy"),
     NORDIC("nordic", "Europe", "Nordic (Scandinavia)", "Swedish, Norwegian, Danish & Finnish cinema", "SE", "SE", "sv|no|da|fi", "Nordic"),
-    TURKEY("tr", "Europe", "Turkey", "Turkish cinema & drama series", "TR", "TR", "tr", "Turkey"),
-    ARABIC_MENA("ar", "Middle East & Africa", "Arabic & Middle East", "Egyptian, Levantine & Gulf films & series", "EG", "EG", "ar", "Arabic"),
     CHINESE("zh", "Asia", "Chinese Cinema", "Mandarin, Cantonese & Hong Kong films & series", "CN", "CN", "zh|cn", "Chinese"),
-    THAILAND("th", "Asia", "Thailand", "Thai cinema, horror & drama series", "TH", "TH", "th", "Thailand"),
-    INDONESIA("id", "Asia", "Indonesia", "Indonesian action, horror & regional hits", "ID", "ID", "id", "Indonesia");
+    THAILAND("th", "Asia", "Thailand", "Thai cinema, horror & drama series", "TH", "TH", "th", "Thailand");
 
     val isIndianRegion: Boolean get() = regionCode == "IN" || countryGroup.startsWith("India")
 
@@ -110,11 +107,8 @@ enum class ContentRegionPreset(
             GERMANY -> "DE"
             ITALY -> "IT"
             NORDIC -> "NO"
-            TURKEY -> "TR"
-            ARABIC_MENA -> "AR"
             CHINESE -> "ZH"
             THAILAND -> "TH"
-            INDONESIA -> "ID"
         }
     }
 }

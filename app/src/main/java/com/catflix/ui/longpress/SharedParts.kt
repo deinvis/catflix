@@ -110,6 +110,7 @@ val LongPressDivider = EuthopiarGlassTokens.HairlineDivider
 val LongPressSoftButtonFill = EuthopiarColors.SurfacePressed
 val LongPressDestructive = EuthopiarColors.DestructiveText
 val LongPressPlaceholder = EuthopiarColors.SurfaceHigh
+val LongPressCompleted = EuthopiarColors.Success
 val LongPressSheetShape = ShapeSheet
 
 val LongPressSheetBorder = Modifier.border(

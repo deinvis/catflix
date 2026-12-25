@@ -123,6 +123,18 @@ fun HomeScreen(
     val playbackHistoryMap by viewModel.playbackHistoryMap.collectAsState()
     val bookmarkedIds by viewModel.bookmarkedIds.collectAsState()
     val watchlistItems by viewModel.watchlistItems.collectAsState()
+    val watchlistSeriesItems = remember(watchlistItems) {
+        watchlistItems.filter {
+            it.type == com.catflix.core.model.MediaType.TV_SERIES ||
+                it.type == com.catflix.core.model.MediaType.ANIME
+        }
+    }
+    val watchlistMovieItems = remember(watchlistItems) {
+        watchlistItems.filter {
+            it.type != com.catflix.core.model.MediaType.TV_SERIES &&
+                it.type != com.catflix.core.model.MediaType.ANIME
+        }
+    }
     val watchlistStatusMap by viewModel.watchlistStatusMap.collectAsState()
     val selectedTab by viewModel.selectedTab.collectAsState()
     val top10Style by viewModel.top10Style.collectAsState()
@@ -612,15 +624,15 @@ fun HomeScreen(
                                 }
                             }
 
-                            // 3.5 My List / Watchlist Row
-                            if (watchlistItems.isNotEmpty()) {
-                                item(key = "watchlist_row", contentType = "watchlist") {
+                            // 3.5 Watchlist rows, split by type (series first, then movies)
+                            if (watchlistSeriesItems.isNotEmpty()) {
+                                item(key = "watchlist_series_row", contentType = "watchlist") {
                                     ContentRow(
                                         row = com.catflix.core.model.CatalogRow(
-                                            title = stringResource(R.string.home_my_list_title),
-                                            items = watchlistItems,
-                                            subtitle = stringResource(R.string.home_my_list_subtitle),
-                                            eyebrow = stringResource(R.string.home_my_list_eyebrow)
+                                            title = stringResource(R.string.home_watchlist_series_title),
+                                            items = watchlistSeriesItems,
+                                            subtitle = stringResource(R.string.home_watchlist_series_subtitle),
+                                            eyebrow = stringResource(R.string.home_watchlist_eyebrow)
                                         ),
                                         sectionLabelStyle = sectionLabelStyle,
                                         onItemClick = { onMediaClick(it) },
@@ -636,8 +648,38 @@ fun HomeScreen(
                                                 }
                                             )
                                             .gpuStaggeredEntrance(
-                                                key = "persistent_watchlist",
+                                                key = "persistent_watchlist_series",
                                                 index = 1,
+                                                revealedKeys = revealedRowKeys
+                                            )
+                                    )
+                                }
+                            }
+                            if (watchlistMovieItems.isNotEmpty()) {
+                                item(key = "watchlist_movies_row", contentType = "watchlist") {
+                                    ContentRow(
+                                        row = com.catflix.core.model.CatalogRow(
+                                            title = stringResource(R.string.home_watchlist_movies_title),
+                                            items = watchlistMovieItems,
+                                            subtitle = stringResource(R.string.home_watchlist_movies_subtitle),
+                                            eyebrow = stringResource(R.string.home_watchlist_eyebrow)
+                                        ),
+                                        sectionLabelStyle = sectionLabelStyle,
+                                        onItemClick = { onMediaClick(it) },
+                                        onItemLongClick = { quickActionItem = it },
+                                        modifier = Modifier
+                                            .animateItem(
+                                                fadeInSpec = null,
+                                                fadeOutSpec = null,
+                                                placementSpec = if (isReducedMotion) {
+                                                    QuietRecedeMotionTokens.ReduceMotionPlacementSpec
+                                                } else {
+                                                    spring(dampingRatio = 1.0f, stiffness = 280f)
+                                                }
+                                            )
+                                            .gpuStaggeredEntrance(
+                                                key = "persistent_watchlist_movies",
+                                                index = 2,
                                                 revealedKeys = revealedRowKeys
                                             )
                                     )
@@ -875,6 +917,27 @@ fun HomeScreen(
             onDownload = {
                 quickActionItem = null
                 onMediaClick(item)
+            },
+            onMarkWatched = {
+                viewModel.markAsWatched(item)
+                snackbarController.show(
+                    message = context.getString(
+                        if (sheetItem.isWatched) R.string.home_marked_watched else R.string.home_marked_unwatched
+                    ),
+                    durationMillis = 3000L
+                )
+            },
+            onDeleteItem = { itemId: String ->
+                viewModel.requestRemoveFromContinueWatchingWithUndo(
+                    id = itemId,
+                    reduceMotion = isReducedMotion
+                ) { undo ->
+                    snackbarController.show(
+                        message = context.getString(R.string.home_removed_continue_watching),
+                        actionLabel = context.getString(R.string.action_undo),
+                        durationMillis = 5000L
+                    ) { undo() }
+                }
             },
             onOpenDetails = {
                 quickActionItem = null

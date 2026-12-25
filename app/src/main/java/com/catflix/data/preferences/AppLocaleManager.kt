@@ -19,34 +19,26 @@ enum class AppLanguage(
     val englishName: String,
     val isRtl: Boolean = false,
 ) {
-    SYSTEM("", "System default", "System default", false),
-    ENGLISH("en", "English", "English", false),
-    HINDI("hi", "हिन्दी", "Hindi", false),
-    SPANISH("es", "Español", "Spanish", false),
     PORTUGUESE("pt-BR", "Português (Brasil)", "Portuguese (Brazil)", false),
-    ARABIC("ar", "العربية", "Arabic", true),
-    FRENCH("fr", "Français", "French", false),
-    INDONESIAN("id", "Bahasa Indonesia", "Indonesian", false),
-    TURKISH("tr", "Türkçe", "Turkish", false);
+    ENGLISH("en", "English", "English", false),
+    SPANISH("es", "Español", "Spanish", false),
+    FRENCH("fr", "Français", "French", false);
 
     companion object {
+        /** CatFlix ships in Brazilian Portuguese and that is the fallback for every unknown tag. */
         fun fromTag(raw: String?): AppLanguage {
             val cleaned = raw?.trim()?.replace('_', '-').orEmpty()
-            if (cleaned.isEmpty()) return SYSTEM
+            if (cleaned.isEmpty()) return PORTUGUESE
             val lower = cleaned.lowercase(Locale.ROOT)
             entries.firstOrNull { it.tag.isNotEmpty() && it.tag.equals(lower, ignoreCase = true) }
                 ?.let { return it }
 
             return when (lower.substringBefore('-')) {
                 "en" -> ENGLISH
-                "hi" -> HINDI
                 "es" -> SPANISH
                 "pt" -> PORTUGUESE
-                "ar" -> ARABIC
                 "fr" -> FRENCH
-                "id", "in" -> INDONESIAN
-                "tr" -> TURKISH
-                else -> SYSTEM
+                else -> PORTUGUESE
             }
         }
     }
@@ -82,11 +74,7 @@ object AppLocaleManager {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             runCatching {
                 val lm = context.getSystemService(LocaleManager::class.java)
-                lm?.applicationLocales = if (clean.isEmpty()) {
-                    LocaleList.getEmptyLocaleList()
-                } else {
-                    LocaleList.forLanguageTags(clean)
-                }
+                lm?.applicationLocales = LocaleList.forLanguageTags(clean)
             }
         }
     }

@@ -566,11 +566,11 @@ private fun StaggeredPlaylistRow(
         hasProgress && item.isTvSeries -> {
             val s = history?.seasonNumber ?: 1
             val e = history?.episodeNumber ?: 1
-            "Continue · S$s E$e"
+            "${stringResource(R.string.library_status_watching)} · S$s E$e"
         }
-        hasProgress -> "Continue"
-        history?.isCompleted == true -> "Completed"
-        else -> "Not started"
+        hasProgress -> stringResource(R.string.library_status_watching)
+        history?.isCompleted == true -> stringResource(R.string.library_filter_completed)
+        else -> stringResource(R.string.library_status_planned)
     }
 
     Column(

@@ -39,12 +39,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CastConnected
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.PlaylistAdd
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Tv
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -68,6 +69,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -107,8 +109,11 @@ import com.catflix.ui.theme.TextPrimary
 import com.catflix.ui.theme.TextTertiary
 import com.catflix.ui.theme.TextWhite54
 import com.catflix.ui.theme.TextWhite72
+import com.catflix.ui.theme.adaptiveGlassPressable
 import com.catflix.ui.theme.adaptiveGlassSurface
+import com.catflix.ui.theme.animateLiquidPressProgress
 import com.catflix.ui.theme.pressable
+import com.catflix.ui.theme.rememberLiquidPressState
 import com.catflix.ui.theme.tabularNumbers
 import com.catflix.ui.util.TrimTransparentTransformation
 import dev.chrisbanes.haze.HazeState
@@ -365,6 +370,67 @@ private fun PresetTitleTextOrLogo(
 }
 
 /**
+ * Builds the localized-title aliases shown in italics under the main title.
+ *
+ * The details screen shows the title the provider/localized metadata delivered, so the original
+ * language title (e.g. French for "Three Colors: Blue") and the English title act as searchable
+ * aliases. Each candidate is dropped when it is blank, equal to the displayed title, or a duplicate
+ * of an earlier candidate — this keeps "english original" titles from repeating themselves.
+ */
+fun resolveTitleAliases(
+    title: String,
+    originalTitle: String?,
+    englishTitle: String?
+): List<String> {
+    val seen = mutableSetOf(normalizeTitleAliasKey(title))
+    return listOf(originalTitle, englishTitle)
+        .mapNotNull { it?.trim()?.takeIf { candidate -> candidate.isNotBlank() } }
+        .filter { candidate ->
+            val key = normalizeTitleAliasKey(candidate)
+            key.isNotBlank() && seen.add(key)
+        }
+}
+
+private fun normalizeTitleAliasKey(raw: String): String =
+    raw.lowercase()
+        .replace(Regex("""[^\p{L}\p{N}]+"""), " ")
+        .trim()
+
+/**
+ * Italic alias line rendered under the main details title (original language + English).
+ */
+@Composable
+fun TitleAliasText(
+    title: String,
+    originalTitle: String?,
+    englishTitle: String?,
+    textAlign: TextAlign,
+    alphaProvider: () -> Float = { 1f },
+    modifier: Modifier = Modifier
+) {
+    val aliases = remember(title, originalTitle, englishTitle) {
+        resolveTitleAliases(title, originalTitle, englishTitle)
+    }
+    if (aliases.isEmpty()) return
+    Text(
+        text = aliases.joinToString(" · "),
+        style = TextStyle(
+            fontFamily = AppFontFamily,
+            fontSize = 13.sp,
+            lineHeight = 17.sp,
+            fontStyle = FontStyle.Italic,
+            fontWeight = FontWeight.Normal,
+            letterSpacing = 0.1.sp,
+            color = TextWhite54
+        ),
+        textAlign = textAlign,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.graphicsLayer { alpha = alphaProvider() }
+    )
+}
+
+/**
  * Centered title + unboxed spaced facts rendered inside the bottom hero dissolve for KEY_ART_STAGE only.
  */
 @Composable
@@ -390,6 +456,13 @@ fun KeyArtStageHeroCaption(
             maxLogoHeight = 62.dp,
             maxLogoWidth = 250.dp,
             alignment = Alignment.Center,
+            textAlign = TextAlign.Center,
+            alphaProvider = { 1f }
+        )
+        TitleAliasText(
+            title = cleanTitle,
+            originalTitle = detail.originalTitle,
+            englishTitle = detail.englishTitle,
             textAlign = TextAlign.Center,
             alphaProvider = { 1f }
         )
@@ -439,24 +512,29 @@ fun MediaDetailsPresetBlock(
     style: MediaDetailsLayoutStyle,
     detail: MediaDetail,
     cleanTitle: String,
-    primaryLabel: String,
+    primaryLabel: String?,
     resumeProgress: Float?,
     resumeMinutesLeft: Int?,
     isInWatchlist: Boolean,
     isInPlaylist: Boolean,
-    isTvConnected: Boolean,
+    isFavorite: Boolean,
+    isWatched: Boolean,
     hasStreamEngine: Boolean,
     onPlay: () -> Unit,
     onWatchlist: () -> Unit,
-    onPlaylist: () -> Unit,
+    onToggleFavorite: () -> Unit,
+    onToggleWatched: () -> Unit,
     onDownload: () -> Unit,
-    onShare: () -> Unit,
-    onPlayOnTv: () -> Unit,
     alphaProvider: () -> Float,
     downloadLabel: String? = null,
     downloadIcon: ImageVector = Icons.Outlined.Download,
     isDownloadActive: Boolean = false,
+    isDownloading: Boolean = false,
+    isDownloadPaused: Boolean = false,
+    downloadProgress: Float = 0f,
     watchlistLabel: String? = null,
+    watchedLabel: String? = null,
+    isWatchingState: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (style == MediaDetailsLayoutStyle.CLASSIC) return
@@ -468,15 +546,20 @@ fun MediaDetailsPresetBlock(
         imageUrl = detail.backdropUrl ?: detail.posterUrl,
         fallbackColor = Color.White
     )
-    val saveLabel = watchlistLabel?.takeIf { it.isNotBlank() }
+    val saveLabel: String = watchlistLabel?.takeIf { it.isNotBlank() }
         ?: stringResource(if (isInWatchlist) R.string.details_status_saved else R.string.details_add_to_watchlist)
-    val listLabel = stringResource(R.string.details_playlist)
-    val dlLabel = downloadLabel?.takeIf { it.isNotBlank() }
+    val dlLabel: String = downloadLabel?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.details_download)
-    val shareLabel = stringResource(R.string.details_share)
-    val tvLabel = stringResource(if (isTvConnected) R.string.details_on_tv else R.string.details_tv)
+    val watchedText: String = watchedLabel?.takeIf { it.isNotBlank() }
+        ?: stringResource(if (isWatched) R.string.details_mark_unwatched else R.string.details_mark_watched)
+    val favoriteLabel = stringResource(
+        if (isFavorite) R.string.details_favorited else R.string.details_favorite
+    )
     val saveIcon = if (isInWatchlist) Icons.Outlined.Check else LucideIcons.Bookmark
-    val tvIcon = if (isTvConnected) Icons.Outlined.CastConnected else Icons.Outlined.Tv
+    val favoriteIcon = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder
+    val watchedIcon = if (isWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle
+    // "Minha lista" is active once the title sits in the watchlist or in any playlist.
+    val isListActive = isInWatchlist || isInPlaylist
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -500,6 +583,13 @@ fun MediaDetailsPresetBlock(
                         textAlign = TextAlign.Center,
                         alphaProvider = alphaProvider
                     )
+                    TitleAliasText(
+                        title = cleanTitle,
+                        originalTitle = detail.originalTitle,
+                        englishTitle = detail.englishTitle,
+                        textAlign = TextAlign.Center,
+                        alphaProvider = alphaProvider
+                    )
                     SpacedMetaLine(items = tokens, centered = true)
                     if (!detail.rating.isNullOrBlank() || !detail.rottenTomatoesRating.isNullOrBlank()) {
                         ImdbInlineScore(rawRating = detail.rating, rtScore = detail.rottenTomatoesRating)
@@ -507,29 +597,44 @@ fun MediaDetailsPresetBlock(
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    PrimaryButton(
-                        text = primaryLabel,
-                        icon = LucideIcons.Play,
-                        onClick = onPlay,
-                        isFaded = !hasStreamEngine,
-                        ambientGlowColor = ambientGlow,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        PrimaryButton(
+                            text = primaryLabel.orEmpty(),
+                            icon = LucideIcons.Play,
+                            onClick = onPlay,
+                            isFaded = !hasStreamEngine,
+                            ambientGlowColor = ambientGlow,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (!isLiveTv) {
+                            PresetDownloadIconAction(
+                                icon = downloadIcon,
+                                contentDescription = dlLabel,
+                                onClick = onDownload,
+                                isActive = isDownloadActive,
+                                isDownloading = isDownloading,
+                                isPaused = isDownloadPaused,
+                                progress = downloadProgress
+                            )
+                        }
+                    }
                     ResumeStripIfActive(resumeProgress, resumeMinutesLeft)
                 }
                 GhostActionRow(
                     actions = buildList {
-                        add(GhostActionSpec(saveIcon, saveLabel, isInWatchlist, onWatchlist))
-                        add(GhostActionSpec(Icons.Outlined.PlaylistAdd, listLabel, isInPlaylist, onPlaylist, showDot = isInPlaylist))
+                        add(GhostActionSpec(saveIcon, saveLabel, isListActive, onWatchlist))
+                        add(GhostActionSpec(favoriteIcon, favoriteLabel, isFavorite, onToggleFavorite, activeColor = Color(0xFFE50914)))
                         if (!isLiveTv) {
-                            add(GhostActionSpec(downloadIcon, dlLabel, isDownloadActive, onDownload))
+                            add(GhostActionSpec(watchedIcon, watchedText, isWatched, onToggleWatched))
                         }
-                        add(GhostActionSpec(Icons.Outlined.Share, shareLabel, false, onShare))
-                        add(GhostActionSpec(tvIcon, tvLabel, isTvConnected, onPlayOnTv, showDot = isTvConnected))
                     }
                 )
                 ClampedHookSynopsis(
-                    synopsis = detail.synopsis,
+                    synopsis = detail.synopsis.orEmpty(),
                     centered = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -570,6 +675,13 @@ fun MediaDetailsPresetBlock(
                             textAlign = TextAlign.Start,
                             alphaProvider = alphaProvider
                         )
+                        TitleAliasText(
+                            title = cleanTitle,
+                            originalTitle = detail.originalTitle,
+                            englishTitle = detail.englishTitle,
+                            textAlign = TextAlign.Start,
+                            alphaProvider = alphaProvider
+                        )
                         if (detail.genres.isNotEmpty()) {
                             Text(
                                 text = detail.genres.take(2).joinToString(", "),
@@ -588,18 +700,27 @@ fun MediaDetailsPresetBlock(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         PrimaryButton(
-                            text = primaryLabel,
+                            text = primaryLabel.orEmpty(),
                             icon = LucideIcons.Play,
                             onClick = onPlay,
                             isFaded = !hasStreamEngine,
                             ambientGlowColor = ambientGlow,
                             modifier = Modifier.weight(1f)
                         )
-                        TokenTonalIconButton(saveIcon, saveLabel, isInWatchlist, RoundedCornerShape(12.dp), onWatchlist)
-                        TokenTonalIconButton(Icons.Outlined.PlaylistAdd, listLabel, isInPlaylist, RoundedCornerShape(12.dp), onPlaylist, showDot = isInPlaylist)
+                        if (!isLiveTv) {
+                            PresetDownloadIconAction(
+                                icon = downloadIcon,
+                                contentDescription = dlLabel,
+                                onClick = onDownload,
+                                isActive = isDownloadActive,
+                                isDownloading = isDownloading,
+                                isPaused = isDownloadPaused,
+                                progress = downloadProgress
+                            )
+                        }
                     }
                     ResumeStripIfActive(resumeProgress, resumeMinutesLeft)
                 }
@@ -617,13 +738,13 @@ fun MediaDetailsPresetBlock(
                         .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    InlineUtilityCell(saveIcon, saveLabel, isListActive, onWatchlist, Modifier.weight(1f))
+                    InlineUtilityCell(favoriteIcon, favoriteLabel, isFavorite, onToggleFavorite, Modifier.weight(1f), activeColor = Color(0xFFE50914))
                     if (!isLiveTv) {
-                        InlineUtilityCell(downloadIcon, dlLabel, isDownloadActive, onDownload, Modifier.weight(1f))
+                        InlineUtilityCell(watchedIcon, watchedText, isWatched, onToggleWatched, Modifier.weight(1f))
                     }
-                    InlineUtilityCell(Icons.Outlined.Share, shareLabel, false, onShare, Modifier.weight(1f))
-                    InlineUtilityCell(tvIcon, tvLabel, isTvConnected, onPlayOnTv, Modifier.weight(1f), showDot = isTvConnected)
                 }
-                ClampedHookSynopsis(synopsis = detail.synopsis, modifier = Modifier.fillMaxWidth())
+                ClampedHookSynopsis(synopsis = detail.synopsis.orEmpty(), modifier = Modifier.fillMaxWidth())
             }
 
             MediaDetailsLayoutStyle.SCREENING_ROOM -> {
@@ -642,39 +763,55 @@ fun MediaDetailsPresetBlock(
                         textAlign = TextAlign.Start,
                         alphaProvider = alphaProvider
                     )
+                    TitleAliasText(
+                        title = cleanTitle,
+                        originalTitle = detail.originalTitle,
+                        englishTitle = detail.englishTitle,
+                        textAlign = TextAlign.Start,
+                        alphaProvider = alphaProvider
+                    )
                     SpacedMetaLine(
                         items = tokens,
                         imdbRating = detail.rating,
                         rtScore = detail.rottenTomatoesRating
                     )
                 }
-                ClampedHookSynopsis(synopsis = detail.synopsis, modifier = Modifier.fillMaxWidth())
+                ClampedHookSynopsis(synopsis = detail.synopsis.orEmpty(), modifier = Modifier.fillMaxWidth())
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         PrimaryButton(
-                            text = primaryLabel,
+                            text = primaryLabel.orEmpty(),
                             icon = LucideIcons.Play,
                             onClick = onPlay,
                             isFaded = !hasStreamEngine,
                             ambientGlowColor = ambientGlow,
                             modifier = Modifier.weight(1f)
                         )
-                        TokenTonalIconButton(saveIcon, saveLabel, isInWatchlist, CircleShape, onWatchlist)
+                        if (!isLiveTv) {
+                            PresetDownloadIconAction(
+                                icon = downloadIcon,
+                                contentDescription = dlLabel,
+                                onClick = onDownload,
+                                isActive = isDownloadActive,
+                                isDownloading = isDownloading,
+                                isPaused = isDownloadPaused,
+                                progress = downloadProgress
+                            )
+                        }
                     }
                     ResumeStripIfActive(resumeProgress, resumeMinutesLeft)
                 }
                 GhostActionRow(
                     actions = buildList {
-                        add(GhostActionSpec(Icons.Outlined.PlaylistAdd, listLabel, isInPlaylist, onPlaylist, showDot = isInPlaylist))
+                        add(GhostActionSpec(saveIcon, saveLabel, isListActive, onWatchlist))
+                        add(GhostActionSpec(favoriteIcon, favoriteLabel, isFavorite, onToggleFavorite, activeColor = Color(0xFFE50914)))
                         if (!isLiveTv) {
-                            add(GhostActionSpec(downloadIcon, dlLabel, isDownloadActive, onDownload))
+                            add(GhostActionSpec(watchedIcon, watchedText, isWatched, onToggleWatched))
                         }
-                        add(GhostActionSpec(Icons.Outlined.Share, shareLabel, false, onShare))
-                        add(GhostActionSpec(tvIcon, tvLabel, isTvConnected, onPlayOnTv, showDot = isTvConnected))
                     }
                 )
             }
@@ -682,29 +819,44 @@ fun MediaDetailsPresetBlock(
             MediaDetailsLayoutStyle.KEY_ART_STAGE -> {
                 // Title & meta already live cleanly inside the bottom hero dissolve (KeyArtStageHeroCaption)
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    PrimaryButton(
-                        text = primaryLabel,
-                        icon = LucideIcons.Play,
-                        onClick = onPlay,
-                        isFaded = !hasStreamEngine,
-                        ambientGlowColor = ambientGlow,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        PrimaryButton(
+                            text = primaryLabel.orEmpty(),
+                            icon = LucideIcons.Play,
+                            onClick = onPlay,
+                            isFaded = !hasStreamEngine,
+                            ambientGlowColor = ambientGlow,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (!isLiveTv) {
+                            PresetDownloadIconAction(
+                                icon = downloadIcon,
+                                contentDescription = dlLabel,
+                                onClick = onDownload,
+                                isActive = isDownloadActive,
+                                isDownloading = isDownloading,
+                                isPaused = isDownloadPaused,
+                                progress = downloadProgress
+                            )
+                        }
+                    }
                     ResumeStripIfActive(resumeProgress, resumeMinutesLeft)
                 }
                 GhostActionRow(
                     actions = buildList {
-                        add(GhostActionSpec(saveIcon, saveLabel, isInWatchlist, onWatchlist))
-                        add(GhostActionSpec(Icons.Outlined.PlaylistAdd, listLabel, isInPlaylist, onPlaylist, showDot = isInPlaylist))
+                        add(GhostActionSpec(saveIcon, saveLabel, isListActive, onWatchlist))
+                        add(GhostActionSpec(favoriteIcon, favoriteLabel, isFavorite, onToggleFavorite, activeColor = Color(0xFFE50914)))
                         if (!isLiveTv) {
-                            add(GhostActionSpec(downloadIcon, dlLabel, isDownloadActive, onDownload))
+                            add(GhostActionSpec(watchedIcon, watchedText, isWatched, onToggleWatched))
                         }
-                        add(GhostActionSpec(Icons.Outlined.Share, shareLabel, false, onShare))
-                        add(GhostActionSpec(tvIcon, tvLabel, isTvConnected, onPlayOnTv, showDot = isTvConnected))
                     }
                 )
                 ClampedHookSynopsis(
-                    synopsis = detail.synopsis,
+                    synopsis = detail.synopsis.orEmpty(),
                     centered = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -722,7 +874,8 @@ private data class GhostActionSpec(
     val label: String,
     val isActive: Boolean,
     val onClick: () -> Unit,
-    val showDot: Boolean = false
+    val showDot: Boolean = false,
+    val activeColor: Color = Color.White
 )
 
 @Composable
@@ -737,12 +890,16 @@ private fun GhostActionRow(actions: List<GhostActionSpec>) {
             val interactionSource = remember { MutableInteractionSource() }
             val isPressed by interactionSource.collectIsPressedAsState()
             val iconTint by animateColorAsState(
-                targetValue = if (isPressed || action.isActive) Color.White else Color.White.copy(alpha = 0.80f),
+                targetValue = when {
+                    isPressed -> action.activeColor
+                    action.isActive -> action.activeColor
+                    else -> Color.White.copy(alpha = 0.80f)
+                },
                 animationSpec = if (reduceMotion) snap() else tween(Motion.DurationFast, easing = Motion.EaseOutQuint),
                 label = "ghostActionIconTint"
             )
             val labelColor by animateColorAsState(
-                targetValue = if (isPressed || action.isActive) Color.White else Color.White.copy(alpha = 0.68f),
+                targetValue = if (isPressed || action.isActive) action.activeColor.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.68f),
                 animationSpec = if (reduceMotion) snap() else tween(Motion.DurationFast, easing = Motion.EaseOutQuint),
                 label = "ghostActionLabelColor"
             )
@@ -793,7 +950,7 @@ private fun GhostActionRow(actions: List<GhostActionSpec>) {
                             modifier = Modifier
                                 .size(5.dp)
                                 .clip(CircleShape)
-                                .background(Color.White)
+                                .background(action.activeColor)
                         )
                     }
                 }
@@ -822,18 +979,19 @@ private fun InlineUtilityCell(
     isActive: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    showDot: Boolean = false
+    showDot: Boolean = false,
+    activeColor: Color = Color.White
 ) {
     val reduceMotion = LocalReduceMotion.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val iconTint by animateColorAsState(
-        targetValue = if (isPressed || isActive) Color.White else Color.White.copy(alpha = 0.80f),
+        targetValue = if (isPressed || isActive) activeColor else Color.White.copy(alpha = 0.80f),
         animationSpec = if (reduceMotion) snap() else tween(Motion.DurationFast, easing = Motion.EaseOutQuint),
         label = "utilityCellIconTint"
     )
     val labelColor by animateColorAsState(
-        targetValue = if (isPressed || isActive) Color.White else Color.White.copy(alpha = 0.78f),
+        targetValue = if (isPressed || isActive) activeColor.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.78f),
         animationSpec = if (reduceMotion) snap() else tween(Motion.DurationFast, easing = Motion.EaseOutQuint),
         label = "utilityCellLabelColor"
     )
@@ -903,91 +1061,86 @@ private fun InlineUtilityCell(
 }
 
 @Composable
-private fun TokenTonalIconButton(
+private fun PresetDownloadIconAction(
     icon: ImageVector,
     contentDescription: String,
-    isActive: Boolean,
-    shape: RoundedCornerShape,
     onClick: () -> Unit,
-    showDot: Boolean = false
+    isActive: Boolean,
+    isDownloading: Boolean,
+    isPaused: Boolean,
+    progress: Float
 ) {
-    val isAmoled = LocalAmoledMode.current
     val reduceMotion = LocalReduceMotion.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val pressProgress by animateFloatAsState(
-        targetValue = when {
-            isPressed -> 1f
-            isActive -> 0.65f
-            else -> 0f
-        },
-        animationSpec = if (reduceMotion) snap() else EuthopiarMotionTokens.SpringPress,
-        label = "tonalIconPress"
+    val isAmoled = LocalAmoledMode.current
+    val pressState = rememberLiquidPressState()
+    val pressProgress = animateLiquidPressProgress(isPressed = pressState.isPressed, enabled = true)
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = if (reduceMotion) snap() else tween(Motion.DurationEnter, easing = Motion.EaseOutQuint),
+        label = "presetDlProgress"
     )
-    val iconTint by animateColorAsState(
-        targetValue = if (isPressed || isActive) Color.White else Color.White.copy(alpha = 0.90f),
-        animationSpec = if (reduceMotion) snap() else tween(Motion.DurationFast, easing = Motion.EaseOutQuint),
-        label = "tonalIconTint"
-    )
-    val corner = if (shape == CircleShape) 22.dp else 12.dp
+    val shape = RoundedCornerShape(8.dp)
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(52.dp)
+            .adaptiveGlassPressable(
+                pressState = pressState,
+                enabled = true,
+                liquidSwellScale = EuthopiarMotionTokens.LiquidButtonSwellScaleCircle,
+                frostedScaleDown = EuthopiarMotionTokens.PressScaleCompact,
+                onClickLabel = contentDescription,
+                onClick = onClick
+            )
             .adaptiveGlassSurface(
                 shape = shape,
-                cornerRadius = corner,
+                cornerRadius = 8.dp,
                 hazeState = null,
+                appleHazeMaterial = EuthopiarGlassTokens.AppleHazeMaterial.THIN,
                 pressProgress = pressProgress,
-                appleHazeMaterial = if (isActive) {
-                    EuthopiarGlassTokens.AppleHazeMaterial.REGULAR
-                } else {
-                    EuthopiarGlassTokens.AppleHazeMaterial.ULTRA_THIN
-                },
                 isAmoled = isAmoled
             )
-            .pressable(
-                onClick = onClick,
-                role = Role.Button,
-                onClickLabel = contentDescription,
-                interactionSource = interactionSource
-            ),
+            .then(if (isActive) Modifier.background(Color.White.copy(alpha = 0.08f), shape) else Modifier),
         contentAlignment = Alignment.Center
     ) {
-        Box(contentAlignment = Alignment.TopEnd) {
-            AnimatedContent(
-                targetState = icon,
-                transitionSpec = {
-                    if (reduceMotion) {
-                        fadeIn(snap()) togetherWith fadeOut(snap())
+        when {
+            isDownloading -> {
+                Box(contentAlignment = Alignment.Center) {
+                    if (progress <= 0.001f) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            strokeWidth = 2.dp,
+                            color = Color.White,
+                            trackColor = Color.White.copy(alpha = 0.2f),
+                            strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+                        )
                     } else {
-                        (scaleIn(tween(Motion.DurationFast, easing = Motion.EaseOutQuint), initialScale = 0.95f) +
-                            fadeIn(tween(Motion.DurationFast)))
-                            .togetherWith(
-                                scaleOut(tween(Motion.DurationExit, easing = Motion.DrawerCurve), targetScale = 0.95f) +
-                                    fadeOut(tween(Motion.DurationExit))
-                            )
+                        CircularProgressIndicator(
+                            progress = { animatedProgress.coerceAtLeast(0.04f) },
+                            modifier = Modifier.size(22.dp),
+                            strokeWidth = 2.dp,
+                            color = Color.White,
+                            trackColor = Color.White.copy(alpha = 0.2f),
+                            strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+                        )
                     }
-                },
-                label = "tonalIconSwap"
-            ) { targetIcon ->
-                Icon(
-                    imageVector = targetIcon,
-                    contentDescription = contentDescription,
-                    tint = iconTint,
-                    modifier = Modifier.size(18.dp)
-                )
+                    Icon(LucideIcons.Pause, contentDescription = null, tint = Color.White, modifier = Modifier.size(10.dp))
+                }
             }
-            AnimatedVisibility(
-                visible = showDot,
-                enter = if (reduceMotion) fadeIn(snap()) else fadeIn(tween(Motion.DurationFast)) + scaleIn(tween(Motion.DurationFast), initialScale = 0.5f),
-                exit = if (reduceMotion) fadeOut(snap()) else fadeOut(tween(Motion.DurationExit)) + scaleOut(tween(Motion.DurationExit), targetScale = 0.5f)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(5.dp)
-                        .clip(CircleShape)
-                        .background(Color.White)
-                )
+            isPaused -> {
+                Box(contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(
+                        progress = { animatedProgress.coerceAtLeast(0.04f) },
+                        modifier = Modifier.size(22.dp),
+                        strokeWidth = 2.dp,
+                        color = Color.White.copy(alpha = 0.5f),
+                        trackColor = Color.White.copy(alpha = 0.2f),
+                        strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+                    )
+                    Icon(LucideIcons.Play, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp))
+                }
+            }
+            else -> {
+                Icon(icon, contentDescription = contentDescription, tint = Color.White, modifier = Modifier.size(20.dp))
             }
         }
     }
