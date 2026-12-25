@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,9 +51,13 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -126,6 +131,42 @@ fun PrimaryButton(
         isAccentRed -> TextPrimary
         else -> EuthopiarColors.TextDark
     }
+
+    // Rótulos longos ("Ver de novo", "Retomar S01 E02") não cabem na largura disponível e
+    // eram truncados com ellipsis. A fonte é reduzida apenas o suficiente para caber,
+    // preservando o grupo ícone+rótulo centralizado e legível.
+    val textMeasurer = rememberTextMeasurer()
+    val labelStyle = remember(fontSize, fontWeight) {
+        AppTypography.labelLarge.copy(fontSize = fontSize, fontWeight = fontWeight)
+    }
+    var availableLabelWidthPx by remember { mutableIntStateOf(0) }
+    val resolvedFontSizeSp: Float = remember(
+        text,
+        availableLabelWidthPx,
+        labelStyle,
+        fontSize
+    ) {
+        val minSp = (fontSize.value * MIN_LABEL_FONT_SCALE).coerceAtLeast(10f)
+        val maxWidth = availableLabelWidthPx
+        if (maxWidth <= 0) {
+            fontSize.value
+        } else {
+            var candidateSp = fontSize.value
+            while (candidateSp > minSp) {
+                val measured = textMeasurer.measure(
+                    text = text,
+                    style = labelStyle.copy(fontSize = candidateSp.sp),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip
+                )
+                if (measured.size.width <= maxWidth) break
+                candidateSp -= LABEL_FONT_STEP_SP
+            }
+            candidateSp.coerceAtLeast(minSp)
+        }
+    }
+    val labelFontSize = resolvedFontSizeSp.sp
 
     val surfaceBrush = remember(isAccentRed, isFaded) {
         when {
@@ -355,16 +396,17 @@ fun PrimaryButton(
                     transition using SizeTransform(clip = false)
                 },
                 label = "primaryButtonLabelTransition",
-                modifier = Modifier.weight(1f, fill = false)
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .onSizeChanged { availableLabelWidthPx = it.width }
             ) { label ->
                 Text(
                     text = label,
-                    style = AppTypography.labelLarge.copy(fontSize = fontSize),
-                    fontWeight = fontWeight,
+                    style = labelStyle.copy(fontSize = labelFontSize),
                     color = contentColor,
                     maxLines = 1,
                     softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
+                    overflow = TextOverflow.Clip,
                     modifier = Modifier.graphicsLayer {
                         if (!reduceMotion && enabled) {
                             translationX = 1.2.dp.toPx() * pressProgress
@@ -375,14 +417,14 @@ fun PrimaryButton(
         } else {
             Text(
                 text = text,
-                style = AppTypography.labelLarge.copy(fontSize = fontSize),
-                fontWeight = fontWeight,
+                style = labelStyle.copy(fontSize = labelFontSize),
                 color = contentColor,
                 maxLines = 1,
                 softWrap = false,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Clip,
                 modifier = Modifier
                     .weight(1f, fill = false)
+                    .onSizeChanged { availableLabelWidthPx = it.width }
                     .graphicsLayer {
                         if (!reduceMotion && enabled) {
                             translationX = 1.2.dp.toPx() * pressProgress
@@ -392,4 +434,13 @@ fun PrimaryButton(
         }
     }
 }
+
+/**
+ * Piso de legibilidade do rótulo do [PrimaryButton]: abaixo de 70% do tamanho nominal
+ * o texto deixa de ser confortável de ler, então preferimos manter a fonte nesse mínimo.
+ */
+private const val MIN_LABEL_FONT_SCALE = 0.7f
+
+/** Passo (em sp) da busca pela maior fonte que ainda cabe na largura do botão. */
+private const val LABEL_FONT_STEP_SP = 0.5f
 

@@ -1,5 +1,7 @@
 # Gradle / Android build
 .gradle/
+# Gerado pela IDE (updateDaemonJvm) e varia por maquina; nao deve ser versionado
+gradle/gradle-daemon-jvm.properties
 build/
 app/build/
 core/build/

@@ -1676,7 +1676,7 @@ fun FrostedNavigationRail(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     DetachedProfileAvatarOrb(
-                        orbDiameter = if (isCompactHeight) 46.dp else 50.dp,
+                        orbDiameter = if (isCompactHeight) 52.dp else 54.dp,
                         isSelected = isProfileSelected,
                         profileAvatarId = profileAvatarId,
                         profileName = profileName,

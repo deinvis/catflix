@@ -1,3 +1,11 @@
+## Catflix v1.0.27
+
+- **Hero — botão principal:** rótulos longos ("Ver de novo", "Retomar S01 E02") não são mais truncados com "Ver de...". O texto é medido em tempo real e a fonte só encolhe o necessário (piso de 70% do tamanho nominal), com ícone e rótulo sempre centralizados.
+- **Barra inferior — avatar do perfil:** o círculo do avatar aumentou de 46dp/50dp para 52dp/54dp (altura compacta/normal).
+- versionCode `58` → `59`, versionName `1.0.26` → `1.0.27`.
+
+---
+
 ## Catflix v1.0.26
 
 - **CI/CD:** o workflow **Build e Release Android** voltou a funcionar. A causa da falha era o `android-actions/setup-android@v3`, que executava `sdkmanager tools` — pacote que não existe mais no SDK atual — e abortava o job com `Failed to find package 'tools'`. O pipeline agora usa o Android SDK já presente no runner e instala só o necessário (`platform-tools`, `platforms;android-36`, `build-tools;35.0.0`).
