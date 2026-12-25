@@ -39,6 +39,9 @@ data class SheetItem(
     val isWatched: Boolean = false,
     val reaction: UserReaction = UserReaction.NONE,
     val cardBounds: Rect? = null,
+    // Episódio em reprodução, quando o card veio de "Continuar assistindo".
+    val seasonNumber: Int? = null,
+    val episodeNumber: Int? = null,
 )
 
 /**

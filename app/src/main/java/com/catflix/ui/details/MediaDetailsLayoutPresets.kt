@@ -105,6 +105,9 @@ import com.catflix.ui.theme.LocalAmoledMode
 import com.catflix.ui.theme.LocalReduceMotion
 import com.catflix.ui.theme.Motion
 import com.catflix.ui.theme.ShapeS
+import com.catflix.ui.components.tvFocusable
+import com.catflix.ui.theme.LiquidGlassVariant
+import com.catflix.ui.theme.glassElevationShadow
 import com.catflix.ui.theme.TextPrimary
 import com.catflix.ui.theme.TextTertiary
 import com.catflix.ui.theme.TextWhite54
@@ -626,10 +629,10 @@ fun MediaDetailsPresetBlock(
                 }
                 GhostActionRow(
                     actions = buildList {
-                        add(GhostActionSpec(saveIcon, saveLabel, isListActive, onWatchlist))
+                        add(GhostActionSpec(saveIcon, saveLabel, isListActive, onWatchlist, activeColor = Color(0xFF7DD3FC)))
                         add(GhostActionSpec(favoriteIcon, favoriteLabel, isFavorite, onToggleFavorite, activeColor = Color(0xFFE50914)))
                         if (!isLiveTv) {
-                            add(GhostActionSpec(watchedIcon, watchedText, isWatched, onToggleWatched))
+                            add(GhostActionSpec(watchedIcon, watchedText, isWatched, onToggleWatched, activeColor = Color(0xFF7EE2A8)))
                         }
                     }
                 )
@@ -738,10 +741,10 @@ fun MediaDetailsPresetBlock(
                         .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    InlineUtilityCell(saveIcon, saveLabel, isListActive, onWatchlist, Modifier.weight(1f))
+                    InlineUtilityCell(saveIcon, saveLabel, isListActive, onWatchlist, Modifier.weight(1f), activeColor = Color(0xFF7DD3FC))
                     InlineUtilityCell(favoriteIcon, favoriteLabel, isFavorite, onToggleFavorite, Modifier.weight(1f), activeColor = Color(0xFFE50914))
                     if (!isLiveTv) {
-                        InlineUtilityCell(watchedIcon, watchedText, isWatched, onToggleWatched, Modifier.weight(1f))
+                        InlineUtilityCell(watchedIcon, watchedText, isWatched, onToggleWatched, Modifier.weight(1f), activeColor = Color(0xFF7EE2A8))
                     }
                 }
                 ClampedHookSynopsis(synopsis = detail.synopsis.orEmpty(), modifier = Modifier.fillMaxWidth())
@@ -807,10 +810,10 @@ fun MediaDetailsPresetBlock(
                 }
                 GhostActionRow(
                     actions = buildList {
-                        add(GhostActionSpec(saveIcon, saveLabel, isListActive, onWatchlist))
+                        add(GhostActionSpec(saveIcon, saveLabel, isListActive, onWatchlist, activeColor = Color(0xFF7DD3FC)))
                         add(GhostActionSpec(favoriteIcon, favoriteLabel, isFavorite, onToggleFavorite, activeColor = Color(0xFFE50914)))
                         if (!isLiveTv) {
-                            add(GhostActionSpec(watchedIcon, watchedText, isWatched, onToggleWatched))
+                            add(GhostActionSpec(watchedIcon, watchedText, isWatched, onToggleWatched, activeColor = Color(0xFF7EE2A8)))
                         }
                     }
                 )
@@ -848,10 +851,10 @@ fun MediaDetailsPresetBlock(
                 }
                 GhostActionRow(
                     actions = buildList {
-                        add(GhostActionSpec(saveIcon, saveLabel, isListActive, onWatchlist))
+                        add(GhostActionSpec(saveIcon, saveLabel, isListActive, onWatchlist, activeColor = Color(0xFF7DD3FC)))
                         add(GhostActionSpec(favoriteIcon, favoriteLabel, isFavorite, onToggleFavorite, activeColor = Color(0xFFE50914)))
                         if (!isLiveTv) {
-                            add(GhostActionSpec(watchedIcon, watchedText, isWatched, onToggleWatched))
+                            add(GhostActionSpec(watchedIcon, watchedText, isWatched, onToggleWatched, activeColor = Color(0xFF7EE2A8)))
                         }
                     }
                 )
@@ -1079,7 +1082,11 @@ private fun PresetDownloadIconAction(
         animationSpec = if (reduceMotion) snap() else tween(Motion.DurationEnter, easing = Motion.EaseOutQuint),
         label = "presetDlProgress"
     )
-    val shape = RoundedCornerShape(8.dp)
+    // Mesmo tratamento do botão de download da tela de detalhes: círculo pérola claro
+    // com glifos escuros em todos os estados.
+    val shape = CircleShape
+    val iconTint = EuthopiarColors.TextDark
+    val trackTint = iconTint.copy(alpha = 0.22f)
     Box(
         modifier = Modifier
             .size(52.dp)
@@ -1091,39 +1098,33 @@ private fun PresetDownloadIconAction(
                 onClickLabel = contentDescription,
                 onClick = onClick
             )
+            .tvFocusable(shape = shape)
+            .glassElevationShadow(cornerRadius = 26.dp, elevationAlpha = if (isActive) 0.20f else 0.14f)
             .adaptiveGlassSurface(
                 shape = shape,
-                cornerRadius = 8.dp,
+                cornerRadius = 26.dp,
                 hazeState = null,
-                appleHazeMaterial = EuthopiarGlassTokens.AppleHazeMaterial.THIN,
+                appleHazeMaterial = EuthopiarGlassTokens.AppleHazeMaterial.REGULAR,
                 pressProgress = pressProgress,
-                isAmoled = isAmoled
-            )
-            .then(if (isActive) Modifier.background(Color.White.copy(alpha = 0.08f), shape) else Modifier),
+                isAmoled = isAmoled,
+                variant = LiquidGlassVariant.PROMINENT_LIGHT,
+                touchPointNormalized = pressState.touchNormalized,
+                pressState = pressState
+            ),
         contentAlignment = Alignment.Center
     ) {
         when {
             isDownloading -> {
                 Box(contentAlignment = Alignment.Center) {
-                    if (progress <= 0.001f) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            strokeWidth = 2.dp,
-                            color = Color.White,
-                            trackColor = Color.White.copy(alpha = 0.2f),
-                            strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
-                        )
-                    } else {
-                        CircularProgressIndicator(
-                            progress = { animatedProgress.coerceAtLeast(0.04f) },
-                            modifier = Modifier.size(22.dp),
-                            strokeWidth = 2.dp,
-                            color = Color.White,
-                            trackColor = Color.White.copy(alpha = 0.2f),
-                            strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
-                        )
-                    }
-                    Icon(LucideIcons.Pause, contentDescription = null, tint = Color.White, modifier = Modifier.size(10.dp))
+                    CircularProgressIndicator(
+                        progress = { animatedProgress.coerceAtLeast(0.04f) },
+                        modifier = Modifier.size(22.dp),
+                        strokeWidth = 2.dp,
+                        color = iconTint,
+                        trackColor = trackTint,
+                        strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
+                    )
+                    Icon(LucideIcons.Pause, contentDescription = null, tint = iconTint, modifier = Modifier.size(10.dp))
                 }
             }
             isPaused -> {
@@ -1132,15 +1133,15 @@ private fun PresetDownloadIconAction(
                         progress = { animatedProgress.coerceAtLeast(0.04f) },
                         modifier = Modifier.size(22.dp),
                         strokeWidth = 2.dp,
-                        color = Color.White.copy(alpha = 0.5f),
-                        trackColor = Color.White.copy(alpha = 0.2f),
+                        color = iconTint.copy(alpha = 0.55f),
+                        trackColor = trackTint,
                         strokeCap = androidx.compose.ui.graphics.StrokeCap.Round
                     )
-                    Icon(LucideIcons.Play, contentDescription = null, tint = Color.White, modifier = Modifier.size(11.dp))
+                    Icon(LucideIcons.Play, contentDescription = null, tint = iconTint, modifier = Modifier.size(11.dp))
                 }
             }
             else -> {
-                Icon(icon, contentDescription = contentDescription, tint = Color.White, modifier = Modifier.size(20.dp))
+                Icon(icon, contentDescription = contentDescription, tint = iconTint, modifier = Modifier.size(20.dp))
             }
         }
     }

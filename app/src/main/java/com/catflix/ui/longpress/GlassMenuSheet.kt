@@ -37,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.HorizontalDivider
@@ -506,6 +507,21 @@ fun GlassMenuSheet(
                 )
 
                 HorizontalDivider(color = EuthopiarGlassTokens.HairlineDivider, thickness = EuthopiarGlassTokens.HairlineWidth)
+
+                actions.onRemoveFromContinueWatching?.let { removeFromContinueWatching ->
+                    GlassMenuRow(
+                        label = stringResource(R.string.ui_remove_from_continue_watching),
+                        icon = Icons.Outlined.Close,
+                        tint = LongPressDestructive,
+                        onClick = {
+                            try { haptic.performHapticFeedback(HapticFeedbackType.LongPress) } catch (_: Throwable) {}
+                            dismissWithAnim()
+                            removeFromContinueWatching()
+                        }
+                    )
+
+                    HorizontalDivider(color = EuthopiarGlassTokens.HairlineDivider, thickness = EuthopiarGlassTokens.HairlineWidth)
+                }
 
                 GlassMenuRow(
                     label = stringResource(R.string.ui_share),

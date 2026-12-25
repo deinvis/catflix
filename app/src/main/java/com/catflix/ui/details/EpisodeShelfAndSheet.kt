@@ -136,8 +136,26 @@ private val HorizCardWidth = 240.dp
 private val HorizThumbHeight = 135.dp
 private val HorizCardGap = 12.dp
 private val HorizFooterGap = 7.dp
-private val HorizFooterHeight = 46.dp
-private val HorizCardTotalHeight = HorizThumbHeight + HorizFooterGap + HorizFooterHeight
+private val HorizFooterTitleRowHeight = 22.dp
+private val HorizFooterMetaRowHeight = 16.dp
+private val HorizSummaryGap = 4.dp
+private val HorizSummaryLineHeight = 17.dp
+private val HorizSummaryToggleHeight = 18.dp
+private const val HorizSummaryCollapsedLines = 2
+
+// Chrome do rodapé (título + meta + sinopse + botão "Ler mais"), sem as linhas de sinopse.
+private val HorizFooterChromeHeight =
+    HorizFooterTitleRowHeight + HorizFooterMetaRowHeight + HorizSummaryGap + HorizSummaryToggleHeight
+private val HorizFooterHeight = HorizFooterChromeHeight + HorizSummaryLineHeight * HorizSummaryCollapsedLines
+private val HorizCardBaseHeight = HorizThumbHeight + HorizFooterGap + HorizFooterHeight
+
+/**
+ * Altura total do card horizontal para um número de linhas de sinopse.
+ * Colapsado = 2 linhas ([HorizSummaryCollapsedLines]); expandido cresce livremente.
+ */
+private fun episodeCardHeight(summaryLines: Int): androidx.compose.ui.unit.Dp =
+    HorizThumbHeight + HorizFooterGap + HorizFooterChromeHeight +
+        HorizSummaryLineHeight * summaryLines.coerceAtLeast(HorizSummaryCollapsedLines)
 private val VertThumbWidth = 128.dp
 private val VertThumbHeight = 72.dp
 private val VertRowVerticalPad = 10.dp
@@ -525,7 +543,7 @@ fun EpisodeShelfSection(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(HorizCardTotalHeight)
+                    .height(HorizCardBaseHeight)
                     .padding(horizontal = Dimens.spacing16),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -568,7 +586,7 @@ fun EpisodeShelfSection(
                     horizontalArrangement = Arrangement.spacedBy(HorizCardGap),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(HorizCardTotalHeight)
+                        .height(HorizCardBaseHeight)
                 ) {
                     itemsIndexed(
                         items = shelfEpisodes,
@@ -945,12 +963,12 @@ private fun EpisodeShelfMorphOrVerticalStage(
     val restingHeightPx = if (showVertical) {
         morphItems.size * vertRowHPx
     } else {
-        with(density) { HorizCardTotalHeight.toPx() }
+        with(density) { HorizCardBaseHeight.toPx() }
     }
     val startHeightPx = if (snap?.fromVertical == true) {
         morphItems.size * vertRowHPx
     } else if (snap != null) {
-        with(density) { HorizCardTotalHeight.toPx() }
+        with(density) { HorizCardBaseHeight.toPx() }
     } else {
         restingHeightPx
     }
@@ -983,7 +1001,7 @@ private fun EpisodeShelfMorphOrVerticalStage(
         val targetH = if (showVertical) {
             morphItems.size * vertRowHPx
         } else {
-            with(density) { HorizCardTotalHeight.toPx() }
+            with(density) { HorizCardBaseHeight.toPx() }
         }
         val isReversal = morphEpoch != currentSnap.epoch
 
@@ -1313,7 +1331,7 @@ private fun PrebakedGpuMorphCard(
                 }
             }
             .width(rowWidth)
-            .height(HorizCardTotalHeight)
+            .height(HorizCardBaseHeight)
     ) {
         // Pre-baked 240x135dp artwork scaled uniformly via GPU matrix ONLY (exact 16:9 -> 128x72dp).
         // Compensate unscaled corner radius inside graphicsLayer so rendered corners interpolate 12dp -> 10dp with zero settle snap.
@@ -1882,7 +1900,7 @@ private fun EpisodeShelfCard(
     Column(
         modifier = Modifier
             .width(HorizCardWidth)
-            .height(HorizCardTotalHeight)
+            .height(HorizCardBaseHeight)
             .clip(RoundedCornerShape(12.dp))
             .pressable(scaleDown = 0.97f, role = Role.Button, onClick = onPlay)
     ) {
@@ -2270,16 +2288,27 @@ private fun EpisodeFooterRow(
     dlIcon: androidx.compose.ui.graphics.vector.ImageVector,
     isDownloaded: Boolean,
     onDownload: () -> Unit,
-    overflowContent: @Composable () -> Unit
+    overflowContent: @Composable () -> Unit,
+    summary: String? = null
 ) {
+    val cleanSummary = remember(summary) {
+        summary?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotBlank() }
+    }
+    // Altura fixa: título + meta + até 5 linhas de sinopse + botão "Ler mais" só se houver overflow real.
+    val MAX_SUMMARY_LINES = 5
+    var isSummaryOverflowing by remember(cleanSummary) { mutableStateOf(false) }
+    val footerHeight = HorizFooterHeight
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(HorizFooterHeight),
+            .height(footerHeight),
         verticalArrangement = Arrangement.Top
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(HorizFooterTitleRowHeight),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -2318,7 +2347,7 @@ private fun EpisodeFooterRow(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(16.dp),
+                .height(HorizFooterMetaRowHeight),
             contentAlignment = Alignment.CenterStart
         ) {
             if (metaSuffix.isNotBlank()) {
@@ -2333,6 +2362,20 @@ private fun EpisodeFooterRow(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+
+        if (cleanSummary != null) {
+            Spacer(modifier = Modifier.height(HorizSummaryGap))
+            Text(
+                text = cleanSummary,
+                style = AppTypography.bodyMedium.copy(
+                    fontSize = 11.5.sp,
+                    lineHeight = 17.sp,
+                    color = if (isWatched) TextWhite54 else TextWhite72
+                ),
+                maxLines = MAX_SUMMARY_LINES,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

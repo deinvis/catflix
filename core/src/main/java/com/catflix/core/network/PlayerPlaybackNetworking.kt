@@ -154,7 +154,6 @@ object PlayerPlaybackNetworking {
     const val NATIVE_PLAYER_USER_AGENT = "libmpv"
     private val nativeUaPreferredHosts = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
-    @androidx.annotation.VisibleForTesting
     fun resetPreferredHostsForTesting() {
         nativeUaPreferredHosts.clear()
     }

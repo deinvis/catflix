@@ -490,8 +490,6 @@
     <string name="library_sort_release_date">Date de sortie</string>
     <string name="details_episode_number">Épisode %1$d</string>
     <string name="details_episode_fallback_short">E%1$d</string>
-    <string name="details_share_text">Regarder %1$s%2$s sur CATFLIX</string>
-    <string name="details_share_chooser">Partager %1$s</string>
     <string name="details_close_to_root_desc">Revenir à l\'onglet</string>
     <string name="details_trailer_unavailable">Bande-annonce indisponible</string>
     <string name="details_open_trailer_external_desc">Ouvrir la bande-annonce en externe</string>
@@ -514,7 +512,6 @@
     <string name="details_playlist">Liste</string>
     <string name="details_favorite">Favori</string>
     <string name="details_favorited">Favori</string>
-    <string name="details_share">Partager</string>
     <string name="details_on_tv">Sur TV</string>
     <string name="details_tv">TV</string>
     <string name="details_less">Moins</string>
@@ -1046,6 +1043,7 @@
     <string name="ui_if_an_imported_file_is_missing_or_unreadable_at_">Si un fichier importé est manquant ou illisible au lancement, CATFLIX revient au système de l\'appareil sans planter.</string>
     <string name="ui_add_stremio_addon">AJOUTER UN ADDON STREMIO</string>
     <string name="ui_not_interested">Pas intéressé</string>
+    <string name="ui_remove_from_continue_watching">Retirer de Reprendre la lecture</string>
     <string name="ui_not_now">Pas maintenant</string>
     <string name="ui_restore_app_layout_user_profiles_and_repository_">Restaure la mise en page de l\'app, les profils utilisateur et les dépôts sources depuis le fichier de sauvegarde</string>
     <string name="ui_google_account">Compte Google</string>

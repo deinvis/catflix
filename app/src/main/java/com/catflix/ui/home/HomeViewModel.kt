@@ -282,6 +282,30 @@ class HomeViewModel(
         }
     }
 
+    /**
+     * Long-press "Marcar como assistido" em "Continuar assistindo".
+     * Conclui o registro de reprodução do card, fazendo o item sair da prateleira.
+     * Em séries, apenas o episódio em reprodução é concluído — a série continua intacta.
+     */
+    fun markContinueWatchingAsWatched(history: PlaybackHistoryEntity) {
+        viewModelScope.launch {
+            val duration = if (history.durationMs > 0L) history.durationMs else 1000L
+            libraryRepository.updatePlaybackProgress(
+                mediaId = history.mediaId,
+                title = history.title,
+                episodeTitle = history.episodeTitle,
+                seasonNumber = history.seasonNumber,
+                episodeNumber = history.episodeNumber,
+                currentPositionMs = duration,
+                durationMs = duration,
+                backdropUrl = history.backdropUrl,
+                posterUrl = history.posterUrl,
+                provider = history.provider,
+                mediaType = history.mediaType
+            )
+        }
+    }
+
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 

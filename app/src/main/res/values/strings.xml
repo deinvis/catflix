@@ -549,8 +549,6 @@
     <!-- Media Details Screen -->
     <string name="details_episode_number">Episode %1$d</string>
     <string name="details_episode_fallback_short">E%1$d</string>
-    <string name="details_share_text">Watch %1$s%2$s on CATFLIX</string>
-    <string name="details_share_chooser">Share %1$s</string>
     <string name="details_close_to_root_desc">Close to tab root</string>
     <string name="details_trailer_unavailable">Unable to play trailer right now</string>
     <string name="details_open_trailer_external_desc">Open trailer externally</string>
@@ -571,7 +569,6 @@
     <string name="details_status_to_watch">To Watch</string>
     <string name="details_status_saved">Saved</string>
     <string name="details_playlist">Playlist</string>
-    <string name="details_share">Share</string>
     <string name="details_on_tv">On TV</string>
     <string name="details_tv">TV</string>
     <string name="details_less">Less</string>
@@ -1209,6 +1206,7 @@
     <string name="ui_normalize_phone_scaling">Normalize phone scaling</string>
     <string name="ui_normalizes_sudden_loud_sound_effects">Normalizes sudden loud sound effects</string>
     <string name="ui_not_interested">Not interested</string>
+    <string name="ui_remove_from_continue_watching">Remove from Continue watching</string>
     <string name="ui_not_now">Not now</string>
     <string name="ui_not_responding">Not responding</string>
     <string name="ui_now_playing">Now playing</string>

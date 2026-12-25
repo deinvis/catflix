@@ -540,8 +540,6 @@
     <!-- Media Details Screen -->
     <string name="details_episode_number">Episodio %1$d</string>
     <string name="details_episode_fallback_short">E%1$d</string>
-    <string name="details_share_text">Mira %1$s%2$s en CATFLIX</string>
-    <string name="details_share_chooser">Compartir %1$s</string>
     <string name="details_close_to_root_desc">Volver a la pestaña principal</string>
     <string name="details_trailer_unavailable">No se pudo reproducir el tráiler</string>
     <string name="details_open_trailer_external_desc">Abrir tráiler externamente</string>
@@ -564,7 +562,6 @@
     <string name="details_playlist">Lista</string>
     <string name="details_favorite">Favorito</string>
     <string name="details_favorited">En favoritos</string>
-    <string name="details_share">Compartir</string>
     <string name="details_on_tv">En TV</string>
     <string name="details_tv">TV</string>
     <string name="details_less">Menos</string>
@@ -1100,6 +1097,7 @@
     <string name="ui_if_an_imported_file_is_missing_or_unreadable_at_">Si un archivo importado falta o no se puede leer al iniciar, CATFLIX vuelve al sistema del dispositivo de forma segura sin fallar.</string>
     <string name="ui_add_stremio_addon">AÑADIR ADDON STREMIO</string>
     <string name="ui_not_interested">No me interesa</string>
+    <string name="ui_remove_from_continue_watching">Quitar de Continuar viendo</string>
     <string name="ui_not_now">Ahora no</string>
     <string name="ui_restore_app_layout_user_profiles_and_repository_">Restaura el diseño de la app, los perfiles de usuario y las fuentes de repositorios desde el archivo de copia</string>
     <string name="ui_google_account">Cuenta de Google</string>

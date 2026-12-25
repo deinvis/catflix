@@ -14,5 +14,7 @@ data class SheetActions(
     val onNotInterested: () -> Unit = {},
     val onAddToPlaylist: (() -> Unit)? = null,
     val onMarkWatched: () -> Unit = {},
-    val onDeleteItem: (String) -> Unit = {}
+    val onDeleteItem: (String) -> Unit = {},
+    // Presente apenas quando o card veio de "Continuar assistindo".
+    val onRemoveFromContinueWatching: (() -> Unit)? = null
 )

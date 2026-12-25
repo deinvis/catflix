@@ -543,8 +543,6 @@
     <!-- Media Details Screen -->
     <string name="details_episode_number">Episódio %1$d</string>
     <string name="details_episode_fallback_short">E%1$d</string>
-    <string name="details_share_text">Assista %1$s%2$s no CATFLIX</string>
-    <string name="details_share_chooser">Compartilhar %1$s</string>
     <string name="details_close_to_root_desc">Fechar para a aba raiz</string>
     <string name="details_trailer_unavailable">Não foi possível reproduzir o trailer</string>
     <string name="details_open_trailer_external_desc">Abrir trailer externamente</string>
@@ -567,7 +565,6 @@
     <string name="details_playlist">Lista</string>
     <string name="details_favorite">Favoritar</string>
     <string name="details_favorited">Favoritado</string>
-    <string name="details_share">Compartilhar</string>
     <string name="details_on_tv">Na TV</string>
     <string name="details_tv">TV</string>
     <string name="details_less">Menos</string>
@@ -1204,6 +1201,7 @@
     <string name="ui_normalize_phone_scaling">Normalizar escala do telefone</string>
     <string name="ui_normalizes_sudden_loud_sound_effects">Normaliza efeitos sonoros repentinos e altos</string>
     <string name="ui_not_interested">Não tenho interesse</string>
+    <string name="ui_remove_from_continue_watching">Remover de Continue assistindo</string>
     <string name="ui_not_now">Agora não</string>
     <string name="ui_not_responding">Não está respondendo</string>
     <string name="ui_now_playing">Reproduzindo agora</string>

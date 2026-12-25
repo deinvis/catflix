@@ -1,25 +1,22 @@
 plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.ksp)
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
+    id("com.google.devtools.ksp")
 }
 
 android {
     namespace = "com.catflix"
     compileSdk = 36
-
     defaultConfig {
         applicationId = "com.catflix"
         minSdk = 26
         targetSdk = 35
-        versionCode = 59
-        versionName = "1.0.27"
-
+        versionCode = 61
+        versionName = "1.0.29"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
-
+    } // defaultConfig
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -30,22 +27,18 @@ android {
                 "proguard-rules.pro"
             )
         }
-    }
-
+    } // buildTypes
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
     kotlinOptions {
         jvmTarget = "17"
         freeCompilerArgs = listOf("-Xskip-metadata-version-check", "-nowarn")
     }
-
     buildFeatures {
         compose = true
     }
-
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
@@ -60,12 +53,10 @@ android {
             )
         }
     }
-
     lint {
         checkReleaseBuilds = false
         abortOnError = false
     }
-
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -74,7 +65,7 @@ android {
             useLegacyPackaging = true
         }
     }
-}
+} // android
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
@@ -83,13 +74,11 @@ ksp {
 dependencies {
     implementation(project(":core"))
     implementation(files(rootProject.file("core/libs/lib-nuvio-engine-android-0.1.6.aar")))
-
     // AndroidX & Lifecycle
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
-
     // Jetpack Compose
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
@@ -100,18 +89,14 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.haze)
-
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation("androidx.compose.ui:ui-test-manifest")
-
     // Coroutines & Serialization
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
-
     // Coil 3
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
-
     // Media3 ExoPlayer
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.exoplayer.hls)
@@ -119,28 +104,22 @@ dependencies {
     implementation(libs.media3.ui)
     implementation(libs.media3.datasource.okhttp)
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.5.0+1")
-
     // Room Database
     val roomVersion = "2.6.1"
     implementation("androidx.room:room-runtime:$roomVersion")
     implementation("androidx.room:room-ktx:$roomVersion")
     ksp("androidx.room:room-compiler:$roomVersion")
-
     // DataStore Preferences
     implementation("androidx.datastore:datastore-preferences:1.1.1")
-
     // Palette
     implementation("androidx.palette:palette-ktx:1.0.0")
-
     // Android YouTube Player
     implementation(libs.youtube.player)
-
     // Google Identity & Credentials
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.google.id)
     implementation("com.google.android.gms:play-services-auth:20.7.0")
-
     // Testing
     testImplementation("junit:junit:4.13.2")
     testImplementation(platform(libs.androidx.compose.bom))
@@ -148,7 +127,6 @@ dependencies {
     testImplementation("androidx.compose.ui:ui-test-manifest")
     testImplementation("org.robolectric:robolectric:4.14.1")
 }
-
 tasks.matching { it.name.contains("AarMetadata") }.configureEach {
     enabled = false
 }

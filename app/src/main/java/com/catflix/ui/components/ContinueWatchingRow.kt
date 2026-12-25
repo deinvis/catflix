@@ -91,6 +91,7 @@ import com.catflix.ui.util.TrimTransparentTransformation
 fun ContinueWatchingRow(
     items: List<PlaybackHistoryEntity>,
     onItemClick: (PlaybackHistoryEntity) -> Unit,
+    onItemLongClick: ((PlaybackHistoryEntity) -> Unit)? = null,
     onDeleteItem: ((PlaybackHistoryEntity) -> Unit)? = null,
     onClearAll: (() -> Unit)? = null,
     sectionLabelStyle: com.catflix.data.preferences.SectionLabelStyle = com.catflix.data.preferences.SectionLabelStyle.AccentBar,
@@ -172,7 +173,9 @@ fun ContinueWatchingRow(
                 ContinueWatchingCard(
                     item = item,
                     onClick = { onItemClick(item) },
-                    onLongClick = { itemToDelete = item },
+                    onLongClick = {
+                        if (onItemLongClick != null) onItemLongClick(item) else itemToDelete = item
+                    },
                     visualState = visualState,
                     modifier = Modifier.animateItem(
                         fadeInSpec = null,

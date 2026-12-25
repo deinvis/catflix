@@ -642,23 +642,6 @@ fun MediaDetailsScreen(
                             latestPlayback = latestPlayback
                         )
                     }
-                    val handleShare: () -> Unit = {
-                        val shareYear = if (detail.year != null && detail.year != 0) " (${detail.year})" else ""
-                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                            setType("text/plain")
-                            putExtra(Intent.EXTRA_SUBJECT, detail.title)
-                            putExtra(
-                                Intent.EXTRA_TEXT,
-                                context.getString(R.string.details_share_text, detail.title, shareYear)
-                            )
-                        }
-                        context.startActivity(
-                            Intent.createChooser(
-                                shareIntent,
-                                context.getString(R.string.details_share_chooser, detail.title)
-                            )
-                        )
-                    }
                     val handlePlayOnTv: () -> Unit = {
                         openPlayOnTv(detail, targetEpisodeForPlay, resumePlaybackForPlay, !isTv)
                     }
@@ -808,7 +791,6 @@ fun MediaDetailsScreen(
                                         } else null
                                         showDownloadSheet = true
                                     }
-                                    val handleTabletShare = handleShare
                                     val handleTabletTv = handlePlayOnTv
                                     val resolvedTabletActions = rememberResolvedDetailsActionState(
                                         detail = detail,
@@ -1073,16 +1055,6 @@ fun MediaDetailsScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    MediaDetailsGlassIconButton(
-                                        icon = Icons.Outlined.Share,
-                                        contentDescription = stringResource(R.string.details_share),
-                                        onClick = handleShare,
-                                        size = 40.dp,
-                                        radius = 14.dp,
-                                        iconSize = 20.dp,
-                                        hazeState = detailsHazeState,
-                                        isOverArtwork = true
-                                    )
                                     MediaDetailsGlassIconButton(
                                         icon = if (isTvConnected) Icons.Outlined.CastConnected else Icons.Outlined.Cast,
                                         contentDescription = stringResource(if (isTvConnected) R.string.details_on_tv else R.string.details_tv),
@@ -1363,7 +1335,6 @@ fun MediaDetailsScreen(
                                             } else null
                                             showDownloadSheet = true
                                         }
-                                        val handleDetailsShare = handleShare
                                         val handleDetailsTv = handlePlayOnTv
 
                                         val resolvedDetailsActions = rememberResolvedDetailsActionState(
@@ -1788,17 +1759,6 @@ fun MediaDetailsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 MediaDetailsGlassIconButton(
-                                        icon = Icons.Outlined.Share,
-                                        contentDescription = stringResource(R.string.details_share),
-                                        onClick = handleShare,
-                                        size = 40.dp,
-                                        radius = 20.dp,
-                                        iconSize = 20.dp,
-                                        hazeState = detailsHazeState,
-                                        isOverArtwork = !isScrolled,
-                                        scrollDockFraction = topBarProgress
-                                    )
-                                    MediaDetailsGlassIconButton(
                                         icon = if (isTvConnected) Icons.Outlined.CastConnected else Icons.Outlined.Cast,
                                         contentDescription = stringResource(if (isTvConnected) R.string.details_on_tv else R.string.details_tv),
                                         onClick = handlePlayOnTv,

@@ -147,6 +147,7 @@ fun HomeScreen(
     val isAnimeLoading by viewModel.isAnimeLoading.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     var quickActionItem by remember { mutableStateOf<MediaItem?>(null) }
+    var continueWatchingActionItem by remember { mutableStateOf<com.catflix.data.local.PlaybackHistoryEntity?>(null) }
     var addToPlaylistMedia by remember { mutableStateOf<MediaItem?>(null) }
     var watchlistSheetMedia by remember { mutableStateOf<MediaItem?>(null) }
 
@@ -185,6 +186,7 @@ fun HomeScreen(
     val navbarVisible = com.catflix.ui.navigation.LocalNavbarVisible.current
     val shouldHideHomeNavbar = showUpdateDialog ||
         quickActionItem != null ||
+        continueWatchingActionItem != null ||
         addToPlaylistMedia != null ||
         watchlistSheetMedia != null
 
@@ -1013,6 +1015,131 @@ fun HomeScreen(
             },
             onPlaylistAction = { msg -> snackbarController.show(msg) },
             onDismiss = { watchlistSheetMedia = null }
+        )
+    }
+
+    // Long-press de "Continuar assistindo": reusa o sheet padrão de long-press com
+    // "Ver detalhes", "Marcar como assistido" (apenas o episódio em reprodução) e "Remover".
+    continueWatchingActionItem?.let { history ->
+        val mediaItem = remember(history) {
+            val isSeries = history.seasonNumber != null ||
+                history.episodeNumber != null ||
+                history.mediaType?.contains("tv", ignoreCase = true) == true ||
+                history.mediaType?.contains("series", ignoreCase = true) == true ||
+                history.mediaType?.contains("anime", ignoreCase = true) == true
+            MediaItem(
+                id = history.mediaId,
+                title = history.title,
+                url = "",
+                posterUrl = history.posterUrl,
+                backdropUrl = history.backdropUrl,
+                type = if (isSeries) {
+                    com.catflix.core.model.MediaType.TV_SERIES
+                } else {
+                    com.catflix.core.model.MediaType.MOVIE
+                },
+                provider = history.provider
+            )
+        }
+        val isBookmarked = mediaItem.id in bookmarkedIds
+        val reaction = UserReaction.fromId(mediaReactions[mediaItem.id])
+        val sheetItem = mediaItem.toSheetItem(
+            history = history,
+            inWatchlist = isBookmarked,
+            reaction = reaction
+        ).copy(
+            seasonNumber = history.seasonNumber,
+            episodeNumber = history.episodeNumber
+        )
+
+        val resumePlayback: () -> Unit = {
+            continueWatchingActionItem = null
+            if (onContinueWatchingClick != null) {
+                onContinueWatchingClick(history)
+            } else {
+                onMediaClick(mediaItem)
+            }
+        }
+
+        val actions = SheetActions(
+            onPlay = resumePlayback,
+            onResume = resumePlayback,
+            onToggleWatchlist = {
+                viewModel.toggleBookmark(mediaItem)
+                snackbarController.show(
+                    message = context.getString(
+                        if (isBookmarked) R.string.home_removed_from_watchlist else R.string.home_added_to_watchlist
+                    ),
+                    actionLabel = context.getString(R.string.action_undo),
+                    durationMillis = 4000L
+                ) {
+                    viewModel.toggleBookmark(mediaItem)
+                }
+            },
+            onReact = { nextReaction ->
+                viewModel.setMediaReaction(mediaItem.id, nextReaction)
+            },
+            onShare = {
+                continueWatchingActionItem = null
+                val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(android.content.Intent.EXTRA_SUBJECT, mediaItem.title)
+                    putExtra(
+                        android.content.Intent.EXTRA_TEXT,
+                        context.getString(R.string.home_share_text, mediaItem.title)
+                    )
+                }
+                context.startActivity(
+                    android.content.Intent.createChooser(
+                        shareIntent,
+                        context.getString(R.string.home_share_chooser, mediaItem.title)
+                    )
+                )
+            },
+            onDownload = {
+                continueWatchingActionItem = null
+                onMediaClick(mediaItem)
+            },
+            onMarkWatched = {
+                continueWatchingActionItem = null
+                viewModel.markContinueWatchingAsWatched(history)
+                snackbarController.show(
+                    message = context.getString(R.string.home_marked_watched),
+                    durationMillis = 3000L
+                )
+            },
+            onOpenDetails = {
+                continueWatchingActionItem = null
+                onMediaClick(mediaItem)
+            },
+            onNotInterested = {
+                continueWatchingActionItem = null
+                snackbarController.show(context.getString(R.string.home_fewer_like_this))
+            },
+            onAddToPlaylist = {
+                continueWatchingActionItem = null
+                addToPlaylistMedia = mediaItem
+            },
+            onRemoveFromContinueWatching = {
+                continueWatchingActionItem = null
+                viewModel.requestRemoveFromContinueWatchingWithUndo(
+                    id = history.id,
+                    reduceMotion = isReducedMotion
+                ) { undo ->
+                    snackbarController.show(
+                        message = context.getString(R.string.home_removed_continue_watching),
+                        actionLabel = context.getString(R.string.action_undo),
+                        durationMillis = 5000L
+                    ) { undo() }
+                }
+            }
+        )
+
+        LongPressHost(
+            item = sheetItem,
+            style = longPressStyle,
+            actions = actions,
+            onDismiss = { continueWatchingActionItem = null }
         )
     }
 

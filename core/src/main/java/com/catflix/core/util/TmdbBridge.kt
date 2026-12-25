@@ -1096,7 +1096,6 @@ object TmdbBridge {
         }
     }
 
-    @androidx.annotation.VisibleForTesting
     fun clearCachesForTesting() {
         logoCache.clear()
         enrichedCache.clear()
