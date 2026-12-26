@@ -16,13 +16,19 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,16 +37,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.catflix.R
 import com.catflix.data.repository.Playlist
+import com.catflix.ui.components.AnchoredInWindowGlassPopup
 import com.catflix.ui.components.EuthopiarGlassDialog
 import com.catflix.ui.library.LibraryColors
 import com.catflix.ui.library.LibraryTypography
@@ -52,9 +64,12 @@ import com.catflix.ui.theme.Dimens
 import com.catflix.ui.theme.EuthopiarColors
 import com.catflix.ui.theme.EuthopiarGlassTokens
 import com.catflix.ui.theme.EuthopiarMotionTokens
+import com.catflix.ui.theme.LocalAmoledMode
 import com.catflix.ui.theme.LocalNavigationLayout
 import com.catflix.ui.theme.LocalWindowDimensions
 import com.catflix.ui.theme.ShapeCard
+import com.catflix.ui.theme.ShapeM
+import com.catflix.ui.theme.euthopiarGlassCard
 import com.catflix.ui.theme.gpuStaggeredEntrance
 import com.catflix.ui.theme.pressable
 import com.catflix.ui.theme.rememberAdaptiveHorizontalPadding
@@ -68,11 +83,103 @@ fun PlaylistsTab(
     onCreatePlaylistClick: () -> Unit,
     gridState: LazyGridState,
     onDeletePlaylist: ((String) -> Unit)? = null,
+    onEditPlaylist: ((Playlist) -> Unit)? = null,
     modifier: Modifier = Modifier,
     hazeState: HazeState? = null
 ) {
     var playlistToDelete by remember { mutableStateOf<Playlist?>(null) }
+    var menuPlaylist by remember { mutableStateOf<Playlist?>(null) }
+    val tileBounds = remember { mutableStateMapOf<String, Rect>() }
     val revealedKeys = remember { mutableSetOf<Any>() }
+    val isAmoled = LocalAmoledMode.current
+    val density = LocalDensity.current
+
+    if (menuPlaylist != null) {
+        val target = menuPlaylist!!
+        AnchoredInWindowGlassPopup(
+            overlayKey = "playlists_tile_menu",
+            visible = true,
+            triggerBoundsInRoot = tileBounds[target.id],
+            alignment = Alignment.TopEnd,
+            verticalOffsetPx = with(density) { Dimens.minTouchTarget.roundToPx() },
+            onDismissRequest = { menuPlaylist = null }
+        ) { inWindowHaze ->
+            Column(
+                modifier = Modifier
+                    .widthIn(min = 196.dp)
+                    .euthopiarGlassCard(
+                        shape = ShapeM,
+                        hazeState = inWindowHaze ?: hazeState,
+                        isAmoled = isAmoled,
+                        useSpecularBrush = true
+                    )
+                    .padding(vertical = Dimens.spacing4)
+            ) {
+                if (onEditPlaylist != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .pressable(
+                                scaleDown = 0.98f,
+                                role = Role.Button,
+                                onClickLabel = stringResource(R.string.library_edit_playlist),
+                                onClick = {
+                                    menuPlaylist = null
+                                    onEditPlaylist(target)
+                                }
+                            )
+                            .padding(horizontal = Dimens.spacing16, vertical = Dimens.spacing12),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Edit,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(Dimens.iconM)
+                        )
+                        Text(
+                            text = stringResource(R.string.library_edit_playlist),
+                            style = LibraryTypography.metadata11.copy(fontSize = 13.sp, color = Color.White)
+                        )
+                    }
+                }
+
+                if (onDeletePlaylist != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .pressable(
+                                scaleDown = 0.98f,
+                                role = Role.Button,
+                                onClickLabel = stringResource(R.string.ui_delete_playlist),
+                                onClick = {
+                                    menuPlaylist = null
+                                    playlistToDelete = target
+                                }
+                            )
+                            .padding(horizontal = Dimens.spacing16, vertical = Dimens.spacing12),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.DeleteOutline,
+                            contentDescription = null,
+                            tint = EuthopiarColors.DestructiveText,
+                            modifier = Modifier.size(Dimens.iconM)
+                        )
+                        Text(
+                            text = stringResource(R.string.ui_delete_playlist),
+                            style = LibraryTypography.metadata11.copy(
+                                fontSize = 13.sp,
+                                color = EuthopiarColors.DestructiveText
+                            )
+                        )
+                    }
+                }
+            }
+        }
+    }
 
     if (playlistToDelete != null) {
         val target = playlistToDelete!!
@@ -171,9 +278,10 @@ fun PlaylistsTab(
                 playlist = playlist,
                 revealedKeys = revealedKeys,
                 onClick = { onSelectPlaylist(playlist) },
-                onLongClick = if (!playlist.isSystem && onDeletePlaylist != null) {
-                    { playlistToDelete = playlist }
-                } else null
+                onLongClick = if (!playlist.isSystem && (onDeletePlaylist != null || onEditPlaylist != null)) {
+                    { menuPlaylist = playlist }
+                } else null,
+                onBoundsChanged = { rect -> tileBounds[playlist.id] = rect }
             )
         }
 
@@ -201,7 +309,8 @@ private fun StaggeredPlaylistTile(
     playlist: Playlist,
     revealedKeys: MutableSet<Any>,
     onClick: () -> Unit,
-    onLongClick: (() -> Unit)? = null
+    onLongClick: (() -> Unit)? = null,
+    onBoundsChanged: ((Rect) -> Unit)? = null
 ) {
     val posters = remember(playlist.items) {
         playlist.items.mapNotNull { it.posterUrl ?: it.backdropUrl }.take(4)
@@ -210,6 +319,9 @@ private fun StaggeredPlaylistTile(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .onGloballyPositioned { coordinates ->
+                if (onLongClick != null) onBoundsChanged?.invoke(coordinates.boundsInRoot())
+            }
             .gpuStaggeredEntrance(
                 key = "pl_${playlist.id}",
                 index = index,

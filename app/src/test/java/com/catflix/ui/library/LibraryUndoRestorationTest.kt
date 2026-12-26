@@ -77,6 +77,7 @@ class LibraryUndoRestorationTest {
         }
 
         val viewModel = LibraryViewModel(context)
+        ShadowLooper.idleMainLooper()
         val item1 = LibraryItem(
             id = "test_m1", mediaId = "test_m1", title = "Test Movie 1",
             posterUrl = "http://example.com/p1.jpg", backdropUrl = null,
@@ -93,6 +94,7 @@ class LibraryUndoRestorationTest {
         )
 
         var undoCallback: (() -> Unit)? = null
+        ShadowLooper.idleMainLooper()
         viewModel.removeFromCurrentFilterWithUndo(listOf(item1, item2)) { undoCallback = it }
         assertNotNull(undoCallback)
 
@@ -152,6 +154,7 @@ class LibraryUndoRestorationTest {
         )
 
         val viewModel = LibraryViewModel(context)
+        ShadowLooper.idleMainLooper()
         viewModel.selectFilter(LibraryFilter.WATCHLIST)
 
         val libraryItem = LibraryItem(
@@ -161,6 +164,7 @@ class LibraryUndoRestorationTest {
         )
 
         var undoCallback: (() -> Unit)? = null
+        ShadowLooper.idleMainLooper()
         viewModel.removeFromCurrentFilterWithUndo(listOf(libraryItem)) { undoCallback = it }
 
         val deleteStart = System.currentTimeMillis()

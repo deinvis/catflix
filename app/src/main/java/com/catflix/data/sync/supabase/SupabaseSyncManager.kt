@@ -288,6 +288,50 @@ class SupabaseSyncManager private constructor(
     }
 
     /**
+     * Pushes freshly updated local account sessions to the cloud with a current timestamp so
+     * they win last-write-wins reconciliation before a settings pull can overwrite them.
+     */
+    fun pushCloudCredentialKeys(keys: Set<String>) {
+        if (keys.isEmpty()) return
+        scope.launch {
+            val session = currentSessionCache ?: preferencesRepository.supabaseSession.first() ?: return@launch
+            if (!isSupabaseConfigured || isLocalGoogleSession(session)) return@launch
+            if (!preferencesRepository.supabaseCloudSyncEnabled.first() ||
+                !preferencesRepository.supabaseSyncSettings.first()
+            ) return@launch
+            while (isInitialRestoreInProgress.get()) {
+                delay(250L)
+            }
+            val localSettings = preferencesRepository.getAllSyncableSettings()
+            val values = keys.mapNotNull { key ->
+                localSettings[key]?.takeIf { it.isNotBlank() }?.let { key to it }
+            }.toMap()
+            if (values.isEmpty()) return@launch
+            runCatching {
+                restClient.mergeUserSettings(values, System.currentTimeMillis())
+            }
+        }
+    }
+
+    /**
+     * Propagates an explicit local logout to the user's other devices by overwriting the
+     * corresponding settings entries with blank values (last-write-wins by timestamp).
+     */
+    fun clearCloudCredentialKeys(keys: Set<String>) {
+        if (keys.isEmpty()) return
+        scope.launch {
+            val session = currentSessionCache ?: preferencesRepository.supabaseSession.first() ?: return@launch
+            if (!isSupabaseConfigured || isLocalGoogleSession(session)) return@launch
+            if (!preferencesRepository.supabaseCloudSyncEnabled.first() ||
+                !preferencesRepository.supabaseSyncSettings.first()
+            ) return@launch
+            runCatching {
+                restClient.mergeUserSettings(keys.associateWith { "" }, System.currentTimeMillis())
+            }
+        }
+    }
+
+    /**
      * Cancels pending debounce delay and immediately flushes any dirty local changes to Supabase
      * (e.g., when the app enters background).
      */
@@ -1523,7 +1567,7 @@ class SupabaseSyncManager private constructor(
             if (isInitialSignInRestore && remoteEntries.isNotEmpty()) {
                 val mergedToPush = localSettings.mapValues { (key, value) ->
                     val existingRemote = remoteEntries[key]
-                    if (existingRemote != null && key != "favorite_media_ids" && key != "repository_urls") {
+                    if (existingRemote != null && key != "repository_urls") {
                         existingRemote
                     } else {
                         CloudSettingEntry(value = value, ts = now)

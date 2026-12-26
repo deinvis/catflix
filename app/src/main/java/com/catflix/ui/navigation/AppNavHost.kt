@@ -1495,7 +1495,20 @@ fun AppNavHost(
             ) {
                 com.catflix.ui.settings.pages.PluginsSettingsPage(
                     onBack = { navController.popBackStack() },
-                    onNavigateToRepo = { repoRoute -> navController.navigateSafely(repoRoute) }
+                    onNavigateToRepo = { repoRoute -> navController.navigateSafely(repoRoute) },
+                    onNavigateToAddonStore = { navController.navigateSafely("settings/plugins/store") }
+                )
+            }
+
+            composable(
+                route = "settings/plugins/store",
+                enterTransition = { EuthopiarNavTransitions.lateralPushEnter(reduceMotion) },
+                exitTransition = { EuthopiarNavTransitions.lateralPushExit(reduceMotion) },
+                popEnterTransition = { EuthopiarNavTransitions.lateralPopEnter(reduceMotion) },
+                popExitTransition = { EuthopiarNavTransitions.lateralPopExit(reduceMotion) }
+            ) {
+                com.catflix.ui.settings.pages.StremioAddonStoreScreen(
+                    onBack = { navController.popBackStack() }
                 )
             }
 
@@ -1788,7 +1801,7 @@ private fun TvQuickRemotePill(
         nowPlaying?.episodeNumber
     )
     val labelText = when {
-        npTitle != null && epTag != null -> "$npTitle â”¬Ã€ $epTag"
+        npTitle != null && epTag != null -> "$npTitle · $epTag"
         npTitle != null -> npTitle
         else -> tvName
     }

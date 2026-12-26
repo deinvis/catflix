@@ -175,7 +175,6 @@ fun LibraryScreen(
     val savedRemovalStates by viewModel.savedRemovalStates.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
     val historyMap by viewModel.historyMap.collectAsState()
-    val continueWatchingList by viewModel.continueWatching.collectAsState(initial = emptyList())
     val isOfflineOnly by viewModel.isOfflineOnly.collectAsState()
     val sortOrder by viewModel.sortOrder.collectAsState()
     val isSelectionMode by viewModel.isSelectionMode.collectAsState()
@@ -183,6 +182,7 @@ fun LibraryScreen(
     val savedMediaKind by viewModel.savedMediaKind.collectAsState()
     val savedFilter by viewModel.savedFilter.collectAsState()
     val savedCounts by viewModel.savedFilterCounts.collectAsState()
+    val totalSavedCount by viewModel.totalSavedCount.collectAsState()
     val persistedLastTab by viewModel.libraryLastTab.collectAsState(initial = 1)
 
     val storageStats by produceState<StorageStats?>(initialValue = null, downloads) {
@@ -241,13 +241,15 @@ fun LibraryScreen(
     // Playlist detail view state
     var selectedPlaylistForDetail by remember { mutableStateOf<Playlist?>(null) }
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
+    var playlistToEdit by remember { mutableStateOf<Playlist?>(null) }
     var showConfirmDeleteDialog by remember { mutableStateOf(false) }
 
     // Keep navbar hidden during selection mode (including Select All), inside a playlist detail view,
-    // or while the New Playlist sheet / Delete confirmation dialog is open.
+    // or while the New/Edit Playlist sheet / Delete confirmation dialog is open.
     val shouldHideNavbar = isSelectionMode ||
         selectedPlaylistForDetail != null ||
         showCreatePlaylistDialog ||
+        playlistToEdit != null ||
         showConfirmDeleteDialog
 
     androidx.compose.runtime.DisposableEffect(shouldHideNavbar, windowDimensions.useSideNavigationRail) {
@@ -264,11 +266,6 @@ fun LibraryScreen(
             1 -> com.catflix.ui.navigation.ObserveScrollForNavbar(savedGridState)
             2 -> com.catflix.ui.navigation.ObserveScrollForNavbar(playlistsGridState)
         }
-    }
-
-    // First in-progress item for Continue Card
-    val continueWatchingItem = remember(continueWatchingList) {
-        continueWatchingList.firstOrNull { !it.isCompleted && it.currentPositionMs > 1000L }
     }
 
     // Back handling
@@ -348,19 +345,19 @@ fun LibraryScreen(
                             context.getString(R.string.library_downloading_playlist, currentPlaylist.title)
                         )
                     },
-                    onPlayItem = { item, history ->
-                        val s = history?.seasonNumber ?: (if (item.isTvSeries) 1 else null)
-                        val ep = history?.episodeNumber ?: (if (item.isTvSeries) 1 else null)
-                        val epTitle = history?.episodeTitle ?: item.episodeTitle
-                        val epData = history?.episodeData ?: item.episodeData ?: (if (item.isTvSeries) "${item.mediaId}:$s:$ep" else item.mediaId)
+                    onOpenItem = { item, _ ->
                         val type = if (item.isTvSeries) MediaType.TV_SERIES else MediaType.MOVIE
-
-                        viewModel.updatePlaylistLastPlayed(currentPlaylist.id)
-                        onPlayMedia(item.mediaId, item.title, epTitle, s, ep, type, item.provider, epData)
+                        onMediaClick(item.mediaId, type, item.provider)
                     },
                     onDeletePlaylist = { id ->
                         viewModel.deletePlaylist(id)
                         selectedPlaylistForDetail = null
+                    },
+                    onEditPlaylist = { pl ->
+                        playlistToEdit = pl
+                    },
+                    onClearPlaylist = { id ->
+                        viewModel.clearPlaylist(id)
                     },
                     onRemoveItem = { itemKey ->
                         viewModel.removeItemFromPlaylist(currentPlaylist.id, itemKey)
@@ -516,7 +513,7 @@ fun LibraryScreen(
                 LibraryTabBar(
                     pagerState = pagerState,
                     downloadsCount = downloads.size,
-                    savedCount = items.size,
+                    savedCount = totalSavedCount,
                     playlistsCount = playlists.size,
                     hasActiveDownloads = hasActiveDownloads,
                     horizontalMargin = windowDimensions.horizontalMargin,
@@ -587,7 +584,6 @@ fun LibraryScreen(
                         1 -> SavedWallTab(
                             items = items,
                             downloadsMap = downloadsMap,
-                            continueWatchingItem = continueWatchingItem,
                             isOfflineOnly = isOfflineOnly,
                             onToggleOfflineOnly = { viewModel.toggleOfflineOnly() },
                             sortOrder = sortOrder,
@@ -610,20 +606,6 @@ fun LibraryScreen(
                             onItemClick = { item ->
                                 onMediaClick(item.mediaId, item.mediaType, item.provider)
                             },
-                            onPlayHistoryItem = { h ->
-                                val isTv = h.seasonNumber != null || h.episodeNumber != null || h.mediaType?.contains("tv", ignoreCase = true) == true
-                                val s = h.seasonNumber ?: (if (isTv) 1 else null)
-                                val ep = h.episodeNumber ?: (if (isTv) 1 else null)
-                                val epData = h.episodeData ?: (if (isTv) "${h.mediaId}:$s:$ep" else h.mediaId)
-                                val type = if (isTv) MediaType.TV_SERIES else MediaType.MOVIE
-
-                                onPlayMedia(h.mediaId, h.title, h.episodeTitle, s, ep, type, h.provider, epData)
-                            },
-                            onHistoryItemClick = { h ->
-                                val isTv = h.seasonNumber != null || h.episodeNumber != null || h.mediaType?.contains("tv", ignoreCase = true) == true
-                                val type = if (isTv) MediaType.TV_SERIES else MediaType.MOVIE
-                                onMediaClick(h.mediaId, type, h.provider)
-                            },
                             onExploreClick = onExploreClick,
                             gridState = savedGridState,
                             removalStates = savedRemovalStates,
@@ -641,6 +623,9 @@ fun LibraryScreen(
                             gridState = playlistsGridState,
                             onDeletePlaylist = { id ->
                                 viewModel.deletePlaylist(id)
+                            },
+                            onEditPlaylist = { pl ->
+                                playlistToEdit = pl
                             },
                             hazeState = hazeState
                         )
@@ -860,6 +845,24 @@ fun LibraryScreen(
                 snackbarController.show(context.getString(R.string.library_created_playlist, name))
             },
             existingPlaylists = playlists,
+            hazeState = hazeState
+        )
+    }
+
+    // 7. Edit Playlist Dialog
+    playlistToEdit?.let { target ->
+        CreatePlaylistDialog(
+            onDismiss = { playlistToEdit = null },
+            onConfirm = { name ->
+                viewModel.renamePlaylist(target.id, name)
+                if (selectedPlaylistForDetail?.id == target.id) {
+                    selectedPlaylistForDetail = target.copy(title = name)
+                }
+                playlistToEdit = null
+            },
+            existingPlaylists = playlists,
+            initialTitle = target.title,
+            editingPlaylistId = target.id,
             hazeState = hazeState
         )
     }

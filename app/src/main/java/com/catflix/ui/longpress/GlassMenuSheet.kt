@@ -39,7 +39,6 @@ import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -178,6 +177,7 @@ fun GlassMenuSheet(
     val minTopStatusMargin = if (windowDimensions.isCompactHeight) 16.dp else 36.dp
 
     val availablePosterHeight = screenHeight - minTopStatusMargin - gapBetweenPosterAndMenu - menuHeight - menuBottomMargin
+    val scrimAlpha = 0.85f
     val minPosterHeight = if (windowDimensions.isCompactHeight) 104.dp else 156.dp
     val posterHeight = availablePosterHeight.coerceIn(minPosterHeight, 252.dp)
     val posterWidth = posterHeight * (2f / 3f)
@@ -223,20 +223,20 @@ fun GlassMenuSheet(
     ) {
         SharedScrim(
             onDismiss = dismissWithAnim,
-            scrimAlpha = 0.74f,
+            scrimAlpha = scrimAlpha,
             progress = animProgress,
             hazeState = hazeState
         )
 
         Column(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
+                .align(Alignment.Center)
                 .adaptiveHorizontalSafePadding(includeRailClearance = false)
                 .widthIn(max = 360.dp)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState(), enabled = screenHeight < 420.dp)
                 .navigationBarsPadding()
-                .padding(start = Dimens.spacing20, end = Dimens.spacing20, bottom = menuBottomMargin)
+                .padding(start = Dimens.spacing20, end = Dimens.spacing20)
                 .graphicsLayer {
                     translationY = dragOffsetY
                 },
@@ -419,119 +419,135 @@ fun GlassMenuSheet(
                         shape = menuShape,
                         hazeState = hazeState,
                         isAmoled = isAmoled,
-                        isBottomSheet = false
+                        isBottomSheet = false,
+                        opacityBoost = 1.15f
                     )
             ) {
-                val isResume = item.progressPercent > 0
-                val playLabel = if (isResume) "Resume" else "Play"
-                val resumeTag = when {
-                    !isResume -> null
-                    item.runtimeMinutes != null && item.runtimeMinutes > 0 -> "${item.runtimeMinutes}m left"
-                    else -> "${item.progressPercent}%"
-                }
+                val isContinueWatching = actions.onRemoveFromContinueWatching != null
 
-                // Row 1: Primary Play / Resume action with crisp hierarchy
-                GlassMenuRow(
-                    label = playLabel,
-                    trailingBadge = resumeTag,
-                    icon = LucideIcons.Play,
-                    isEmphasized = true,
-                    onClick = {
-                        try { haptic.performHapticFeedback(HapticFeedbackType.Confirm) } catch (_: Throwable) {}
-                        dismissWithAnim()
-                        if (isResume) actions.onResume() else actions.onPlay()
-                    }
-                )
-
-                HorizontalDivider(color = EuthopiarGlassTokens.HairlineDivider, thickness = EuthopiarGlassTokens.HairlineWidth)
-
-                // Row 2: Watchlist toggle with animated icon (keeps menu open)
-                GlassMenuWatchlistRow(
-                    inWatchlist = isInWatchlist,
-                    onClick = {
-                        try { haptic.performHapticFeedback(HapticFeedbackType.Confirm) } catch (_: Throwable) {}
-                        isInWatchlist = !isInWatchlist
-                        actions.onToggleWatchlist()
-                    }
-                )
-
-                HorizontalDivider(color = EuthopiarGlassTokens.HairlineDivider, thickness = EuthopiarGlassTokens.HairlineWidth)
-
-                if (actions.onAddToPlaylist != null) {
+                if (isContinueWatching) {
                     GlassMenuRow(
-                        label = stringResource(R.string.ui_add_to_playlist),
-                        icon = Icons.AutoMirrored.Outlined.PlaylistAdd,
+                        label = stringResource(R.string.ui_mark_watched),
+                        icon = Icons.Outlined.Check,
+                        tint = if (item.isWatched) LongPressCompleted else LongPressPrimaryText,
                         onClick = {
                             try { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } catch (_: Throwable) {}
                             dismissWithAnim()
-                            actions.onAddToPlaylist.invoke()
+                            actions.onMarkWatched()
                         }
                     )
+
                     HorizontalDivider(color = EuthopiarGlassTokens.HairlineDivider, thickness = EuthopiarGlassTokens.HairlineWidth)
-                }
 
-                GlassMenuRow(
-                    label = stringResource(R.string.ui_mark_watched),
-                    icon = Icons.Outlined.Check,
-                    tint = if (item.isWatched) LongPressCompleted else LongPressPrimaryText,
-                    onClick = {
-                        try { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } catch (_: Throwable) {}
-                        dismissWithAnim()
-                        actions.onMarkWatched()
-                    }
-                )
-
-                HorizontalDivider(color = EuthopiarGlassTokens.HairlineDivider, thickness = EuthopiarGlassTokens.HairlineWidth)
-
-                GlassMenuRow(
-                    label = stringResource(R.string.ui_view_details),
-                    icon = Icons.Outlined.Info,
-                    onClick = {
-                        try { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } catch (_: Throwable) {}
-                        dismissWithAnim()
-                        actions.onOpenDetails()
-                    }
-                )
-
-                HorizontalDivider(color = EuthopiarGlassTokens.HairlineDivider, thickness = EuthopiarGlassTokens.HairlineWidth)
-
-                GlassMenuRow(
-                    label = stringResource(R.string.ui_not_interested),
-                    icon = Icons.Outlined.Block,
-                    tint = LongPressDestructive,
-                    onClick = {
-                        try { haptic.performHapticFeedback(HapticFeedbackType.LongPress) } catch (_: Throwable) {}
-                        dismissWithAnim()
-                        actions.onNotInterested()
-                    }
-                )
-
-                HorizontalDivider(color = EuthopiarGlassTokens.HairlineDivider, thickness = EuthopiarGlassTokens.HairlineWidth)
-
-                actions.onRemoveFromContinueWatching?.let { removeFromContinueWatching ->
                     GlassMenuRow(
-                        label = stringResource(R.string.ui_remove_from_continue_watching),
-                        icon = Icons.Outlined.Close,
+                        label = stringResource(R.string.ui_view_details),
+                        icon = Icons.Outlined.Info,
+                        onClick = {
+                            try { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } catch (_: Throwable) {}
+                            dismissWithAnim()
+                            actions.onOpenDetails()
+                        }
+                    )
+
+                    HorizontalDivider(color = EuthopiarGlassTokens.HairlineDivider, thickness = EuthopiarGlassTokens.HairlineWidth)
+
+                    actions.onRemoveFromContinueWatching.let { removeFromContinueWatching ->
+                        GlassMenuRow(
+                            label = stringResource(R.string.ui_remove_from_continue_watching),
+                            icon = Icons.Outlined.Close,
+                            tint = LongPressDestructive,
+                            onClick = {
+                                try { haptic.performHapticFeedback(HapticFeedbackType.LongPress) } catch (_: Throwable) {}
+                                dismissWithAnim()
+                                removeFromContinueWatching()
+                            }
+                        )
+                    }
+                } else {
+                    val isResume = item.progressPercent > 0
+                    val playLabel = if (isResume) "Resume" else "Play"
+                    val resumeTag = when {
+                        !isResume -> null
+                        item.runtimeMinutes != null && item.runtimeMinutes > 0 -> "${item.runtimeMinutes}m left"
+                        else -> "${item.progressPercent}%"
+                    }
+
+                    // Row 1: Primary Play / Resume action with crisp hierarchy
+                    GlassMenuRow(
+                        label = playLabel,
+                        trailingBadge = resumeTag,
+                        icon = LucideIcons.Play,
+                        isEmphasized = true,
+                        onClick = {
+                            try { haptic.performHapticFeedback(HapticFeedbackType.Confirm) } catch (_: Throwable) {}
+                            dismissWithAnim()
+                            if (isResume) actions.onResume() else actions.onPlay()
+                        }
+                    )
+
+                    HorizontalDivider(color = EuthopiarGlassTokens.HairlineDivider, thickness = EuthopiarGlassTokens.HairlineWidth)
+
+                    // Row 2: Watchlist toggle with animated icon (keeps menu open)
+                    GlassMenuWatchlistRow(
+                        inWatchlist = isInWatchlist,
+                        onClick = {
+                            try { haptic.performHapticFeedback(HapticFeedbackType.Confirm) } catch (_: Throwable) {}
+                            isInWatchlist = !isInWatchlist
+                            actions.onToggleWatchlist()
+                        }
+                    )
+
+                    HorizontalDivider(color = EuthopiarGlassTokens.HairlineDivider, thickness = EuthopiarGlassTokens.HairlineWidth)
+
+                    if (actions.onAddToPlaylist != null) {
+                        GlassMenuRow(
+                            label = stringResource(R.string.ui_add_to_playlist),
+                            icon = Icons.AutoMirrored.Outlined.PlaylistAdd,
+                            onClick = {
+                                try { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } catch (_: Throwable) {}
+                                dismissWithAnim()
+                                actions.onAddToPlaylist.invoke()
+                            }
+                        )
+                        HorizontalDivider(color = EuthopiarGlassTokens.HairlineDivider, thickness = EuthopiarGlassTokens.HairlineWidth)
+                    }
+
+                    GlassMenuRow(
+                        label = stringResource(R.string.ui_mark_watched),
+                        icon = Icons.Outlined.Check,
+                        tint = if (item.isWatched) LongPressCompleted else LongPressPrimaryText,
+                        onClick = {
+                            try { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } catch (_: Throwable) {}
+                            dismissWithAnim()
+                            actions.onMarkWatched()
+                        }
+                    )
+
+                    HorizontalDivider(color = EuthopiarGlassTokens.HairlineDivider, thickness = EuthopiarGlassTokens.HairlineWidth)
+
+                    GlassMenuRow(
+                        label = stringResource(R.string.ui_view_details),
+                        icon = Icons.Outlined.Info,
+                        onClick = {
+                            try { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } catch (_: Throwable) {}
+                            dismissWithAnim()
+                            actions.onOpenDetails()
+                        }
+                    )
+
+                    HorizontalDivider(color = EuthopiarGlassTokens.HairlineDivider, thickness = EuthopiarGlassTokens.HairlineWidth)
+
+                    GlassMenuRow(
+                        label = stringResource(R.string.ui_not_interested),
+                        icon = Icons.Outlined.Block,
                         tint = LongPressDestructive,
                         onClick = {
                             try { haptic.performHapticFeedback(HapticFeedbackType.LongPress) } catch (_: Throwable) {}
                             dismissWithAnim()
-                            removeFromContinueWatching()
+                            actions.onNotInterested()
                         }
                     )
-
-                    HorizontalDivider(color = EuthopiarGlassTokens.HairlineDivider, thickness = EuthopiarGlassTokens.HairlineWidth)
                 }
-
-                GlassMenuRow(
-                    label = stringResource(R.string.ui_share),
-                    icon = Icons.Outlined.Share,
-                    onClick = {
-                        try { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } catch (_: Throwable) {}
-                        dismissWithAnim()
-                        actions.onShare()
-                    }
-                )
             }
         }
     }

@@ -1,6 +1,7 @@
 package com.catflix.data.repository
 
 import android.content.Context
+import com.catflix.R
 import com.catflix.core.model.MediaType
 import com.catflix.data.local.AppDatabase
 import com.catflix.data.local.PlaybackHistoryDao
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -39,7 +41,9 @@ data class PlaylistItem(
     val seasonNumber: Int? = null,
     val episodeNumber: Int? = null,
     val episodeTitle: String? = null,
-    val episodeData: String? = null
+    val episodeData: String? = null,
+    /** True while a favorite still has no metadata resolved; rendered as a loading placeholder. */
+    val isMetadataPending: Boolean = false
 ) {
     val uniqueKey: String
         get() = when {
@@ -126,12 +130,83 @@ class PlaylistRepository private constructor(private val context: Context) {
      * Unified stream of playlists combining built-in smart playlists (Watchlist, Continue Watching, Favorites)
      * with user-created custom playlists.
      */
+    /** Metadata resolved on demand for favorited titles that exist in no local table. */
+    private val _favoriteMetadata = MutableStateFlow<Map<String, PlaylistItem>>(emptyMap())
+    private val favoriteEnrichRequested = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Resolves art/title/runtime for favorites that are not present in the watchlist or history.
+     * Called when the Favorites list is actually opened, so no background network traffic happens
+     * for users who never open it. Resolved entries are memoized (and TMDB keeps its disk cache).
+     */
+    fun enrichFavoriteMetadata() {
+        if (!favoriteEnrichRequested.compareAndSet(false, true)) return
+        scope.launch {
+            try {
+                val favoriteIds = preferencesRepository.favoriteMediaIds.first()
+                if (favoriteIds.isEmpty()) return@launch
+                val known = _favoriteMetadata.value.keys
+                val pending = favoriteIds.filterNot { it in known }
+                if (pending.isEmpty()) return@launch
+                val client = com.catflix.core.network.DohDns.metadataClient
+                for (mediaId in pending) {
+                    try {
+                        val enriched = com.catflix.core.util.TmdbBridge.getCachedEnrichedDetails(mediaId, isTv = false)
+                            ?: com.catflix.core.util.TmdbBridge.getCachedEnrichedDetails(mediaId, isTv = true)
+                            ?: com.catflix.core.util.TmdbBridge.fetchEnrichedDetails(
+                                client = client,
+                                tmdbId = mediaId,
+                                isTv = false,
+                                providerName = "tmdb"
+                            )
+                            ?: com.catflix.core.util.TmdbBridge.fetchEnrichedDetails(
+                                client = client,
+                                tmdbId = mediaId,
+                                isTv = true,
+                                providerName = "tmdb"
+                            )
+                            ?: continue
+                        val isTv = enriched.seasonNumbers.isNotEmpty()
+                        val item = PlaylistItem(
+                            mediaId = mediaId,
+                            title = enriched.title.replace('+', ' ').trim(),
+                            posterUrl = enriched.posterUrl,
+                            backdropUrl = enriched.backdropUrl,
+                            isTvSeries = isTv,
+                            year = enriched.year,
+                            durationMinutes = enriched.runtimeMinutes
+                                ?: parseRuntimeMinutes(enriched.duration)
+                        )
+                        if (item.title.isNotBlank()) {
+                            _favoriteMetadata.value = _favoriteMetadata.value + (mediaId to item)
+                        }
+                    } catch (_: Exception) {
+                    }
+                }
+            } catch (_: Exception) {
+            } finally {
+                favoriteEnrichRequested.set(false)
+            }
+        }
+    }
+
+    /** Parses TMDB runtimes such as "45m", "2h 10m" or a bare minute count. */
+    private fun parseRuntimeMinutes(raw: String?): Int? {
+        if (raw.isNullOrBlank()) return null
+        val hours = Regex("""(\d+)\s*h""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+        val minutes = Regex("""(\d+)\s*m""").find(raw)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+        val total = hours * 60 + minutes
+        if (total > 0) return total
+        return raw.filter { it.isDigit() }.toIntOrNull()?.takeIf { it > 0 }
+    }
+
     val allPlaylists: Flow<List<Playlist>> = combine(
         libraryRepository.watchlist,
         libraryRepository.continueWatching,
         preferencesRepository.favoriteMediaIds,
-        _userPlaylists
-    ) { watchlists, continueWatching, favoriteIds, userLists ->
+        _userPlaylists,
+        _favoriteMetadata
+    ) { watchlists, continueWatching, favoriteIds, userLists, favoriteMetadata ->
         val result = mutableListOf<Playlist>()
 
         // 1. User playlists first if any exist
@@ -153,7 +228,7 @@ class PlaylistRepository private constructor(private val context: Context) {
             result.add(
                 Playlist(
                     id = "system_watchlist",
-                    title = "Saved Watchlist",
+                    title = context.getString(R.string.library_system_watchlist),
                     items = items,
                     createdAt = watchlists.firstOrNull()?.addedTimestamp ?: 0L,
                     isSystem = true
@@ -181,7 +256,7 @@ class PlaylistRepository private constructor(private val context: Context) {
             result.add(
                 Playlist(
                     id = "system_continue_watching",
-                    title = "In Progress",
+                    title = context.getString(R.string.library_system_continue),
                     items = items,
                     createdAt = continueWatching.firstOrNull()?.lastWatchedTimestamp ?: 0L,
                     lastPlayedAt = continueWatching.firstOrNull()?.lastWatchedTimestamp ?: 0L,
@@ -190,24 +265,50 @@ class PlaylistRepository private constructor(private val context: Context) {
             )
         }
 
-        // 4. Favorites playlist (if favorites exist in watchlist)
+        // 4. Favorites playlist: every hearted title, regardless of where its metadata lives.
+        // Watchlist rows win, then playback history, then metadata resolved on demand from TMDB.
+        // Favorites whose metadata is still unknown are kept in the list as loading placeholders
+        // so both devices always show the same count.
         if (favoriteIds.isNotEmpty()) {
-            val favItems = watchlists.filter { it.mediaId in favoriteIds }.map { w ->
-                val isTv = w.mediaType.equals("TV_SERIES", ignoreCase = true) || w.mediaType.equals("ANIME", ignoreCase = true)
-                PlaylistItem(
-                    mediaId = w.mediaId,
-                    title = w.title.replace('+', ' ').trim(),
-                    posterUrl = w.posterUrl,
-                    backdropUrl = w.backdropUrl,
-                    isTvSeries = isTv,
-                    year = w.year
+            val watchlistById = watchlists.associateBy { it.mediaId }
+            val historyById = continueWatching.associateBy { it.mediaId }
+            val favItems = favoriteIds.mapNotNull { mediaId ->
+                val w = watchlistById[mediaId]
+                if (w != null) {
+                    val isTv = w.mediaType.equals("TV_SERIES", ignoreCase = true) || w.mediaType.equals("ANIME", ignoreCase = true)
+                    return@mapNotNull PlaylistItem(
+                        mediaId = w.mediaId,
+                        title = w.title.replace('+', ' ').trim(),
+                        posterUrl = w.posterUrl,
+                        backdropUrl = w.backdropUrl,
+                        isTvSeries = isTv,
+                        year = w.year
+                    )
+                }
+                val h = historyById[mediaId]
+                if (h != null) {
+                    val isTv = h.seasonNumber != null || h.episodeNumber != null ||
+                        h.mediaType?.contains("tv", ignoreCase = true) == true
+                    return@mapNotNull PlaylistItem(
+                        mediaId = h.mediaId,
+                        title = h.title.replace('+', ' ').trim(),
+                        posterUrl = h.posterUrl,
+                        backdropUrl = h.backdropUrl,
+                        isTvSeries = isTv,
+                        year = null
+                    )
+                }
+                favoriteMetadata[mediaId] ?: PlaylistItem(
+                    mediaId = mediaId,
+                    title = "",
+                    isMetadataPending = true
                 )
             }
             if (favItems.isNotEmpty()) {
                 result.add(
                     Playlist(
                         id = "system_favorites",
-                        title = "Favorites",
+                        title = context.getString(R.string.library_system_favorites),
                         items = favItems,
                         isSystem = true
                     )
@@ -223,7 +324,7 @@ class PlaylistRepository private constructor(private val context: Context) {
     }
 
     fun createPlaylist(title: String, initialItems: List<PlaylistItem> = emptyList(), syncToRemote: Boolean = true): Playlist {
-        val cleanTitle = title.replace('+', ' ').trim().ifBlank { "New Playlist" }
+        val cleanTitle = title.replace('+', ' ').trim().ifBlank { context.getString(R.string.library_new_playlist) }
         val cleanedInitialItems = initialItems.map {
             it.copy(title = it.title.replace('+', ' ').trim(), episodeTitle = it.episodeTitle?.replace('+', ' ')?.trim())
         }
@@ -252,7 +353,9 @@ class PlaylistRepository private constructor(private val context: Context) {
         return newPlaylist
     }
 
+    /** Built-in playlists (watchlist, continue watching, favorites) are fixed and cannot be deleted. */
     fun deletePlaylist(playlistId: String) {
+        if (playlistId.startsWith("system_")) return
         val now = System.currentTimeMillis()
         updatePlaylistsState { current ->
             current.map {
@@ -270,6 +373,58 @@ class PlaylistRepository private constructor(private val context: Context) {
                         } else it
                     }
                 }
+                com.catflix.data.sync.supabase.SupabaseSyncManager.getInstance(context).scheduleSync()
+            } catch (_: Exception) {}
+        }
+    }
+
+    /** Renames a user-created playlist and propagates the change to cloud sync. */
+    fun renamePlaylist(playlistId: String, newTitle: String) {
+        if (playlistId.startsWith("system_")) return
+        val cleanTitle = newTitle.replace('+', ' ').trim().takeIf { it.isNotEmpty() } ?: return
+        val now = System.currentTimeMillis()
+        updatePlaylistsState { current ->
+            current.map {
+                if (it.id == playlistId && !it.isDeleted) {
+                    it.copy(title = cleanTitle, clientUpdatedAtMs = maxOf(now, it.clientUpdatedAtMs + 1L))
+                } else it
+            }
+        }
+        scope.launch {
+            try {
+                jsonStore.update { diskList ->
+                    diskList.map {
+                        if (it.id == playlistId && !it.isDeleted) {
+                            it.copy(title = cleanTitle, clientUpdatedAtMs = maxOf(now, it.clientUpdatedAtMs + 1L))
+                        } else it
+                    }
+                }
+                com.catflix.data.sync.supabase.SupabaseSyncManager.getInstance(context).scheduleSync()
+            } catch (_: Exception) {}
+        }
+    }
+
+    /** Removes every item from a user-created playlist while keeping the playlist itself. */
+    fun clearPlaylist(playlistId: String) {
+        if (playlistId.startsWith("system_")) return
+        val now = System.currentTimeMillis()
+        updatePlaylistsState { current ->
+            current.map {
+                if (it.id == playlistId && !it.isDeleted) {
+                    it.copy(items = emptyList(), clientUpdatedAtMs = maxOf(now, it.clientUpdatedAtMs + 1L))
+                } else it
+            }
+        }
+        scope.launch {
+            try {
+                jsonStore.update { diskList ->
+                    diskList.map {
+                        if (it.id == playlistId && !it.isDeleted) {
+                            it.copy(items = emptyList(), clientUpdatedAtMs = maxOf(now, it.clientUpdatedAtMs + 1L))
+                        } else it
+                    }
+                }
+                com.catflix.data.sync.MediaSyncManager.getInstance(context).notifyPlaylistsChanged()
                 com.catflix.data.sync.supabase.SupabaseSyncManager.getInstance(context).scheduleSync()
             } catch (_: Exception) {}
         }

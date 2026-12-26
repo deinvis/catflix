@@ -5,6 +5,7 @@ import android.util.Log
 import com.catflix.core.model.MediaDetail
 import com.catflix.core.model.MediaItem
 import com.catflix.core.network.DohDns
+import com.catflix.core.sync.simkl.SimklAllItemsResponse
 import com.catflix.core.sync.simkl.SimklClient
 import com.catflix.core.sync.simkl.SimklHistoryEpisode
 import com.catflix.core.sync.simkl.SimklHistoryPayload
@@ -58,10 +59,12 @@ class MediaSyncManager private constructor(
     enum class TrackerSyncTarget {
         ALL,
         TRAKT,
-        SIMKL;
+        SIMKL,
+        STREMIO;
 
         fun includesTrakt(): Boolean = this == ALL || this == TRAKT
         fun includesSimkl(): Boolean = this == ALL || this == SIMKL
+        fun includesStremio(): Boolean = this == ALL || this == STREMIO
     }
 
     private data class SubSyncOutcome(
@@ -80,6 +83,7 @@ class MediaSyncManager private constructor(
 
     private val traktClient = TraktClient.getInstance()
     private val simklClient = SimklClient.getInstance()
+    private val stremioLibrary = com.catflix.data.stremio.StremioLibrarySyncManager.getInstance(context)
     private val httpClient = DohDns.metadataClient.newBuilder()
         .dispatcher(
             okhttp3.Dispatcher().apply {
@@ -110,6 +114,9 @@ class MediaSyncManager private constructor(
     private val _isSimklSyncing = MutableStateFlow(false)
     val isSimklSyncing: StateFlow<Boolean> = _isSimklSyncing.asStateFlow()
 
+    private val _isStremioSyncing = MutableStateFlow(false)
+    val isStremioSyncing: StateFlow<Boolean> = _isStremioSyncing.asStateFlow()
+
     private val _syncStatusMessage = MutableStateFlow<String?>(null)
     val syncStatusMessage: StateFlow<String?> = _syncStatusMessage.asStateFlow()
 
@@ -127,6 +134,12 @@ class MediaSyncManager private constructor(
 
     private val _simklSyncError = MutableStateFlow<String?>(null)
     val simklSyncError: StateFlow<String?> = _simklSyncError.asStateFlow()
+
+    private val _stremioStatusMessage = MutableStateFlow<String?>(null)
+    val stremioStatusMessage: StateFlow<String?> = _stremioStatusMessage.asStateFlow()
+
+    private val _stremioSyncError = MutableStateFlow<String?>(null)
+    val stremioSyncError: StateFlow<String?> = _stremioSyncError.asStateFlow()
 
     private data class HydratedMediaMeta(
         val mediaId: String,
@@ -614,12 +627,76 @@ class MediaSyncManager private constructor(
     suspend fun syncSimklNow(): Result<Unit> =
         syncTarget(TrackerSyncTarget.SIMKL, force = true)
 
+    suspend fun syncStremioNow(): Result<Unit> =
+        syncTarget(TrackerSyncTarget.STREMIO, force = true)
+
+    /**
+     * Ciclo completo da biblioteca Stremio (watchlist + progresso + assistidos).
+     * Roda fora do fluxo Trakt/Simkl, mas dentro do mesmo mutex para respeitar
+     * a ordem de escrita das tabelas locais.
+     */
+    private suspend fun syncStremioLibrary(force: Boolean): Result<Unit> {
+        val authKey = preferencesRepository.stremioAuthKey.first()
+        if (authKey.isBlank()) return Result.success(Unit)
+        if (!preferencesRepository.stremioSyncEnabled.first()) return Result.success(Unit)
+
+        if (syncMutex.isLocked) {
+            enqueuePendingTarget(TrackerSyncTarget.STREMIO)
+            return Result.success(Unit)
+        }
+
+        return syncMutex.withLock {
+            val profileId = currentProfileId()
+            _isStremioSyncing.value = true
+            _stremioSyncError.value = null
+            _isSyncing.value = true
+            _stremioStatusMessage.value = "Sincronizando biblioteca Stremio…"
+
+            try {
+                var mutated = false
+                SyncCoordinator.dataMutex.withLock {
+                    val pull = stremioLibrary.pullLibrary(profileId)
+                    if (pull.isSuccess && (pull.getOrNull() ?: 0) > 0) mutated = true
+                    pull.exceptionOrNull()?.let { throw it }
+
+                    _stremioStatusMessage.value = "Enviando sua watchlist para o Stremio…"
+                    stremioLibrary.pushWatchlist(profileId).getOrThrow()
+                }
+
+                if (mutated) {
+                    SupabaseSyncManager.getInstance(context).scheduleSync(1500L)
+                }
+
+                preferencesRepository.setStremioLastSyncTimestamp(System.currentTimeMillis())
+                preferencesRepository.setLastMediaSyncTimestamp(System.currentTimeMillis())
+                _stremioStatusMessage.value = null
+                _stremioSyncError.value = null
+                Result.success(Unit)
+            } catch (e: Exception) {
+                Log.e(TAG, "Stremio library sync failed", e)
+                val msg = e.message ?: "Falha ao sincronizar a biblioteca Stremio"
+                _stremioSyncError.value = msg
+                _stremioStatusMessage.value = "Sync failed: $msg"
+                Result.failure(e)
+            } finally {
+                _isStremioSyncing.value = false
+                _isSyncing.value = false
+            }
+        }
+    }
+
     private suspend fun syncTarget(
         target: TrackerSyncTarget,
         force: Boolean
     ): Result<Unit> = withContext(Dispatchers.IO) {
         if (!isTrackerSyncAllowed()) {
             return@withContext Result.success(Unit)
+        }
+
+        // Stremio é independente dos trackers: se o alvo é só ele, nem passa pelo
+        // fluxo Trakt/Simkl (que exige token OAuth e tem outro mutex).
+        if (target == TrackerSyncTarget.STREMIO) {
+            return@withContext syncStremioLibrary(force)
         }
 
         if (SyncCoordinator.isGoogleInitialRestoreActive.get()) {
@@ -650,10 +727,13 @@ class MediaSyncManager private constructor(
 
             val runTrakt = target.includesTrakt() && activeTraktToken.isNotBlank()
             val runSimkl = target.includesSimkl() && simklToken.isNotBlank()
+            val stremioKey = preferencesRepository.stremioAuthKey.first()
+            val stremioEnabled = preferencesRepository.stremioSyncEnabled.first()
+            val runStremio = target.includesStremio() && stremioKey.isNotBlank() && stremioEnabled
 
             val syncProfileId = currentProfileId()
 
-            if (!runTrakt && !runSimkl) {
+            if (!runTrakt && !runSimkl && !runStremio) {
                 if (target == TrackerSyncTarget.ALL && activeTraktToken.isBlank() && simklToken.isBlank()) {
                     SyncCoordinator.dataMutex.withLock {
                         repairMissingLocalPosters(syncProfileId)
@@ -683,14 +763,21 @@ class MediaSyncManager private constructor(
                 _simklSyncError.value = null
                 _simklStatusMessage.value = "Syncing with Simkl…"
             }
+            if (runStremio) {
+                _isStremioSyncing.value = true
+                _stremioSyncError.value = null
+                _stremioStatusMessage.value = "Syncing with Stremio…"
+            }
             _syncStatusMessage.value = when (target) {
                 TrackerSyncTarget.TRAKT -> "Syncing with Trakt…"
                 TrackerSyncTarget.SIMKL -> "Syncing with Simkl…"
+                TrackerSyncTarget.STREMIO -> "Syncing with Stremio…"
                 TrackerSyncTarget.ALL -> "Starting media synchronization…"
             }
 
             val traktErrors = mutableListOf<String>()
             val simklErrors = mutableListOf<String>()
+            val stremioErrors = mutableListOf<String>()
             var didMutateLocal = false
 
             try {
@@ -747,12 +834,29 @@ class MediaSyncManager private constructor(
                     }
 
                     if (runTrakt && traktListsEnabled && isTraktSessionStillValid(traktGen) && preferencesRepository.traktAccessToken.first().isNotBlank()) {
-                        _traktStatusMessage.value = "Syncing custom playlists…"
-                        _syncStatusMessage.value = "Syncing Custom Playlists…"
+                        _traktStatusMessage.value = "Syncing favorites & playlists…"
+                        _syncStatusMessage.value = "Syncing Favorites & Playlists…"
+                        val outFav = syncTraktFavoritesInternal(activeTraktToken, syncProfileId, traktGen)
+                        if (outFav.activeToken.isNotBlank()) activeTraktToken = outFav.activeToken
+                        outFav.error?.let { traktErrors.add(it) }
+                        if (outFav.didMutateLocal) didMutateLocal = true
+
                         val out = syncTraktListsInternal(activeTraktToken, syncProfileId, traktGen)
                         if (out.activeToken.isNotBlank()) activeTraktToken = out.activeToken
                         out.error?.let { traktErrors.add(it) }
                         if (out.didMutateLocal) didMutateLocal = true
+                    }
+
+                    if (runStremio) {
+                        _stremioStatusMessage.value = "Syncing Stremio library…"
+                        _syncStatusMessage.value = "Syncing Stremio Library…"
+                        runCatching {
+                            val pulled = stremioLibrary.pullLibrary(syncProfileId).getOrThrow()
+                            if (pulled > 0) didMutateLocal = true
+                            stremioLibrary.pushWatchlist(syncProfileId).getOrThrow()
+                        }.onFailure { err ->
+                            stremioErrors.add(err.message ?: "Falha ao sincronizar biblioteca Stremio")
+                        }
                     }
 
                     repairMissingLocalPosters(syncProfileId)
@@ -792,11 +896,24 @@ class MediaSyncManager private constructor(
                     }
                 }
 
+                if (runStremio) {
+                    if (stremioErrors.isEmpty()) {
+                        preferencesRepository.setStremioLastSyncTimestamp(timestamp)
+                        anyTimestampSaved = true
+                        _stremioSyncError.value = null
+                        _stremioStatusMessage.value = null
+                    } else {
+                        val firstErr = stremioErrors.first()
+                        _stremioSyncError.value = firstErr
+                        _stremioStatusMessage.value = "Sync warning: $firstErr"
+                    }
+                }
+
                 if (anyTimestampSaved) {
                     preferencesRepository.setLastMediaSyncTimestamp(timestamp)
                 }
 
-                val combinedErrors = traktErrors + simklErrors
+                val combinedErrors = traktErrors + simklErrors + stremioErrors
                 if (combinedErrors.isNotEmpty()) {
                     val combinedErr = combinedErrors.first()
                     _syncError.value = combinedErr
@@ -818,12 +935,17 @@ class MediaSyncManager private constructor(
                     _simklSyncError.value = msg
                     _simklStatusMessage.value = "Sync failed: $msg"
                 }
+                if (runStremio) {
+                    _stremioSyncError.value = msg
+                    _stremioStatusMessage.value = "Sync failed: $msg"
+                }
                 _syncError.value = msg
                 _syncStatusMessage.value = "Sync failed: $msg"
                 Result.failure(e)
             } finally {
                 _isTraktSyncing.value = false
                 _isSimklSyncing.value = false
+                _isStremioSyncing.value = false
                 _isSyncing.value = false
                 scope.launch {
                     delay(3500)
@@ -1063,7 +1185,28 @@ class MediaSyncManager private constructor(
         }
         if (!isSimklSessionStillValid(simklGen)) return SubSyncOutcome()
 
-        val parsed = result.getOrNull() ?: return SubSyncOutcome()
+        val planned = result.getOrNull() ?: return SubSyncOutcome()
+
+        // Simkl keeps two distinct lists. Both are reconciliated here; otherwise "watching"
+        // titles would be re-pushed on every sync and never pulled back.
+        val watching = runCatching { simklClient.getAllItems(token, "watching") }.getOrNull()?.getOrNull()
+        val parsed = SimklAllItemsResponse(
+            movies = planned.movies + (watching?.movies ?: emptyList()),
+            shows = planned.shows + (watching?.shows ?: emptyList()),
+            anime = planned.anime + (watching?.anime ?: emptyList())
+        )
+        val plannedKeys = mutableSetOf<String>()
+        for (m in planned.movies) { m.movie?.ids?.let { i -> i.tmdb?.let { plannedKeys.add(it.toString()) }; i.imdb?.let { plannedKeys.add(it) } } }
+        for (s in planned.shows) { s.show?.ids?.let { i -> i.tmdb?.let { plannedKeys.add(it.toString()) }; i.imdb?.let { plannedKeys.add(it) } } }
+        for (a in planned.anime) { a.anime?.ids?.let { i -> i.tmdb?.let { plannedKeys.add(it.toString()) }; i.imdb?.let { plannedKeys.add(it) } } }
+
+        /** "WATCHING" for entries that only exist in the watching list, else "TO_BE_WATCHED". */
+        fun remoteStatusFor(tmdbId: Long?, imdbId: String?): String {
+            val keys = listOfNotNull(tmdbId?.toString(), imdbId)
+            val inPlanned = keys.any { it in plannedKeys }
+            return if (!inPlanned && keys.isNotEmpty()) "WATCHING" else "TO_BE_WATCHED"
+        }
+
         val allLocal = watchlistDao.getAllWatchlistIncludingDeleted(profileId)
         val localByMediaId = allLocal.associateBy { it.mediaId }.toMutableMap()
 
@@ -1103,7 +1246,7 @@ class MediaSyncManager private constructor(
                         mediaType = "MOVIE",
                         rating = hydrated.rating,
                         year = hydrated.year,
-                        status = "TO_BE_WATCHED",
+                        status = remoteStatusFor(tmdbId, imdbId),
                         addedTimestamp = effectiveAdded,
                         isDirty = true,
                         isDeleted = false,
@@ -1194,7 +1337,7 @@ class MediaSyncManager private constructor(
                         mediaType = "TV_SERIES",
                         rating = hydrated.rating,
                         year = hydrated.year,
-                        status = "TO_BE_WATCHED",
+                        status = remoteStatusFor(tmdbId, imdbId),
                         addedTimestamp = effectiveAdded,
                         isDirty = true,
                         isDeleted = false,
@@ -1782,7 +1925,7 @@ class MediaSyncManager private constructor(
             if (!isTraktSessionStillValid(traktGen)) break
             _traktStatusMessage.value = "Baixando histórico do Trakt (Página $page, ${historyItems.size} itens)..."
             val (nextToken, pageResult) = withTraktTokenRetry(activeToken) { t ->
-                traktClient.getHistory(t, type = "movies", page = page, limit = 250)
+                traktClient.getHistory(t, type = null, page = page, limit = 250)
             }
             activeToken = nextToken
             if (pageResult.isFailure) {
@@ -1856,17 +1999,8 @@ class MediaSyncManager private constructor(
                 rawImdb?.let { remoteCompletedEpisodeKeys.add("${it}_s${seasonNum}_e${epNum}") }
             }
 
-            val activeWl = localWatchlistMap[mediaId]?.takeIf { !it.isDeleted }
-                ?: localWatchlistMap[baseId]?.takeIf { !it.isDeleted }
-            if (activeWl != null) {
-                if (isMovie && !activeWl.status.equals("COMPLETED", ignoreCase = true)) {
-                    watchlistDao.updateStatus(activeWl.mediaId, "COMPLETED", profileId)
-                    mutated = true
-                } else if (!isMovie && activeWl.status.equals("TO_BE_WATCHED", ignoreCase = true)) {
-                    watchlistDao.updateStatus(activeWl.mediaId, "WATCHING", profileId)
-                    mutated = true
-                }
-            }
+            // Remote watched/completed history must not rewrite the manual watchlist status:
+            // "Minha lista" stays "Para ver" even when the title was watched on another device.
 
             val matchingRows = allLocalHistory.filter {
                 (it.mediaId == mediaId || it.mediaId == baseId || it.mediaId == rawImdb) &&
@@ -2013,6 +2147,92 @@ class MediaSyncManager private constructor(
         return SubSyncOutcome(didMutateLocal = mutated, activeToken = activeToken)
     }
 
+    suspend fun removeEpisodeFromTraktHistory(
+        detail: com.catflix.core.model.MediaDetail,
+        seasonNumber: Int,
+        episodeNumber: Int
+    ) = withContext(Dispatchers.IO) {
+        val activeToken = preferencesRepository.traktAccessToken.first()
+        if (activeToken.isBlank() || !preferencesRepository.traktSyncHistory.first()) return@withContext
+        val isMovie = detail.type == com.catflix.core.model.MediaType.MOVIE
+        val tmdbId = detail.id.toLongOrNull()
+        val imdbId = detail.imdbId?.takeIf { it.startsWith("tt") }
+        val ids = TraktIds(tmdb = tmdbId, imdb = imdbId)
+
+        val payload = if (isMovie) {
+            TraktHistoryPayload(movies = listOf(TraktMovie(title = detail.title, year = detail.year, ids = ids)))
+        } else {
+            val show = TraktHistoryShow(
+                title = detail.title,
+                year = detail.year,
+                ids = ids,
+                seasons = listOf(
+                    TraktSyncSeason(
+                        number = seasonNumber,
+                        episodes = listOf(TraktSyncEpisode(number = episodeNumber))
+                    )
+                )
+            )
+            TraktHistoryPayload(shows = listOf(show))
+        }
+
+        withTraktTokenRetry(activeToken) { t ->
+            traktClient.removeHistoryItems(t, payload)
+        }
+    }
+
+    suspend fun removeSeasonFromTraktHistory(
+        detail: com.catflix.core.model.MediaDetail,
+        seasonNumber: Int
+    ) = withContext(Dispatchers.IO) {
+        val activeToken = preferencesRepository.traktAccessToken.first()
+        if (activeToken.isBlank() || !preferencesRepository.traktSyncHistory.first()) return@withContext
+        val tmdbId = detail.id.toLongOrNull()
+        val imdbId = detail.imdbId?.takeIf { it.startsWith("tt") }
+        val ids = TraktIds(tmdb = tmdbId, imdb = imdbId)
+        val seasonEps = detail.episodes.filter { it.seasonNumber == seasonNumber }
+        val epNumbers = seasonEps.map { it.episodeNumber }.distinct()
+
+        val show = TraktHistoryShow(
+            title = detail.title,
+            year = detail.year,
+            ids = ids,
+            seasons = listOf(
+                TraktSyncSeason(
+                    number = seasonNumber,
+                    episodes = epNumbers.map { TraktSyncEpisode(number = it) }
+                )
+            )
+        )
+        val payload = TraktHistoryPayload(shows = listOf(show))
+
+        withTraktTokenRetry(activeToken) { t ->
+            traktClient.removeHistoryItems(t, payload)
+        }
+    }
+
+    suspend fun removeShowFromTraktHistory(
+        detail: com.catflix.core.model.MediaDetail
+    ) = withContext(Dispatchers.IO) {
+        val activeToken = preferencesRepository.traktAccessToken.first()
+        if (activeToken.isBlank() || !preferencesRepository.traktSyncHistory.first()) return@withContext
+        val tmdbId = detail.id.toLongOrNull()
+        val imdbId = detail.imdbId?.takeIf { it.startsWith("tt") }
+        val ids = TraktIds(tmdb = tmdbId, imdb = imdbId)
+
+        val show = TraktHistoryShow(
+            title = detail.title,
+            year = detail.year,
+            ids = ids,
+            seasons = null
+        )
+        val payload = TraktHistoryPayload(shows = listOf(show))
+
+        withTraktTokenRetry(activeToken) { t ->
+            traktClient.removeHistoryItems(t, payload)
+        }
+    }
+
     /**
      * On-demand synchronization of episode watch history for a specific TV show from Trakt.
      * Fetches watched episodes for [mediaId] / [imdbId] / [tmdbId] and reconciles them into local storage.
@@ -2086,6 +2306,11 @@ class MediaSyncManager private constructor(
             val matchingLocal = allLocalHistory.firstOrNull {
                 (it.mediaId == targetMediaId || it.mediaId == mediaId || (targetImdbId != null && it.mediaId == targetImdbId) || (targetTmdbId != null && it.mediaId == targetTmdbId.toString())) &&
                     it.seasonNumber == sNum && it.episodeNumber == eNum
+            }
+
+            if (matchingLocal != null && (matchingLocal.isDeleted || (!matchingLocal.isCompleted && matchingLocal.clientUpdatedAtMs >= watchedEpoch))) {
+                // User locally deleted/unmarked this episode after or at watchedEpoch. Do NOT re-mark as watched from Trakt!
+                continue
             }
 
             if (matchingLocal == null) {
@@ -2418,6 +2643,162 @@ class MediaSyncManager private constructor(
     }
 
     /* -------------------------------------------------------------------------- */
+    /*                  TRAKT OFFICIAL FAVORITES (TWO-WAY)                       */
+    /* -------------------------------------------------------------------------- */
+
+    private suspend fun syncTraktFavoritesInternal(
+        token: String,
+        profileId: String,
+        traktGen: Long
+    ): SubSyncOutcome {
+        var activeToken = token
+        var mutated = false
+
+        val (tok1, moviesResult) = withTraktTokenRetry(activeToken) { t ->
+            traktClient.getFavorites(t, "movies", page = 1, limit = 250)
+        }
+        activeToken = tok1
+        val remoteMovies = if (moviesResult.isSuccess) moviesResult.getOrNull().orEmpty() else emptyList()
+
+        val (tok2, showsResult) = withTraktTokenRetry(activeToken) { t ->
+            traktClient.getFavorites(t, "shows", page = 1, limit = 250)
+        }
+        activeToken = tok2
+        val remoteShows = if (showsResult.isSuccess) showsResult.getOrNull().orEmpty() else emptyList()
+
+        if (!isTraktSessionStillValid(traktGen)) return SubSyncOutcome(activeToken = activeToken)
+
+        val favoriteMediaIdsToSet = mutableSetOf<String>()
+        val watchlistEntitiesToUpsert = mutableListOf<WatchlistEntity>()
+
+        for (traktItem in remoteMovies) {
+            val movie = traktItem.movie ?: continue
+            val tmdbId = movie.ids.tmdb
+            val imdbId = movie.ids.imdb
+            val title = movie.title
+            val year = movie.year
+
+            val hydrated = hydrateMediaMeta(
+                rawMediaId = tmdbId?.toString() ?: imdbId,
+                tmdbId = tmdbId,
+                imdbId = imdbId,
+                title = title,
+                year = year,
+                isTv = false
+            )
+            val mediaId = hydrated.mediaId
+            if (mediaId.isNotBlank()) {
+                favoriteMediaIdsToSet.add(mediaId)
+
+                val rawWatchlist = watchlistDao.getRawItem(mediaId, profileId)
+                if (rawWatchlist == null || rawWatchlist.isDeleted) {
+                    val now = System.currentTimeMillis()
+                    watchlistEntitiesToUpsert.add(
+                        WatchlistEntity(
+                            mediaId = mediaId,
+                            profileId = profileId,
+                            title = hydrated.title,
+                            posterUrl = hydrated.posterUrl,
+                            backdropUrl = hydrated.backdropUrl,
+                            mediaType = "MOVIE",
+                            rating = null,
+                            year = hydrated.year,
+                            status = "TO_BE_WATCHED",
+                            isDirty = true,
+                            isDeleted = false,
+                            clientUpdatedAtMs = now
+                        )
+                    )
+                    mutated = true
+                }
+            }
+        }
+
+        for (traktItem in remoteShows) {
+            val show = traktItem.show ?: continue
+            val tmdbId = show.ids.tmdb
+            val imdbId = show.ids.imdb
+            val title = show.title
+            val year = show.year
+
+            val hydrated = hydrateMediaMeta(
+                rawMediaId = tmdbId?.toString() ?: imdbId,
+                tmdbId = tmdbId,
+                imdbId = imdbId,
+                title = title,
+                year = year,
+                isTv = true
+            )
+            val mediaId = hydrated.mediaId
+            if (mediaId.isNotBlank()) {
+                favoriteMediaIdsToSet.add(mediaId)
+
+                val rawWatchlist = watchlistDao.getRawItem(mediaId, profileId)
+                if (rawWatchlist == null || rawWatchlist.isDeleted) {
+                    val now = System.currentTimeMillis()
+                    watchlistEntitiesToUpsert.add(
+                        WatchlistEntity(
+                            mediaId = mediaId,
+                            profileId = profileId,
+                            title = hydrated.title,
+                            posterUrl = hydrated.posterUrl,
+                            backdropUrl = hydrated.backdropUrl,
+                            mediaType = "TV_SERIES",
+                            rating = null,
+                            year = hydrated.year,
+                            status = "TO_BE_WATCHED",
+                            isDirty = true,
+                            isDeleted = false,
+                            clientUpdatedAtMs = now
+                        )
+                    )
+                    mutated = true
+                }
+            }
+        }
+
+        if (favoriteMediaIdsToSet.isNotEmpty()) {
+            val currentFavs = preferencesRepository.favoriteMediaIds.first()
+            if (!currentFavs.containsAll(favoriteMediaIdsToSet) || favoriteMediaIdsToSet.size != currentFavs.size) {
+                preferencesRepository.setFavoritesBatch(favoriteMediaIdsToSet, true)
+                mutated = true
+            }
+        }
+
+        if (watchlistEntitiesToUpsert.isNotEmpty()) {
+            watchlistDao.insertBatch(watchlistEntitiesToUpsert)
+            mutated = true
+        }
+
+        val localFavoriteIds = preferencesRepository.favoriteMediaIds.first()
+        if (localFavoriteIds.isNotEmpty() && isTraktSessionStillValid(traktGen)) {
+            val localWatchlist = watchlistDao.getAllWatchlist().filter { it.profileId == profileId && it.mediaId in localFavoriteIds }
+            val moviesToPush = mutableListOf<TraktMovie>()
+            val showsToPush = mutableListOf<TraktShow>()
+
+            for (w in localWatchlist) {
+                val tmdbId = w.mediaId.toLongOrNull()
+                val imdbId = w.mediaId.takeIf { it.startsWith("tt") }
+                val ids = TraktIds(tmdb = tmdbId, imdb = imdbId)
+                val isTv = !w.mediaType.equals("MOVIE", ignoreCase = true)
+                if (isTv) {
+                    showsToPush.add(TraktShow(title = w.title, year = w.year, ids = ids))
+                } else {
+                    moviesToPush.add(TraktMovie(title = w.title, year = w.year, ids = ids))
+                }
+            }
+
+            if (moviesToPush.isNotEmpty() || showsToPush.isNotEmpty()) {
+                withTraktTokenRetry(activeToken) { t ->
+                    traktClient.addFavorites(t, TraktSyncItemsPayload(movies = moviesToPush, shows = showsToPush))
+                }
+            }
+        }
+
+        return SubSyncOutcome(didMutateLocal = mutated, activeToken = activeToken)
+    }
+
+    /* -------------------------------------------------------------------------- */
     /*                  TRAKT CUSTOM LISTS & PLAYLISTS (TWO-WAY)                   */
     /* -------------------------------------------------------------------------- */
 
@@ -2488,7 +2869,7 @@ class MediaSyncManager private constructor(
             }
 
             if (playlistItems.isNotEmpty()) {
-                if (list.name.equals("Favorites", ignoreCase = true)) {
+                if (list.name.equals("Favorites", ignoreCase = true) || list.name.equals("Favoritos", ignoreCase = true)) {
                     val currentFavs = preferencesRepository.favoriteMediaIds.first()
                     for (pi in playlistItems) {
                         if (pi.mediaId !in currentFavs) {
@@ -2539,7 +2920,7 @@ class MediaSyncManager private constructor(
         val updatedLocalPlaylists = playlistRepository.getUserPlaylists().toMutableList()
 
         val favoriteIds = preferencesRepository.favoriteMediaIds.first()
-        if (favoriteIds.isNotEmpty() && updatedLocalPlaylists.none { it.title.equals("Favorites", ignoreCase = true) }) {
+        if (favoriteIds.isNotEmpty() && updatedLocalPlaylists.none { it.title.equals("Favorites", ignoreCase = true) || it.title.equals("Favoritos", ignoreCase = true) }) {
             val localWatchlist = watchlistDao.getAllWatchlist().filter { it.profileId == profileId }
             val favPlaylistItems = localWatchlist.filter { it.mediaId in favoriteIds }.map { w ->
                 PlaylistItem(
@@ -2711,7 +3092,44 @@ class MediaSyncManager private constructor(
         }
     }
 
-    fun notifyWatchlistAdded(item: MediaItem) {
+    /**
+     * Each tracker has its own vocabulary and none of them treats states as mutually exclusive:
+     * - Trakt has no "watching" list state, so both "Para ver" and "Assistindo" land in the
+     *   watchlist (that is the only way the title reaches the user's Trakt library).
+     * - Simkl does separate them: "watching" vs "plantowatch".
+     * - Stremio only gets the library row, without any status.
+     */
+    /**
+     * Moves a title between Simkl lists without removing it from the library. Simkl is the only
+     * tracker with a real "watching" list, so changing "Assistindo" <-> "Para ver" is a list move.
+     */
+    fun notifySimklStatusMoved(mediaId: String, title: String?, isTv: Boolean, status: String) {
+        scope.launch {
+            if (!isTrackerSyncAllowed()) return@launch
+            try {
+                val token = preferencesRepository.simklAccessToken.first()
+                val enabled = preferencesRepository.simklSyncWatchlist.first()
+                if (token.isBlank() || !enabled) return@launch
+                val cleanId = mediaId.trim().removePrefix("tmdb:").removePrefix("tmdb/")
+                val ids = SimklIds(tmdb = cleanId.toLongOrNull(), imdb = cleanId.takeIf { it.startsWith("tt") })
+                val item = SimklSyncItem(
+                    title = title,
+                    to = if (status.equals("WATCHING", ignoreCase = true)) "watching" else "plantowatch",
+                    ids = ids
+                )
+                val payload = if (isTv) {
+                    SimklSyncPayload(shows = listOf(item))
+                } else {
+                    SimklSyncPayload(movies = listOf(item))
+                }
+                simklClient.addToLibrary(token, payload)
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed async simkl status move", e)
+            }
+        }
+    }
+
+    fun notifyWatchlistAdded(item: MediaItem, status: String? = null) {
         scope.launch {
             if (!isTrackerSyncAllowed()) return@launch
             try {
@@ -2737,7 +3155,8 @@ class MediaSyncManager private constructor(
                 val simklToken = preferencesRepository.simklAccessToken.first()
                 val simklEnabled = preferencesRepository.simklSyncWatchlist.first()
                 if (simklToken.isNotBlank() && simklEnabled) {
-                    val syncItem = SimklSyncItem(title = item.title, to = "plantowatch", ids = SimklIds(tmdb = tmdbId, imdb = imdbId))
+                    val simklStatus = if (status.equals("WATCHING", ignoreCase = true)) "watching" else "plantowatch"
+                    val syncItem = SimklSyncItem(title = item.title, to = simklStatus, ids = SimklIds(tmdb = tmdbId, imdb = imdbId))
                     val payload = if (isTv) {
                         SimklSyncPayload(shows = listOf(syncItem))
                     } else {
@@ -2751,7 +3170,7 @@ class MediaSyncManager private constructor(
         }
     }
 
-    fun notifyWatchlistAdded(detail: MediaDetail) {
+    fun notifyWatchlistAdded(detail: MediaDetail, status: String? = null) {
         scope.launch {
             if (!isTrackerSyncAllowed()) return@launch
             try {
@@ -2777,7 +3196,8 @@ class MediaSyncManager private constructor(
                 val simklToken = preferencesRepository.simklAccessToken.first()
                 val simklEnabled = preferencesRepository.simklSyncWatchlist.first()
                 if (simklToken.isNotBlank() && simklEnabled) {
-                    val syncItem = SimklSyncItem(title = detail.title, to = "plantowatch", ids = SimklIds(tmdb = tmdbId, imdb = imdbId))
+                    val simklStatus = if (status.equals("WATCHING", ignoreCase = true)) "watching" else "plantowatch"
+                    val syncItem = SimklSyncItem(title = detail.title, to = simklStatus, ids = SimklIds(tmdb = tmdbId, imdb = imdbId))
                     val payload = if (isTv) {
                         SimklSyncPayload(shows = listOf(syncItem))
                     } else {
@@ -2909,6 +3329,47 @@ class MediaSyncManager private constructor(
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Failed async history push", e)
+            }
+        }
+    }
+
+    fun notifyFavoriteToggled(
+        mediaId: String,
+        title: String? = null,
+        year: Int? = null,
+        isTv: Boolean = false,
+        isFavorite: Boolean
+    ) {
+        scope.launch {
+            if (!isTrackerSyncAllowed()) return@launch
+            try {
+                val cleanId = mediaId.trim().removePrefix("tmdb:").removePrefix("tmdb/")
+                val tmdbId = cleanId.toLongOrNull()
+                val imdbId = if (cleanId.startsWith("tt")) cleanId else null
+                val ids = TraktIds(tmdb = tmdbId, imdb = imdbId)
+
+                val syncProfileId = currentProfileId()
+                val resolvedTitle = title ?: watchlistDao.getRawItem(mediaId, syncProfileId)?.title
+                    ?: com.catflix.core.util.TmdbBridge.getCachedEnrichedDetails(mediaId, isTv)?.title ?: ""
+                val resolvedIsTv = isTv || watchlistDao.getRawItem(mediaId, syncProfileId)?.mediaType?.equals("TV_SERIES", ignoreCase = true) == true
+
+                val traktGen = traktAuthGeneration.get()
+                val traktToken = preferencesRepository.traktAccessToken.first()
+                if (traktToken.isNotBlank() && isTraktSessionStillValid(traktGen)) {
+                    val movies = if (!resolvedIsTv) listOf(TraktMovie(title = resolvedTitle, year = year, ids = ids)) else emptyList()
+                    val shows = if (resolvedIsTv) listOf(TraktShow(title = resolvedTitle, year = year, ids = ids)) else emptyList()
+                    val payload = TraktSyncItemsPayload(movies = movies, shows = shows)
+
+                    withTraktTokenRetry(traktToken) { t ->
+                        if (isFavorite) {
+                            traktClient.addFavorites(t, payload)
+                        } else {
+                            traktClient.removeFavorites(t, payload)
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed async favorite toggle push", e)
             }
         }
     }

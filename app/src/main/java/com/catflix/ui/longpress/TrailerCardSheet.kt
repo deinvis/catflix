@@ -227,7 +227,7 @@ fun TrailerCardSheet(
 
         Box(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
+                .align(Alignment.Center)
                 .adaptiveHorizontalSafePadding(includeRailClearance = false)
                 .widthIn(max = Dimens.maxSheetWidth)
                 .fillMaxWidth()
@@ -271,7 +271,8 @@ fun TrailerCardSheet(
                     shape = LongPressSheetShape,
                     hazeState = hazeState,
                     isAmoled = isAmoled,
-                    isBottomSheet = true
+                    isBottomSheet = false,
+                    opacityBoost = 1.15f
                 )
                 .drawBehind {
                     // Subtle poster-tinted ambient top bloom behind the 16:9 cinema stage

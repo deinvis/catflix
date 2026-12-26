@@ -40,6 +40,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -530,7 +531,7 @@ fun MediaDetailsPresetBlock(
     onDownload: () -> Unit,
     alphaProvider: () -> Float,
     downloadLabel: String? = null,
-    downloadIcon: ImageVector = Icons.Outlined.Download,
+    downloadIcon: ImageVector = Icons.Filled.Download,
     isDownloadActive: Boolean = false,
     isDownloading: Boolean = false,
     isDownloadPaused: Boolean = false,
@@ -1141,7 +1142,7 @@ private fun PresetDownloadIconAction(
                 }
             }
             else -> {
-                Icon(icon, contentDescription = contentDescription, tint = iconTint, modifier = Modifier.size(20.dp))
+                Icon(icon, contentDescription = contentDescription, tint = iconTint, modifier = Modifier.size(22.dp))
             }
         }
     }

@@ -1118,7 +1118,14 @@ private fun NavbarRow(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(if (tab == NavTab.PROFILE && style == NavbarStyle.DOCKED) 32.dp else 28.dp)
+                            .size(
+                                when {
+                                    tab == NavTab.PROFILE && style == NavbarStyle.DOCKED -> 36.dp
+                                    tab == NavTab.PROFILE -> 32.dp
+                                    style == NavbarStyle.DOCKED -> 32.dp
+                                    else -> 28.dp
+                                }
+                            )
                             .drawBehind {
                                 val sAlpha = iconShineAlpha.value
                                 if (sAlpha > 0.01f) {
@@ -1143,7 +1150,7 @@ private fun NavbarRow(
                         if (tab == NavTab.PROFILE) {
                             ProfileAvatarImage(
                                 avatarId = profileAvatarId,
-                                size = 22.dp,
+                                size = 28.dp,
                                 borderColor = if (isSelected) Color.White.copy(alpha = 0.90f) else Color.White.copy(alpha = 0.24f),
                                 borderWidth = if (isSelected) 1.5.dp else 0.75.dp,
                                 contentDescription = null,

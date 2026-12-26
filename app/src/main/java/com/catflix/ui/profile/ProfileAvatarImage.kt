@@ -67,7 +67,12 @@ fun ProfileAvatarImage(
             }
             else -> {
                 val normalizedId = com.catflix.data.profile.normalizeProfileAvatarId(effectiveAvatarId)
-                "file:///android_asset/profiles/$normalizedId.webp"
+                val drawableResId = context.resources.getIdentifier(normalizedId, "drawable", context.packageName)
+                if (drawableResId != 0) {
+                    drawableResId
+                } else {
+                    "file:///android_asset/profiles/$normalizedId.webp"
+                }
             }
         }
     }

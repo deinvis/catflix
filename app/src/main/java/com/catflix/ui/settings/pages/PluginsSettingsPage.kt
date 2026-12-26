@@ -96,6 +96,7 @@ enum class PluginsTab(val label: String) {
 fun PluginsSettingsPage(
     onBack: () -> Unit,
     onNavigateToRepo: ((String) -> Unit)? = null,
+    onNavigateToAddonStore: (() -> Unit)? = null,
     viewModel: PluginManagerViewModel = viewModel(),
     modifier: Modifier = Modifier
 ) {
@@ -316,6 +317,7 @@ fun PluginsSettingsPage(
                         viewModel = viewModel,
                         onShowToast = { toastMessage = it },
                         onRequestDeleteAddon = { addonToDelete = it },
+                        onNavigateToAddonStore = onNavigateToAddonStore,
                     )
                     2 -> PluginsScrapersTab(
                         navBarBottomInset = navBarBottomInset,
@@ -1124,6 +1126,7 @@ private fun PluginsAddonsTab(
     viewModel: PluginManagerViewModel,
     onShowToast: (String) -> Unit,
     onRequestDeleteAddon: (ManagedAddon) -> Unit,
+    onNavigateToAddonStore: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -1141,6 +1144,17 @@ private fun PluginsAddonsTab(
         ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        if (onNavigateToAddonStore != null) {
+            item {
+                AddonStoreEntryCard(
+                    onClick = {
+                        try { haptic.performHapticFeedback(HapticFeedbackType.LongPress) } catch (_: Exception) {}
+                        onNavigateToAddonStore()
+                    }
+                )
+            }
+        }
+
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -2004,6 +2018,71 @@ private fun HubTabRow(
                 }
             }
         }
+    }
+}
+
+/**
+ * Entry card that opens the full-screen Stremio addon store.
+ */
+@Composable
+private fun AddonStoreEntryCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(ShapeL)
+            .background(EuthopiarColors.SurfaceLow)
+            .border(Dimens.HairlineWidth, EuthopiarColors.HairlineBorder, ShapeL)
+            .pluginsPressable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = Dimens.spacing16, vertical = Dimens.spacing12),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(Dimens.spacing40)
+                .clip(RoundedCornerShape(PluginsGlassTokens.RadiusIcon))
+                .background(PluginsGlassTokens.GlassFill)
+                .border(
+                    PluginsGlassTokens.HairlineWidth,
+                    PluginsGlassTokens.HairlineBorder,
+                    RoundedCornerShape(PluginsGlassTokens.RadiusIcon)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Storefront,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(Dimens.iconM)
+            )
+        }
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(Dimens.spacing2)
+        ) {
+            Text(
+                text = stringResource(R.string.ui_addon_store_title),
+                style = AppTypography.bodyMedium.copy(
+                    color = EuthopiarColors.TextWhite96,
+                    fontWeight = FontWeight.Medium
+                )
+            )
+            Text(
+                text = stringResource(R.string.ui_addon_store_subtitle),
+                style = AppTypography.bodySmall.copy(color = EuthopiarColors.TextWhite54)
+            )
+        }
+
+        Icon(
+            imageVector = Icons.AutoMirrored.Outlined.ArrowForwardIos,
+            contentDescription = null,
+            tint = EuthopiarColors.TextWhite45,
+            modifier = Modifier.size(Dimens.iconS)
+        )
     }
 }
 

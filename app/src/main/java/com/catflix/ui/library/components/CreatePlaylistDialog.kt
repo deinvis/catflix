@@ -54,6 +54,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -95,13 +96,17 @@ fun CreatePlaylistDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
     existingPlaylists: List<Playlist> = emptyList(),
+    initialTitle: String? = null,
+    editingPlaylistId: String? = null,
     modifier: Modifier = Modifier,
     hazeState: HazeState? = null
 ) {
-    var title by remember { mutableStateOf("") }
+    val isEditing = initialTitle != null
+    var title by remember { mutableStateOf(initialTitle.orEmpty()) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val focusRequester = remember { FocusRequester() }
     val reduceMotion = LocalReduceMotion.current
+    val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
@@ -158,8 +163,10 @@ fun CreatePlaylistDialog(
 
     val shakeOffset = remember { Animatable(0f) }
     val trimmed = title.trim()
-    val isDuplicate = remember(trimmed, existingPlaylists) {
-        trimmed.isNotEmpty() && existingPlaylists.any { it.title.equals(trimmed, ignoreCase = true) }
+    val isDuplicate = remember(trimmed, existingPlaylists, editingPlaylistId) {
+        trimmed.isNotEmpty() && existingPlaylists.any {
+            it.id != editingPlaylistId && it.title.equals(trimmed, ignoreCase = true)
+        }
     }
 
     val shakeAmplitudePx = with(density) { 10.dp.toPx() }
@@ -292,7 +299,7 @@ fun CreatePlaylistDialog(
                 }
 
                 Text(
-                    text = "New playlist",
+                    text = stringResource(if (isEditing) R.string.library_edit_playlist else R.string.library_new_playlist),
                     style = AppGlassTypography.sheetTitle
                 )
 
@@ -398,10 +405,10 @@ fun CreatePlaylistDialog(
                             role = Role.Button,
                             onClick = {
                                 if (trimmed.isEmpty()) {
-                                    errorMessage = "Enter a name"
+                                    errorMessage = context.getString(R.string.library_playlist_name_required)
                                     triggerShake()
                                 } else if (isDuplicate) {
-                                    errorMessage = "You already have a playlist with that name"
+                                    errorMessage = context.getString(R.string.library_playlist_name_duplicate)
                                     triggerShake()
                                 } else {
                                     dismissWithAnim {
@@ -415,7 +422,7 @@ fun CreatePlaylistDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Create playlist",
+                        text = stringResource(if (isEditing) R.string.action_save else R.string.library_create_playlist),
                         style = AppGlassTypography.primaryButton,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

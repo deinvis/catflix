@@ -27,7 +27,7 @@ sealed interface PlaybackActionState {
     ) : PlaybackActionState
 
     data class Completed(
-        override val label: String = "Watch again",
+        override val label: String = "Play",
         val history: PlaybackHistoryEntity
     ) : PlaybackActionState
 }
@@ -37,7 +37,7 @@ fun PlaybackActionState.localizedLabel(): String = when (this) {
     is PlaybackActionState.Play -> {
         if (isLive) stringResource(R.string.playback_watch_live) else stringResource(R.string.details_play)
     }
-    is PlaybackActionState.Completed -> stringResource(R.string.playback_watch_again)
+    is PlaybackActionState.Completed -> stringResource(R.string.details_play)
     is PlaybackActionState.Resume -> {
         if (seasonNumber != null && episodeNumber != null && seasonNumber > 0 && episodeNumber > 0) {
             stringResource(R.string.playback_resume_episode, seasonNumber, episodeNumber)
@@ -63,7 +63,7 @@ object PlaybackTargetHelper {
             return PlaybackActionState.Play("Play")
         }
         if (history.isCompleted) {
-            return PlaybackActionState.Completed("Watch again", history)
+            return PlaybackActionState.Play("Play")
         }
         if (history.currentPositionMs > 5000L) {
             val isTv = mediaType == MediaType.TV_SERIES ||

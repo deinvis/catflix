@@ -95,6 +95,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CheckCircleOutline
@@ -180,6 +181,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.catflix.ui.components.VelvetAlertDialog
+import com.catflix.ui.components.EuthopiarGlassDialog
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
@@ -422,6 +424,7 @@ fun MediaDetailsScreen(
     var isTrailerOverlayMounted by remember { mutableStateOf(false) }
     var activeTrailer by remember { mutableStateOf<MediaTrailer?>(null) }
     var episodeToDownload by remember { mutableStateOf<EpisodeItem?>(null) }
+    var selectedEpisodeForLongPress by remember { mutableStateOf<EpisodeItem?>(null) }
 
     var showTvCompanionSheet by remember { mutableStateOf(false) }
     var pendingTvHandoff by remember { mutableStateOf<com.catflix.data.tv.TvHandoffPayload?>(null) }
@@ -592,11 +595,15 @@ fun MediaDetailsScreen(
                     val isMovieWatched = latestPlayback?.let {
                         it.isCompleted || (it.durationMs > 0 && it.currentPositionMs >= it.durationMs * 0.9)
                     } == true
-                    val isSeriesInProgress = isTv && watchlistStatus != "COMPLETED" && (
-                        watchlistStatus == "WATCHING" ||
-                            episodePlaybackMap.values.any { it.isCompleted || (it.durationMs > 0 && it.currentPositionMs > 0) }
-                        )
-                    val isTitleWatched = if (isTv) watchlistStatus == "COMPLETED" else isMovieWatched
+                    val isSeriesWatched = isTv && detail.episodes.isNotEmpty() && detail.episodes.all { ep ->
+                        val progress = episodePlaybackMap[ep.seasonNumber to ep.episodeNumber]
+                        progress?.isCompleted == true ||
+                            (progress != null && progress.durationMs > 0 && progress.currentPositionMs >= progress.durationMs * 0.9f)
+                    }
+                    val isTitleWatched = if (isTv) (watchlistStatus == "COMPLETED" || isSeriesWatched) else isMovieWatched
+                    val isSeriesInProgress = isTv && !isTitleWatched && episodePlaybackMap.values.any {
+                        it.isCompleted || (it.durationMs > 0 && it.currentPositionMs > 0)
+                    }
                     val seriesWatchLabelRes = when {
                         !isTv -> if (isTitleWatched) R.string.details_mark_unwatched else R.string.details_mark_watched
                         isTitleWatched -> R.string.details_mark_unwatched
@@ -952,6 +959,7 @@ fun MediaDetailsScreen(
                                                         true
                                                     )
                                                 },
+                                                onEpisodeLongClick = { ep -> selectedEpisodeForLongPress = ep },
                                                 onShowMessage = { snackbarController.show(it) }
                                             )
                                         )
@@ -1497,6 +1505,7 @@ fun MediaDetailsScreen(
                                                             true
                                                         )
                                                     },
+                                                    onEpisodeLongClick = { ep -> selectedEpisodeForLongPress = ep },
                                                     onShowMessage = { snackbarController.show(it) }
                                                 )
                                             )
@@ -1786,6 +1795,79 @@ fun MediaDetailsScreen(
                     onNavigateToPluginManager?.invoke()
                 },
                 hazeState = detailsHazeState
+            )
+        }
+
+        // Episode Long-Press Actions Dialog
+        if (selectedEpisodeForLongPress != null && successDetail != null) {
+            val ep = selectedEpisodeForLongPress!!
+            val detail = successDetail
+            val playback = episodePlaybackMap[ep.seasonNumber to ep.episodeNumber]
+            val isEpWatched = playback?.isCompleted == true || (playback != null && playback.durationMs > 0 && playback.currentPositionMs >= playback.durationMs * 0.9)
+            val seasonNum = ep.seasonNumber
+            val seasonEps = detail.episodes.filter { it.seasonNumber == seasonNum }
+            val allEps = detail.episodes
+            val isSeasonWatched = seasonEps.isNotEmpty() && seasonEps.all { e: EpisodeItem ->
+                val pb = episodePlaybackMap[e.seasonNumber to e.episodeNumber]
+                pb?.isCompleted == true || (pb != null && pb.durationMs > 0 && pb.currentPositionMs >= pb.durationMs * 0.9)
+            }
+            val isAllWatched = allEps.isNotEmpty() && allEps.all { e: EpisodeItem ->
+                val pb = episodePlaybackMap[e.seasonNumber to e.episodeNumber]
+                pb?.isCompleted == true || (pb != null && pb.durationMs > 0 && pb.currentPositionMs >= pb.durationMs * 0.9)
+            }
+
+            EuthopiarGlassDialog(
+                title = "S${ep.seasonNumber} E${ep.episodeNumber} — ${ep.title.ifBlank { "Episode ${ep.episodeNumber}" }}",
+                message = ep.description ?: detail.title,
+                confirmText = stringResource(R.string.action_cancel),
+                dismissText = null,
+                onConfirm = { selectedEpisodeForLongPress = null },
+                onDismiss = { selectedEpisodeForLongPress = null },
+                itemPreview = {
+                    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        EpisodeActionRow(
+                            icon = Icons.Default.PlayArrow,
+                            title = stringResource(R.string.details_play),
+                            onClick = {
+                                selectedEpisodeForLongPress = null
+                                handlePlayRequest(detail, ep)
+                            }
+                        )
+                        EpisodeActionRow(
+                            icon = Icons.Outlined.Download,
+                            title = stringResource(R.string.details_download),
+                            onClick = {
+                                selectedEpisodeForLongPress = null
+                                episodeToDownload = ep
+                                showDownloadSheet = true
+                            }
+                        )
+                        EpisodeActionRow(
+                            icon = if (isEpWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
+                            title = if (isEpWatched) "Marcar episódio como não assistido" else "Marcar episódio como assistido",
+                            onClick = {
+                                viewModel.toggleEpisodeWatched(detail, ep)
+                                selectedEpisodeForLongPress = null
+                            }
+                        )
+                        EpisodeActionRow(
+                            icon = if (isSeasonWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
+                            title = if (isSeasonWatched) "Desmarcar Temporada $seasonNum inteira" else "Marcar Temporada $seasonNum inteira como assistida",
+                            onClick = {
+                                viewModel.markSeasonWatched(detail, seasonNum, !isSeasonWatched)
+                                selectedEpisodeForLongPress = null
+                            }
+                        )
+                        EpisodeActionRow(
+                            icon = if (isAllWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
+                            title = if (isAllWatched) "Desmarcar série inteira" else "Marcar série inteira como assistida",
+                            onClick = {
+                                viewModel.markAllEpisodesWatched(detail, !isAllWatched)
+                                selectedEpisodeForLongPress = null
+                            }
+                        )
+                    }
+                }
             )
         }
 
@@ -3168,11 +3250,11 @@ private fun rememberResolvedDetailsActionState(
         isDownloading -> LucideIcons.Pause
         isPaused -> LucideIcons.Play
         isDownloadFailed -> Icons.Outlined.Refresh
-        else -> Icons.Outlined.Download
+        else -> Icons.Filled.Download
     }
     val watchlistLabel = when {
         !isInWatchlist -> stringResource(R.string.details_add_to_watchlist)
-        watchlistStatus == "WATCHING" -> stringResource(R.string.details_status_watching)
+        watchlistStatus == "WATCHING" -> stringResource(R.string.details_status_to_watch)
         watchlistStatus == "COMPLETED" -> stringResource(R.string.details_status_completed)
         watchlistStatus == "TO_BE_WATCHED" -> stringResource(R.string.details_status_to_watch)
         else -> stringResource(R.string.details_status_saved)
@@ -3651,7 +3733,7 @@ private fun ActionButtonItem(
                         imageVector = targetIcon,
                         contentDescription = label,
                         tint = iconTint,
-                        modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(26.dp)
                     )
                 }
             }
@@ -4838,6 +4920,55 @@ private fun CastGallerySection(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun EpisodeActionRow(
+    icon: ImageVector,
+    title: String,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val reduceMotion = LocalReduceMotion.current
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && !reduceMotion) 0.98f else 1f,
+        animationSpec = if (reduceMotion) snap() else EuthopiarMotionTokens.SpringPress,
+        label = "rowScale"
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.85f),
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = title,
+            style = AppTypography.bodyMedium.copy(
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White
+            )
+        )
     }
 }
 

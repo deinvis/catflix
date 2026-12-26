@@ -248,6 +248,18 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun renamePlaylist(id: String, title: String) {
+        viewModelScope.launch {
+            playlistRepository.renamePlaylist(id, title)
+        }
+    }
+
+    fun clearPlaylist(id: String) {
+        viewModelScope.launch {
+            playlistRepository.clearPlaylist(id)
+        }
+    }
+
     fun updatePlaylistLastPlayed(id: String) {
         viewModelScope.launch {
             playlistRepository.updateLastPlayed(id)
@@ -333,20 +345,15 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         preferencesRepository.favoriteMediaIds,
         downloadRepository.downloads
     ) { watchlists, histories, completeds, favoriteIds, downloadsList ->
-        val historyMap = mutableMapOf<String, com.catflix.data.local.PlaybackHistoryEntity>()
-        for (h in histories) {
-            historyMap.putIfAbsent(h.mediaId, h)
-        }
         val completedMediaIds = completeds.map { it.mediaId }.toSet()
         val watchlistMediaIds = watchlists.map { it.mediaId }.toSet()
 
+        // Manual watchlist status is independent of playback history: marking a title watched
+        // never turns "Minha lista" into "Concluído".
         val fromWatchlist = watchlists.map { w ->
-            val hist = historyMap[w.mediaId]
-            val isDone = w.status == "COMPLETED" || (hist?.isCompleted == true) || w.mediaId in completedMediaIds
-            val inProgress = !isDone && ((hist != null && hist.currentPositionMs > 5000L) || w.status == "WATCHING")
-            when {
-                isDone -> "COMPLETED"
-                inProgress -> "WATCHING"
+            when (w.status) {
+                "COMPLETED" -> "COMPLETED"
+                "WATCHING" -> "TO_BE_WATCHED"
                 else -> w.status
             }
         }
@@ -364,10 +371,11 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             LibraryFilter.HISTORY to histories.size,
             LibraryFilter.FAVORITES to favoritesCount,
             LibraryFilter.DOWNLOADS to downloadsList.size,
-            LibraryFilter.WATCHING to allStatuses.count { it == "WATCHING" },
             LibraryFilter.TO_BE_WATCHED to fromWatchlist.count { it == "TO_BE_WATCHED" },
             LibraryFilter.COMPLETED to allStatuses.count { it == "COMPLETED" }
         )
+    }.combine(repository.continueWatching) { counts, activeContinueWatching ->
+        counts + (LibraryFilter.WATCHING to activeContinueWatching.map { it.mediaId }.toSet().size)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     private val _pendingRemovalIds = MutableStateFlow<Set<String>>(emptySet())
@@ -383,7 +391,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         val histories: List<com.catflix.data.local.PlaybackHistoryEntity>,
         val completeds: List<com.catflix.data.local.PlaybackHistoryEntity>,
         val favoriteIds: Set<String>,
-        val downloads: List<com.catflix.download.DownloadItem> = emptyList()
+        val downloads: List<com.catflix.download.DownloadItem> = emptyList(),
+        val activeContinueWatching: List<com.catflix.data.local.PlaybackHistoryEntity> = emptyList()
     )
 
     private val libraryDataFlow = combine(
@@ -394,13 +403,17 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         downloadRepository.downloads
     ) { watchlists, histories, completeds, favoriteIds, downloads ->
         LibraryData(watchlists, histories, completeds, favoriteIds, downloads)
+    }.combine(repository.continueWatching) { data, activeContinueWatching ->
+        data.copy(activeContinueWatching = activeContinueWatching)
     }
 
     /** Everything needed to answer both filter levels of the Saved tab without re-reading the DB. */
     private data class LibrarySnapshot(
         val allCombined: List<LibraryItem>,
         val fromWatchlist: List<LibraryItem>,
-        val historyItems: List<LibraryItem>
+        val historyItems: List<LibraryItem>,
+        /** "Assistindo" follows "Continuar assistindo"; dismissing removes the title. */
+        val activeContinueWatchingIds: Set<String> = emptySet()
     )
 
     private fun buildLibrarySnapshot(data: LibraryData, sortOrder: LibrarySortOrder): LibrarySnapshot {
@@ -413,14 +426,13 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         val watchlistMediaIds = watchlists.map { it.mediaId }.toSet()
         val historyMediaIds = histories.map { it.mediaId }.toSet()
 
-        // 1. Build unified models for watchlist items
+        // 1. Build unified models for watchlist items: manual status is never promoted from history.
         val fromWatchlist = watchlists.map { w ->
             val hist = historyMap[w.mediaId]
-            val isDone = w.status == "COMPLETED" || (hist?.isCompleted == true) || w.mediaId in completedMediaIds
-            val inProgress = !isDone && ((hist != null && hist.currentPositionMs > 5000L) || w.status == "WATCHING")
-            val computedStatus = when {
-                isDone -> "COMPLETED"
-                inProgress -> "WATCHING"
+            val isDone = w.status == "COMPLETED"
+            val computedStatus = when (w.status) {
+                "COMPLETED" -> "COMPLETED"
+                "WATCHING" -> "TO_BE_WATCHED"
                 else -> w.status
             }
             val resolvedType = try { MediaType.valueOf(w.mediaType) } catch (_: Exception) { MediaType.MOVIE }
@@ -568,7 +580,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         return LibrarySnapshot(
             allCombined = sortItems(fromWatchlist + fromHistoryOnly + fromDownloadsOnly, sortOrder),
             fromWatchlist = sortItems(fromWatchlist, sortOrder),
-            historyItems = sortItems(historyItems, sortOrder)
+            historyItems = sortItems(historyItems, sortOrder),
+            activeContinueWatchingIds = data.activeContinueWatching.map { it.mediaId }.toSet()
         )
     }
 
@@ -598,15 +611,15 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         return item.durationMs > 0L && item.currentPositionMs.toFloat() / item.durationMs >= SAVED_WATCHED_RATIO
     }
 
-    private fun isWatchingForSavedTab(item: LibraryItem, kind: SavedMediaKind): Boolean {
+    private fun isWatchingForSavedTab(item: LibraryItem, kind: SavedMediaKind, snapshot: LibrarySnapshot): Boolean {
         if (isWatchedForSavedTab(item, kind)) return false
-        return item.currentPositionMs > SAVED_MIN_PROGRESS_MS || item.status == "WATCHING"
+        return item.mediaId in snapshot.activeContinueWatchingIds
     }
 
     private fun savedItems(snapshot: LibrarySnapshot, kind: SavedMediaKind, filter: SavedFilter): List<LibraryItem> {
         val ofKind = snapshot.allCombined.filter { kind.matches(it) }
         return when (filter) {
-            SavedFilter.WATCHING -> ofKind.filter { isWatchingForSavedTab(it, kind) }
+            SavedFilter.WATCHING -> ofKind.filter { isWatchingForSavedTab(it, kind, snapshot) }
             SavedFilter.WATCHED -> ofKind.filter { isWatchedForSavedTab(it, kind) }
             // "Minha lista" = planned/watching only; watched is an exclusive state.
             SavedFilter.WATCHLIST -> snapshot.fromWatchlist.filter { kind.matches(it) && it.status != "COMPLETED" }
@@ -639,6 +652,11 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             SharingStarted.WhileSubscribed(5000),
             SavedFilterCounts(emptyMap(), emptyMap())
         )
+
+    /** Total unique saved titles (movies + series), independent of the active sub-filter. */
+    val totalSavedCount: StateFlow<Int> = librarySnapshot
+        .map { snapshot -> snapshot.allCombined.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     private fun computeSavedFilterCounts(snapshot: LibrarySnapshot): SavedFilterCounts {
         val byKind = SavedMediaKind.entries.associateWith { candidate ->
@@ -678,10 +696,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                 LibraryFilter.HISTORY -> snapshot.historyItems
                 LibraryFilter.ALL, LibraryFilter.DOWNLOADS -> snapshot.allCombined
                 LibraryFilter.WATCHING -> snapshot.allCombined.filter {
-                    it.status == "WATCHING" || (!it.isCompleted && it.currentPositionMs > 5000L)
+                    it.mediaId in snapshot.activeContinueWatchingIds
                 }
                 LibraryFilter.TO_BE_WATCHED -> snapshot.fromWatchlist.filter {
-                    it.status == "TO_BE_WATCHED" || (!it.isCompleted && it.currentPositionMs <= 5000L)
+                    it.status == "TO_BE_WATCHED"
                 }
                 LibraryFilter.COMPLETED -> snapshot.allCombined.filter {
                     it.isCompleted || it.status == "COMPLETED"
@@ -796,7 +814,6 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     fun markAsCompleted(item: LibraryItem) {
         viewModelScope.launch {
             repository.markAsCompleted(item.id)
-            repository.updateWatchlistStatus(item.mediaId, "COMPLETED")
         }
     }
 

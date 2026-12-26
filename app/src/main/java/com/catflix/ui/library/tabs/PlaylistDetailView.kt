@@ -3,7 +3,11 @@ package com.catflix.ui.library.tabs
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -31,13 +35,16 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -96,6 +103,8 @@ import com.catflix.ui.theme.LocalWindowDimensions
 import com.catflix.ui.theme.Motion
 import com.catflix.ui.theme.ShapeM
 import com.catflix.ui.theme.ShapeS
+import com.catflix.ui.theme.ShapeXS
+import com.catflix.ui.theme.SkeletonBase
 import com.catflix.ui.theme.adaptiveHorizontalSafePadding
 import com.catflix.ui.theme.animateHeaderVisibilityProgress
 import com.catflix.ui.theme.euthopiarGlassCard
@@ -117,8 +126,10 @@ fun PlaylistDetailView(
     onBack: () -> Unit,
     onResumeAll: () -> Unit,
     onDownloadAll: () -> Unit,
-    onPlayItem: (PlaylistItem, PlaybackHistoryEntity?) -> Unit,
+    onOpenItem: (PlaylistItem, PlaybackHistoryEntity?) -> Unit,
     onDeletePlaylist: ((String) -> Unit)? = null,
+    onEditPlaylist: ((Playlist) -> Unit)? = null,
+    onClearPlaylist: ((String) -> Unit)? = null,
     onRemoveItem: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
     hazeState: HazeState? = null,
@@ -126,7 +137,20 @@ fun PlaylistDetailView(
 ) {
     BackHandler(onBack = onBack)
 
+    // Favorites are the only system list that can contain titles unknown to the local tables.
+    // Resolve their art/title/runtime only once the list is actually on screen.
+    if (playlist.id == "system_favorites") {
+        val context = LocalContext.current
+        LaunchedEffect(playlist.id) {
+            runCatching {
+                com.catflix.data.repository.PlaylistRepository.getInstance(context)
+                    .enrichFavoriteMetadata()
+            }
+        }
+    }
+
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showClearConfirm by remember { mutableStateOf(false) }
     var itemToRemove by remember { mutableStateOf<PlaylistItem?>(null) }
     var showOverflowMenu by remember { mutableStateOf(false) }
     val revealedKeys = remember(playlist.id) { mutableSetOf<Any>() }
@@ -134,10 +158,10 @@ fun PlaylistDetailView(
     if (showDeleteConfirm) {
         EuthopiarGlassDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = "Delete Playlist?",
-            message = "Are you sure you want to delete \"${sanitizeTitle(playlist.title)}\"? This action cannot be undone.",
-            confirmText = "Delete",
-            dismissText = "Cancel",
+            title = stringResource(R.string.library_delete_playlist_title),
+            message = stringResource(R.string.library_delete_playlist_message, sanitizeTitle(playlist.title)),
+            confirmText = stringResource(R.string.library_action_delete),
+            dismissText = stringResource(R.string.action_cancel),
             icon = Icons.Outlined.DeleteOutline,
             isDestructive = true,
             hazeState = hazeState,
@@ -150,14 +174,32 @@ fun PlaylistDetailView(
         )
     }
 
+    if (showClearConfirm && !playlist.isSystem) {
+        EuthopiarGlassDialog(
+            onDismissRequest = { showClearConfirm = false },
+            title = stringResource(R.string.library_clear_playlist_title),
+            message = stringResource(R.string.library_clear_playlist_message, sanitizeTitle(playlist.title)),
+            confirmText = stringResource(R.string.library_clear_playlist),
+            dismissText = stringResource(R.string.action_cancel),
+            icon = Icons.Outlined.DeleteSweep,
+            isDestructive = true,
+            hazeState = hazeState,
+            onConfirm = {
+                showClearConfirm = false
+                onClearPlaylist?.invoke(playlist.id)
+            },
+            onDismiss = { showClearConfirm = false }
+        )
+    }
+
     if (itemToRemove != null) {
         val targetItem = itemToRemove!!
         EuthopiarGlassDialog(
             onDismissRequest = { itemToRemove = null },
             title = stringResource(R.string.ui_remove_from_playlist),
-            message = "Remove \"${sanitizeTitle(targetItem.title)}\" from this playlist?",
-            confirmText = "Remove",
-            dismissText = "Cancel",
+            message = stringResource(R.string.library_playlist_remove_item_message, sanitizeTitle(targetItem.title)),
+            confirmText = stringResource(R.string.library_action_remove),
+            dismissText = stringResource(R.string.action_cancel),
             icon = Icons.Outlined.DeleteOutline,
             isDestructive = true,
             hazeState = hazeState,
@@ -177,6 +219,8 @@ fun PlaylistDetailView(
     val totalRemainingMinutes = remember(playlist.items, historyMap) {
         var totalMinutes = 0
         for (item in playlist.items) {
+            // Pending favorites have no duration yet; they join the total as soon as TMDB answers.
+            if (item.isMetadataPending) continue
             val history = historyMap[item.mediaId]
             if (history != null) {
                 if (!history.isCompleted) {
@@ -194,14 +238,15 @@ fun PlaylistDetailView(
         totalMinutes
     }
 
-    val formattedRemainingTime = remember(totalRemainingMinutes) {
-        if (totalRemainingMinutes >= 60) {
-            val h = totalRemainingMinutes / 60
-            val m = totalRemainingMinutes % 60
-            if (m > 0) "${h}h ${m}m left" else "${h}h left"
-        } else {
-            "${totalRemainingMinutes}m left"
-        }
+    val remainingHours = totalRemainingMinutes / 60
+    val remainingMinutes = totalRemainingMinutes % 60
+    val formattedRemainingTime = when {
+        remainingHours > 0 && remainingMinutes > 0 ->
+            stringResource(R.string.library_playlist_time_left_hm, remainingHours, remainingMinutes)
+        remainingHours > 0 ->
+            stringResource(R.string.library_playlist_time_left_h, remainingHours)
+        else ->
+            stringResource(R.string.library_playlist_time_left_m, totalRemainingMinutes)
     }
 
     val isAmoled = LocalAmoledMode.current
@@ -308,7 +353,11 @@ fun PlaylistDetailView(
 
                         Spacer(modifier = Modifier.height(Dimens.spacing8))
 
-                        val countText = "${playlist.items.size} title${if (playlist.items.size != 1) "s" else ""}"
+                        val countText = if (playlist.items.size == 1) {
+                            stringResource(R.string.library_titles_one)
+                        } else {
+                            stringResource(R.string.library_titles_many, playlist.items.size)
+                        }
                         val metaLine = if (playlist.items.isNotEmpty()) "$countText · $formattedRemainingTime" else countText
                         Text(
                             text = metaLine,
@@ -325,7 +374,10 @@ fun PlaylistDetailView(
                                     historyMap[item.mediaId]?.isCompleted == true
                                 }
                             }
-                            val resumePillLabel = if (allCompleted) "Replay all" else "Resume all"
+                            val resumePillLabel = stringResource(
+                                if (allCompleted) R.string.library_playlist_replay_all
+                                else R.string.library_playlist_resume_all
+                            )
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -410,8 +462,10 @@ fun PlaylistDetailView(
                                 item = item,
                                 history = history,
                                 revealedKeys = revealedKeys,
-                                onClick = { onPlayItem(item, history) },
-                                onLongClick = if (!playlist.isSystem && onRemoveItem != null) {
+                                // Pending favorites show a skeleton and ignore gestures until TMDB
+                                // resolves their metadata.
+                                onClick = { if (!item.isMetadataPending) onOpenItem(item, history) },
+                                onLongClick = if (!playlist.isSystem && onRemoveItem != null && !item.isMetadataPending) {
                                     { itemToRemove = item }
                                 } else null
                             )
@@ -466,7 +520,7 @@ fun PlaylistDetailView(
                     }
                 }
 
-                if (!playlist.isSystem && onDeletePlaylist != null) {
+                if (!playlist.isSystem && (onEditPlaylist != null || onClearPlaylist != null || onDeletePlaylist != null)) {
                     var overflowBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
                     Box(modifier = Modifier.onGloballyPositioned { overflowBounds = it.boundsInRoot() }) {
                         LibraryGlassOverflowButton(
@@ -484,41 +538,109 @@ fun PlaylistDetailView(
                             verticalOffsetPx = with(density) { Dimens.minTouchTarget.roundToPx() },
                             onDismissRequest = { showOverflowMenu = false }
                         ) { inWindowHaze ->
-                            Row(
+                            Column(
                                 modifier = Modifier
-                                    .widthIn(min = 180.dp)
+                                    .widthIn(min = 196.dp)
                                     .euthopiarGlassCard(
                                         shape = ShapeM,
                                         hazeState = inWindowHaze ?: playlistHazeState,
                                         isAmoled = isAmoled,
                                         useSpecularBrush = true
                                     )
-                                    .pressable(
-                                        scaleDown = 0.98f,
-                                        role = Role.Button,
-                                        onClickLabel = "Delete playlist",
-                                        onClick = {
-                                            showOverflowMenu = false
-                                            showDeleteConfirm = true
-                                        }
-                                    )
-                                    .padding(horizontal = Dimens.spacing16, vertical = Dimens.spacing12),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12)
+                                    .padding(vertical = Dimens.spacing4)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.DeleteOutline,
-                                    contentDescription = null,
-                                    tint = EuthopiarColors.DestructiveText,
-                                    modifier = Modifier.size(Dimens.iconM)
-                                )
-                                Text(
-                                    text = stringResource(R.string.ui_delete_playlist),
-                                    style = LibraryTypography.metadata11.copy(
-                                        fontSize = 13.sp,
-                                        color = EuthopiarColors.DestructiveText
-                                    )
-                                )
+                                if (onEditPlaylist != null) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .pressable(
+                                                scaleDown = 0.98f,
+                                                role = Role.Button,
+                                                onClickLabel = stringResource(R.string.library_edit_playlist),
+                                                onClick = {
+                                                    showOverflowMenu = false
+                                                    onEditPlaylist(playlist)
+                                                }
+                                            )
+                                            .padding(horizontal = Dimens.spacing16, vertical = Dimens.spacing12),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Edit,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(Dimens.iconM)
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.library_edit_playlist),
+                                            style = LibraryTypography.metadata11.copy(fontSize = 13.sp, color = Color.White)
+                                        )
+                                    }
+                                }
+
+                                if (onClearPlaylist != null && playlist.items.isNotEmpty()) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .pressable(
+                                                scaleDown = 0.98f,
+                                                role = Role.Button,
+                                                onClickLabel = stringResource(R.string.library_clear_playlist),
+                                                onClick = {
+                                                    showOverflowMenu = false
+                                                    showClearConfirm = true
+                                                }
+                                            )
+                                            .padding(horizontal = Dimens.spacing16, vertical = Dimens.spacing12),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.DeleteSweep,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(Dimens.iconM)
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.library_clear_playlist),
+                                            style = LibraryTypography.metadata11.copy(fontSize = 13.sp, color = Color.White)
+                                        )
+                                    }
+                                }
+
+                                if (onDeletePlaylist != null) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .pressable(
+                                                scaleDown = 0.98f,
+                                                role = Role.Button,
+                                                onClickLabel = stringResource(R.string.ui_delete_playlist),
+                                                onClick = {
+                                                    showOverflowMenu = false
+                                                    showDeleteConfirm = true
+                                                }
+                                            )
+                                            .padding(horizontal = Dimens.spacing16, vertical = Dimens.spacing12),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.DeleteOutline,
+                                            contentDescription = null,
+                                            tint = EuthopiarColors.DestructiveText,
+                                            modifier = Modifier.size(Dimens.iconM)
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.ui_delete_playlist),
+                                            style = LibraryTypography.metadata11.copy(
+                                                fontSize = 13.sp,
+                                                color = EuthopiarColors.DestructiveText
+                                            )
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -542,6 +664,11 @@ private fun StaggeredPlaylistRow(
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
+    if (item.isMetadataPending) {
+        PendingPlaylistRow(index = index, revealedKeys = revealedKeys)
+        return
+    }
+
     val defaultDurationMs = if (item.isTvSeries) 50L * 60000L else ((item.durationMinutes?.toLong() ?: 110L) * 60000L)
     val effectiveDurationMs = if (history != null && history.durationMs > 0L) history.durationMs else defaultDurationMs
 
@@ -554,12 +681,13 @@ private fun StaggeredPlaylistRow(
     val remainingString = if (history != null && !history.isCompleted) {
         val remMs = (effectiveDurationMs - history.currentPositionMs).coerceAtLeast(0L)
         val remM = (remMs / 60000).toInt().coerceAtLeast(1)
-        if (hasProgress) "${remM}m left" else "${remM}m"
+        if (hasProgress) stringResource(R.string.library_playlist_time_left_m, remM)
+        else stringResource(R.string.library_playlist_minutes, remM)
     } else if (history?.isCompleted == true) {
-        "Finished"
+        stringResource(R.string.library_playlist_finished)
     } else {
         val fullM = if (item.isTvSeries) 50 else (item.durationMinutes ?: 110)
-        "${fullM}m"
+        stringResource(R.string.library_playlist_minutes, fullM)
     }
 
     val sublineText = when {
@@ -650,6 +778,87 @@ private fun StaggeredPlaylistRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+
+        LibraryHairlineDivider(
+            modifier = Modifier.padding(start = 68.dp, end = Dimens.spacing16)
+        )
+    }
+}
+
+/**
+ * Skeleton row for a favorite whose metadata has not been resolved yet. Keeps the exact height
+ * of a real row so the list does not jump when TMDB answers, and holds no progress or time.
+ */
+@Composable
+private fun PendingPlaylistRow(
+    index: Int,
+    revealedKeys: MutableSet<Any>
+) {
+    val reduceMotion = LocalReduceMotion.current
+    val pulse = if (reduceMotion) {
+        0.55f
+    } else {
+        val transition = rememberInfiniteTransition(label = "pendingFavPulse")
+        val animated by transition.animateFloat(
+            initialValue = 0.35f,
+            targetValue = 0.85f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 900),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "pendingFavPulseAlpha"
+        )
+        animated
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .gpuStaggeredEntrance(
+                key = "pl_pending_" + index,
+                index = index,
+                revealedKeys = revealedKeys
+            )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(72.dp)
+                .padding(horizontal = Dimens.spacing16),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(width = 40.dp, height = 56.dp)
+                    .clip(ShapeS)
+                    .background(SkeletonBase.copy(alpha = pulse))
+            )
+
+            Spacer(modifier = Modifier.width(Dimens.spacing12))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.62f)
+                        .height(11.dp)
+                        .clip(ShapeXS)
+                        .background(SkeletonBase.copy(alpha = pulse))
+                )
+
+                Spacer(modifier = Modifier.height(Dimens.spacing8))
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.34f)
+                        .height(9.dp)
+                        .clip(ShapeXS)
+                        .background(SkeletonBase.copy(alpha = pulse))
+                )
+            }
         }
 
         LibraryHairlineDivider(

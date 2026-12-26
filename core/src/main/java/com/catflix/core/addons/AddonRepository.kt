@@ -237,8 +237,17 @@ class AddonRepository private constructor(private val context: Context) {
             "https://94c8cb9f702d-brazuca-torrents.baby-beamup.club/manifest.json",
             "https://thepiratebay-plus.strem.fun/manifest.json",
             "https://comet.elfhosted.com/manifest.json",
-            "https://stremio-betor.onrender.com/manifest.json"
+            "https://stremio-betor.onrender.com/manifest.json",
+            // Harbor Community addon repositories
+            "https://harborcommunity.org/manifest.json",
+            "https://harbor-api.vercel.app/manifest.json",
+            // Addons.net repository
+            "https://addons.net/manifest.json"
         )
+
+        /** URLs normalizadas dos addons que o app instala sozinho (nunca removidos por sync externo). */
+        fun defaultManifestUrls(): Set<String> =
+            defaultAddons().map { normalizeAddonUrl(it.manifestUrl) }.toSet()
 
         private fun defaultAddons(): List<ManagedAddon> {
             val defaults = buildList {

@@ -468,6 +468,37 @@ class TraktClient(
     }
 
     /**
+     * Removes episode-granular shows or movies from watched history.
+     * Endpoint: POST /sync/history/remove
+     */
+    suspend fun removeHistoryItems(accessToken: String, payload: TraktHistoryPayload): Result<TraktSyncResponse> = withContext(Dispatchers.IO) {
+        if (accessToken.isBlank()) return@withContext Result.failure(IllegalArgumentException("No access token"))
+        try {
+            val encoded = omitDefaultsJson.encodeToString(payload)
+            val request = Request.Builder()
+                .url("$BASE_URL/sync/history/remove")
+                .header("Content-Type", "application/json")
+                .header("trakt-api-version", "2")
+                .header("trakt-api-key", clientId)
+                .header("Authorization", "Bearer $accessToken")
+                .post(encoded.toRequestBody(jsonMediaType))
+                .build()
+
+            httpClient.newCall(request).execute().use { response ->
+                if (response.isSuccessful || response.code == 200) {
+                    val raw = response.body?.string() ?: ""
+                    val res = json.decodeFromString<TraktSyncResponse>(raw)
+                    Result.success(res)
+                } else {
+                    Result.failure(IOException("Failed to remove from Trakt history: HTTP ${response.code}"))
+                }
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
      * Fetches user custom personal lists.
      * Endpoint: GET /users/me/lists
      */
@@ -520,6 +551,103 @@ class TraktClient(
                     Result.success(items)
                 } else {
                     Result.failure(IOException("Failed to fetch Trakt list items: HTTP ${response.code}"))
+                }
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Fetches official Trakt user favorites for type ("movies" or "shows").
+     * Endpoint: GET /users/me/favorites/{type}
+     */
+    suspend fun getFavorites(
+        accessToken: String,
+        type: String,
+        page: Int = 1,
+        limit: Int = 250
+    ): Result<List<TraktListItem>> = withContext(Dispatchers.IO) {
+        if (accessToken.isBlank()) return@withContext Result.failure(IllegalArgumentException("No access token"))
+        try {
+            val request = Request.Builder()
+                .url("$BASE_URL/users/me/favorites/$type?page=$page&limit=$limit")
+                .header("Content-Type", "application/json")
+                .header("trakt-api-version", "2")
+                .header("trakt-api-key", clientId)
+                .header("Authorization", "Bearer $accessToken")
+                .get()
+                .build()
+
+            httpClient.newCall(request).execute().use { response ->
+                if (response.isSuccessful) {
+                    val raw = response.body?.string() ?: ""
+                    val items = json.decodeFromString<List<TraktListItem>>(raw)
+                    Result.success(items)
+                } else {
+                    Result.failure(IOException("Failed to fetch Trakt favorites ($type): HTTP ${response.code}"))
+                }
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Adds items to official Trakt favorites.
+     * Endpoint: POST /sync/favorites
+     */
+    suspend fun addFavorites(accessToken: String, payload: TraktSyncItemsPayload): Result<TraktSyncResponse> = withContext(Dispatchers.IO) {
+        if (accessToken.isBlank()) return@withContext Result.failure(IllegalArgumentException("No access token"))
+        try {
+            val encoded = omitDefaultsJson.encodeToString(payload)
+            val request = Request.Builder()
+                .url("$BASE_URL/sync/favorites")
+                .header("Content-Type", "application/json")
+                .header("trakt-api-version", "2")
+                .header("trakt-api-key", clientId)
+                .header("Authorization", "Bearer $accessToken")
+                .post(encoded.toRequestBody(jsonMediaType))
+                .build()
+
+            httpClient.newCall(request).execute().use { response ->
+                if (response.isSuccessful || response.code == 201) {
+                    val raw = response.body?.string() ?: ""
+                    val res = json.decodeFromString<TraktSyncResponse>(raw)
+                    Result.success(res)
+                } else {
+                    Result.failure(IOException("Failed to add Trakt favorites: HTTP ${response.code}"))
+                }
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Removes items from official Trakt favorites.
+     * Endpoint: POST /sync/favorites/remove
+     */
+    suspend fun removeFavorites(accessToken: String, payload: TraktSyncItemsPayload): Result<TraktSyncResponse> = withContext(Dispatchers.IO) {
+        if (accessToken.isBlank()) return@withContext Result.failure(IllegalArgumentException("No access token"))
+        try {
+            val encoded = omitDefaultsJson.encodeToString(payload)
+            val request = Request.Builder()
+                .url("$BASE_URL/sync/favorites/remove")
+                .header("Content-Type", "application/json")
+                .header("trakt-api-version", "2")
+                .header("trakt-api-key", clientId)
+                .header("Authorization", "Bearer $accessToken")
+                .post(encoded.toRequestBody(jsonMediaType))
+                .build()
+
+            httpClient.newCall(request).execute().use { response ->
+                if (response.isSuccessful || response.code == 200) {
+                    val raw = response.body?.string() ?: ""
+                    val res = json.decodeFromString<TraktSyncResponse>(raw)
+                    Result.success(res)
+                } else {
+                    Result.failure(IOException("Failed to remove Trakt favorites: HTTP ${response.code}"))
                 }
             }
         } catch (e: Exception) {

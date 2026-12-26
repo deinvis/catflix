@@ -371,6 +371,7 @@ fun MediaDetailsActionSheet(
                             WatchlistCategoryContent(
                                 title = cleanTitle,
                                 currentStatus = watchlistStatus,
+                                isTvSeries = isTvSeries,
                                 onSelectCategory = { statusKey, label ->
                                     onSelectWatchlistCategory?.invoke(statusKey, label)
                                     scope.launch {
@@ -438,11 +439,21 @@ fun MediaDetailsActionSheet(
 private fun WatchlistCategoryContent(
     title: String,
     currentStatus: String?,
+    isTvSeries: Boolean,
     onSelectCategory: (statusKey: String, label: String) -> Unit,
     onNavigateToPlaylist: () -> Unit,
     onRemoveFromWatchlist: () -> Unit
 ) {
-    var selectedCategoryKey by remember(currentStatus) { mutableStateOf(currentStatus) }
+    // Movies never expose WATCHING manually: for them the status is playback-only.
+    var selectedCategoryKey by remember(currentStatus, isTvSeries) {
+        mutableStateOf(
+            when {
+                currentStatus == "WATCHING" && isTvSeries -> "WATCHING"
+                currentStatus == "WATCHING" -> "TO_BE_WATCHED"
+                else -> currentStatus
+            }
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -478,18 +489,15 @@ private fun WatchlistCategoryContent(
         Spacer(modifier = Modifier.height(Dimens.spacing12))
         HorizontalDivider(thickness = Dimens.HairlineWidth, color = EuthopiarGlassTokens.HairlineDivider)
 
-        // Category rows (watched/completed is toggled from the details action row).
-        val categories = listOf(
-            "TO_BE_WATCHED" to stringResource(R.string.library_status_planned),
-            "WATCHING" to stringResource(R.string.library_status_watching)
-        )
+        // Series can be parked in "Assistindo" manually; episodes also promote here on playback.
+        // Movies keep WATCHING as an internal playback-only state.
+        val categories = buildList {
+            if (isTvSeries) add("WATCHING" to stringResource(R.string.library_status_watching))
+            add("TO_BE_WATCHED" to stringResource(R.string.library_status_planned))
+        }
 
         categories.forEach { (key, label) ->
-            val icon = when (key) {
-                "TO_BE_WATCHED" -> LucideIcons.Bookmark
-                "WATCHING" -> LucideIcons.Play
-                else -> Icons.Outlined.Check
-            }
+            val icon = if (key == "WATCHING") LucideIcons.Play else LucideIcons.Bookmark
             val isSelected = selectedCategoryKey == key
 
             SheetActionRow(

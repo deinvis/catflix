@@ -46,12 +46,23 @@ val defaultAvatarPresets = listOf(
     ProfileAvatarPreset("default6", "Default 6"),
     ProfileAvatarPreset("default7", "Default 7"),
     ProfileAvatarPreset("default8", "Default 8"),
+    ProfileAvatarPreset("default9", "Default 9"),
+    ProfileAvatarPreset("default10", "Default 10"),
+    ProfileAvatarPreset("default11", "Default 11"),
+    ProfileAvatarPreset("default12", "Default 12"),
+    ProfileAvatarPreset("rutz_1", "Rutz 1"),
+    ProfileAvatarPreset("rutz_2", "Rutz 2"),
+    ProfileAvatarPreset("nath_1", "Nath 1"),
+    ProfileAvatarPreset("bagi_2", "Bagi 2"),
+    ProfileAvatarPreset("bagi_3", "Bagi 3"),
+    ProfileAvatarPreset("lipe_1", "Lipe 1"),
+    ProfileAvatarPreset("lipe_2", "Lipe 2"),
 )
 
 private val VALID_DEFAULT_AVATAR_IDS = defaultAvatarPresets.map { it.id }.toSet()
 
 /**
- * Normalizes a profile avatar ID onto the current `default1..default8` asset set.
+ * Normalizes a profile avatar ID onto the current `default1..default12` asset set.
  * Preserves custom user photos (`custom:`, `file://`, `content://`, `/`).
  * Switches removed previous default presets (`avatar_1..avatar_8`, legacy names, blank/unknown) cleanly to `default1`.
  */
@@ -100,6 +111,14 @@ fun getAvatarGlowColor(avatarId: String): Color {
         "default6" -> Color(0xFFFFD700) // Gold
         "default7" -> Color(0xFF3D5AFE) // Electric Blue
         "default8" -> Color(0xFFFF4081) // Hot Pink
+        "default9" -> Color(0xFF00B0FF) // Waterfall Blue
+        "default10" -> Color(0xFFEC407A) // Soft Rose
+        "default11" -> Color(0xFF5C6BC0) // Denim Indigo
+        "default12" -> Color(0xFFFFA726) // Cafe Amber
+        "rutz_1", "rutz_2" -> Color(0xFFE50914)
+        "nath_1" -> Color(0xFF00E5FF)
+        "bagi_2", "bagi_3" -> Color(0xFFFF9100)
+        "lipe_1", "lipe_2" -> Color(0xFF00E676)
         else -> Color(0xFFD4AF37) // Custom uploaded photo ambient gold
     }
 }

@@ -1,3 +1,82 @@
+## Catflix v1.0.42
+
+- **Favoritos (Biblioteca → Listas):** A lista passa a ser montada pela união dos favoritos salvos com a watchlist, o histórico e os metadados do TMDB, mantendo **todos** os títulos favoritados na ordem original. Títulos ainda sem metadados aparecem como linha skeleton (sem toque) e são preenchidos quando o TMDB responde — a consulta acontece apenas ao abrir a lista, nunca em segundo plano.
+- **Favoritos — Tempo restante:** O total de tempo restante recalcula automaticamente conforme as durações reais chegam, em vez de ficar travado em 0min.
+- **Listas — Badge "Salvos":** O contador passa a exibir a soma de filmes + séries salvos, e não apenas o subfiltro ativo.
+- **Assistindo — Séries:** "Assistindo" agora é um estado selecionável em séries na folha de Minha lista, e o botão reflete esse estado. Filmes permanecem sem escolha manual: o estado existe só por reprodução real.
+- **Assistindo — Inserção automática:** Assistir ou marcar um episódio de uma série que nunca esteve em Minha lista insere a série automaticamente com status "Assistindo".
+- **Sincronização com trackers:** Trakt recebe "Para ver" e "Assistindo" na watchlist; Simkl separa `watching` e `plantowatch`, move entre as listas ao trocar de estado e agora também reconcilia a lista `watching` no pull, além de remover do Simkl quando o título sai de Minha lista; Stremio recebe apenas a linha na biblioteca, sem estado.
+- **Version Bump:** versionCode `73` → `74`, versionName `"1.0.41"` → `"1.0.42"`.
+
+---
+
+## Catflix v1.0.41
+
+- **Configurações — Botão Sincronizar (Stremio):** Ajustado o alinhamento, espaçamento horizontal e estado de sincronização do botão na integração do Stremio, eliminando o desalinhamento visual do texto.
+- **Version Bump:** versionCode `72` → `73`, versionName `"1.0.40"` → `"1.0.41"`.
+
+---
+
+## Catflix v1.0.39
+
+- **Avatares — Remoção do nath_2:** Removido o arquivo e a referência do avatar `nath_2` nas opções de perfil.
+- **Version Bump:** versionCode `70` → `71`, versionName `"1.0.38"` → `"1.0.39"`.
+
+---
+
+## Catflix v1.0.38
+
+- **Novos Avatares:** Adicionados novos avatares personalizados (`rutz_1`, `rutz_2`, `nath_1`, `nath_2`, `bagi_2`, `bagi_3`, `lipe_1`, `lipe_2`) à lista de avatares disponíveis para seleção nos perfis de usuário.
+- **Version Bump:** versionCode `69` → `70`, versionName `"1.0.37"` → `"1.0.38"`.
+
+---
+
+## Catflix v1.0.37
+
+- **Barra inferior — Avatar do perfil:** Aumentado o tamanho do ícone do avatar na barra de navegação inferior para maior destaque e proporção visual.
+- **Política de Privacidade:** Adicionada e traduzida a página de política de privacidade (`privacy/index.html`) para o Catflix em português.
+- **Version Bump:** versionCode `68` → `69`, versionName `"1.0.36"` → `"1.0.37"`.
+
+---
+
+## Catflix v1.0.35
+
+- **Favoritos e Assistidos:** Ao desmarcar um título como assistido, o status de favorito também é desmarcado automaticamente caso estivesse favoritado.
+- **Minha Lista & Progresso:** Marcar um conteúdo como assistido ou reproduzi-lo não insere mais automaticamente conteúdos fora da watchlist na "Minha Lista". O estado da lista só se altera para conteúdos que já estão na watchlist ou em playlists.
+- **Version Bump:** versionCode `66` → `67`, versionName `"1.0.34"` → `"1.0.35"`.
+
+---
+
+## Catflix v1.0.33
+
+- **Trakt Sync — Favoritos oficiais:** Implementada a sincronização bidirecional completa com os favoritos oficiais do Trakt (`GET/POST /users/me/favorites` e `/sync/favorites`), permitindo importar e exportar favoritos de filmes e séries nativamente.
+- **Trakt Sync — Histórico de Episódios:** Corrigido o histórico de sincronização do Trakt que filtrava apenas filmes (`type = "movies"`), permitindo agora a sincronização completa de episódios assistidos de séries.
+- **Library & Sync — Notificação de Conclusão:** A marcação de episódios assistidos agora dispara automaticamente a sincronização do histórico com o Trakt e Simkl em tempo real.
+- **Version Bump:** versionCode `64` → `65`, versionName `"1.0.32"` → `"1.0.33"`.
+
+---
+
+## Catflix v1.0.32
+
+- **Addons — Integração Harbor Community & Addons.net:** Adicionados repositórios de addons do Harbor Community e do Addons.net ao Catflix. Agora os usuários podem instalar addons de conteúdo direto do app, incluindo addons do Harbor Community, Addons.net e outras lojas de addons Stremio. Os addons são sincronizados com a conta do usuário quando logado.
+- **Addons — Novos addons padrão:** Incluídos URLs de manifest do Harbor Community (`https://harborcommunity.org/manifest.json` e `https://harbor-api.vercel.app/manifest.json`) e Addons.net (`https://addons.net/manifest.json`) na lista padrão de addons.
+- **Version Bump:** versionCode `63` → `64`, versionName `"1.0.31"` → `"1.0.32"`.
+
+---
+
+## Catflix v1.0.30
+
+- **Supabase & Trakt Sync:** Corrigido o sync de favoritos no Supabase (mesclagem de `favorite_media_ids`) e adicionado suporte a sincronização dos **Favoritos oficiais do Trakt** (`/users/me/favorites`), além de listas personalizadas ("Favorites" e "Favoritos").
+- **Persistência ao desmarcar episódios/séries:** Ao desmarcar episódios, temporadas ou a série inteira como não assistidos, o aplicativo agora remove do histórico do Trakt/Supabase e impede que o sync sob demanda re-marque os episódios ao reabrir a tela.
+- **Sinopse dos episódios sem duplicação:** Exibição da sinopse adicionada nos cards de rolagem lateral e corrigida na visão em lista (ao expandir o card, a sinopse não é mais duplicada).
+- **Home — Ordem da Watchlist:** A lista de filmes ("Sua lista de filmes") agora é exibida acima da lista de séries ("Sua lista de séries") na tela inicial.
+- **Home — Long-press em "Continuar assistindo":** Exibe menu focado em 3 ações: **Marcar como assistido**, **Ver detalhes** e **Remover**.
+- **Long-press — Compartilhar:** Removido o botão de Compartilhar do menu de long-press nos cards normais.
+- **Detalhes de Séries — Long-press em episódios:** Menu de ações ao pressionar episódios com opções para marcar/desmarcar episódio, temporada inteira ou série completa.
+- **Version Bump:** versionCode `61` → `62`, versionName `"1.0.29"` → `"1.0.30"`.
+
+---
+
 ## Catflix v1.0.29
 
 - **Build Fix:** Fixed Kotlin DSL plugin syntax in `build.gradle.kts` and missing imports/references in `MediaDetailsLayoutPresets.kt` (`tvFocusable`, `LiquidGlassVariant`, `glassElevationShadow`) and `HomeViewModel.kt` (`history.provider`).

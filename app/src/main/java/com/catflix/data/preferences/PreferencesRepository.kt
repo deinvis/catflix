@@ -190,6 +190,10 @@ class PreferencesRepository private constructor(private val context: Context) {
         val LAST_MEDIA_SYNC_TIMESTAMP = longPreferencesKey("last_media_sync_timestamp")
         val TRAKT_LAST_SYNC_TIMESTAMP = longPreferencesKey("trakt_last_sync_timestamp")
         val SIMKL_LAST_SYNC_TIMESTAMP = longPreferencesKey("simkl_last_sync_timestamp")
+        val STREMIO_AUTH_KEY = stringPreferencesKey("stremio_auth_key")
+        val STREMIO_USER_EMAIL = stringPreferencesKey("stremio_user_email")
+        val STREMIO_SYNC_ENABLED = booleanPreferencesKey("stremio_sync_enabled")
+        val STREMIO_LAST_SYNC_TIMESTAMP = longPreferencesKey("stremio_last_sync_timestamp")
 
 
         // 1.3 Player Automations & External Subtitles
@@ -948,6 +952,14 @@ class PreferencesRepository private constructor(private val context: Context) {
         }
     }
 
+    private fun pushCloudCredentialKeys(keys: Set<String>) {
+        runCatching { com.catflix.data.sync.supabase.SupabaseSyncManager.getInstance(context).pushCloudCredentialKeys(keys) }
+    }
+
+    private fun clearCloudCredentialKeys(keys: Set<String>) {
+        runCatching { com.catflix.data.sync.supabase.SupabaseSyncManager.getInstance(context).clearCloudCredentialKeys(keys) }
+    }
+
     // Trakt Preferences
     val traktAccessToken: Flow<String> = context.preferencesDataStore.data.map { it[PreferencesKeys.TRAKT_ACCESS_TOKEN] ?: "" }.distinctUntilChanged()
     val traktRefreshToken: Flow<String> = context.preferencesDataStore.data.map { it[PreferencesKeys.TRAKT_REFRESH_TOKEN] ?: "" }.distinctUntilChanged()
@@ -960,6 +972,7 @@ class PreferencesRepository private constructor(private val context: Context) {
             prefs[PreferencesKeys.TRAKT_REFRESH_TOKEN] = refreshToken
             prefs[PreferencesKeys.TRAKT_USERNAME] = username
         }
+        pushCloudCredentialKeys(setOf("trakt_access_token", "trakt_refresh_token", "trakt_username"))
     }
 
     suspend fun clearTraktAuth() {
@@ -969,6 +982,7 @@ class PreferencesRepository private constructor(private val context: Context) {
             prefs.remove(PreferencesKeys.TRAKT_USERNAME)
             prefs[PreferencesKeys.TRAKT_LAST_SYNC_TIMESTAMP] = 0L
         }
+        clearCloudCredentialKeys(setOf("trakt_access_token", "trakt_refresh_token", "trakt_username"))
     }
 
     suspend fun setTraktScrobbleEnabled(enabled: Boolean) {
@@ -992,6 +1006,7 @@ class PreferencesRepository private constructor(private val context: Context) {
 
     suspend fun setSimklAuth(token: String) {
         context.preferencesDataStore.edit { it[PreferencesKeys.SIMKL_ACCESS_TOKEN] = token }
+        pushCloudCredentialKeys(setOf("simkl_access_token"))
     }
 
     suspend fun clearSimklAuth() {
@@ -999,6 +1014,7 @@ class PreferencesRepository private constructor(private val context: Context) {
             prefs.remove(PreferencesKeys.SIMKL_ACCESS_TOKEN)
             prefs[PreferencesKeys.SIMKL_LAST_SYNC_TIMESTAMP] = 0L
         }
+        clearCloudCredentialKeys(setOf("simkl_access_token"))
     }
 
     suspend fun setSimklScrobbleEnabled(enabled: Boolean) {
@@ -1086,6 +1102,49 @@ class PreferencesRepository private constructor(private val context: Context) {
 
     suspend fun setSimklLastSyncTimestamp(timestamp: Long) {
         context.preferencesDataStore.edit { it[PreferencesKeys.SIMKL_LAST_SYNC_TIMESTAMP] = timestamp }
+    }
+
+    // Stremio Preferences
+    val stremioAuthKey: Flow<String> = context.preferencesDataStore.data.map {
+        it[PreferencesKeys.STREMIO_AUTH_KEY] ?: ""
+    }.distinctUntilChanged()
+
+    val stremioUserEmail: Flow<String> = context.preferencesDataStore.data.map {
+        it[PreferencesKeys.STREMIO_USER_EMAIL] ?: ""
+    }.distinctUntilChanged()
+
+    val stremioSyncEnabled: Flow<Boolean> = context.preferencesDataStore.data.map {
+        it[PreferencesKeys.STREMIO_SYNC_ENABLED] ?: true
+    }.distinctUntilChanged()
+
+    val stremioLastSyncTimestamp: Flow<Long> = context.preferencesDataStore.data.map {
+        it[PreferencesKeys.STREMIO_LAST_SYNC_TIMESTAMP] ?: 0L
+    }.distinctUntilChanged()
+
+    suspend fun setStremioAuth(authKey: String, email: String) {
+        context.preferencesDataStore.edit { prefs ->
+            prefs[PreferencesKeys.STREMIO_AUTH_KEY] = authKey
+            prefs[PreferencesKeys.STREMIO_USER_EMAIL] = email
+            prefs[PreferencesKeys.STREMIO_SYNC_ENABLED] = true
+        }
+        pushCloudCredentialKeys(setOf("stremio_auth_key", "stremio_user_email", "stremio_sync_enabled"))
+    }
+
+    suspend fun clearStremioAuth() {
+        context.preferencesDataStore.edit { prefs ->
+            prefs.remove(PreferencesKeys.STREMIO_AUTH_KEY)
+            prefs.remove(PreferencesKeys.STREMIO_USER_EMAIL)
+            prefs[PreferencesKeys.STREMIO_LAST_SYNC_TIMESTAMP] = 0L
+        }
+        clearCloudCredentialKeys(setOf("stremio_auth_key", "stremio_user_email", "stremio_sync_enabled"))
+    }
+
+    suspend fun setStremioSyncEnabled(enabled: Boolean) {
+        context.preferencesDataStore.edit { it[PreferencesKeys.STREMIO_SYNC_ENABLED] = enabled }
+    }
+
+    suspend fun setStremioLastSyncTimestamp(timestamp: Long) {
+        context.preferencesDataStore.edit { it[PreferencesKeys.STREMIO_LAST_SYNC_TIMESTAMP] = timestamp }
     }
 
 
@@ -1397,13 +1456,16 @@ class PreferencesRepository private constructor(private val context: Context) {
         .distinctUntilChanged()
 
     suspend fun toggleFavorite(mediaId: String) {
+        var isNowFavorite = false
         context.preferencesDataStore.edit { preferences ->
             val raw = preferences[PreferencesKeys.FAVORITE_MEDIA_IDS] ?: ""
             val current = if (raw.isBlank()) emptySet() else raw.split(",").filter { it.isNotBlank() }.toSet()
             val updated = if (mediaId in current) current - mediaId else current + mediaId
+            isNowFavorite = mediaId in updated
             preferences[PreferencesKeys.FAVORITE_MEDIA_IDS] = updated.joinToString(",")
         }
         com.catflix.data.sync.supabase.SupabaseSyncManager.getInstance(context).scheduleSync()
+        com.catflix.data.sync.MediaSyncManager.getInstance(context).notifyFavoriteToggled(mediaId, isFavorite = isNowFavorite)
     }
 
     suspend fun setFavorite(mediaId: String, isFavorite: Boolean) {
@@ -1414,6 +1476,7 @@ class PreferencesRepository private constructor(private val context: Context) {
             preferences[PreferencesKeys.FAVORITE_MEDIA_IDS] = updated.joinToString(",")
         }
         com.catflix.data.sync.supabase.SupabaseSyncManager.getInstance(context).scheduleSync()
+        com.catflix.data.sync.MediaSyncManager.getInstance(context).notifyFavoriteToggled(mediaId, isFavorite = isFavorite)
     }
 
     suspend fun setFavoritesBatch(mediaIds: Collection<String>, isFavorite: Boolean) {
@@ -2186,6 +2249,16 @@ class PreferencesRepository private constructor(private val context: Context) {
             if (urls.isNotEmpty()) result["repository_urls"] = urls.joinToString(",")
         }
         result["disabled_plugins"] = (prefs[PreferencesKeys.DISABLED_PLUGINS] ?: emptySet()).sorted().joinToString(",")
+        // Account sessions synced across the user's devices via Supabase settings
+        prefs[PreferencesKeys.TRAKT_ACCESS_TOKEN]?.takeIf { it.isNotBlank() }?.let { result["trakt_access_token"] = it }
+        prefs[PreferencesKeys.TRAKT_REFRESH_TOKEN]?.takeIf { it.isNotBlank() }?.let { result["trakt_refresh_token"] = it }
+        prefs[PreferencesKeys.TRAKT_USERNAME]?.takeIf { it.isNotBlank() }?.let { result["trakt_username"] = it }
+        prefs[PreferencesKeys.SIMKL_ACCESS_TOKEN]?.takeIf { it.isNotBlank() }?.let { result["simkl_access_token"] = it }
+        prefs[PreferencesKeys.STREMIO_AUTH_KEY]?.takeIf { it.isNotBlank() }?.let {
+            result["stremio_auth_key"] = it
+            result["stremio_sync_enabled"] = (prefs[PreferencesKeys.STREMIO_SYNC_ENABLED] ?: true).toString()
+        }
+        prefs[PreferencesKeys.STREMIO_USER_EMAIL]?.takeIf { it.isNotBlank() }?.let { result["stremio_user_email"] = it }
         return result
     }
 
@@ -2314,16 +2387,12 @@ class PreferencesRepository private constructor(private val context: Context) {
             }
 
             settings["favorite_media_ids"]?.let { remoteFavsRaw ->
-                if (isInitialRestore) {
-                    val localFavsRaw = prefs[PreferencesKeys.FAVORITE_MEDIA_IDS] ?: ""
-                    val mergedFavs = (localFavsRaw.split(",") + remoteFavsRaw.split(","))
-                        .map { it.trim() }
-                        .filter { it.isNotEmpty() }
-                        .toSet()
-                    prefs[PreferencesKeys.FAVORITE_MEDIA_IDS] = mergedFavs.joinToString(",")
-                } else {
-                    prefs[PreferencesKeys.FAVORITE_MEDIA_IDS] = remoteFavsRaw
-                }
+                val localFavsRaw = prefs[PreferencesKeys.FAVORITE_MEDIA_IDS] ?: ""
+                val mergedFavs = (localFavsRaw.split(",") + remoteFavsRaw.split(","))
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .toSet()
+                prefs[PreferencesKeys.FAVORITE_MEDIA_IDS] = mergedFavs.joinToString(",")
             }
 
             settings["media_reactions"]?.let { remoteReactions ->
@@ -2366,6 +2435,39 @@ class PreferencesRepository private constructor(private val context: Context) {
             settings["hidden_default_avatar_ids"]?.let { hiddenCsv ->
                 val hiddenIds = hiddenCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
                 prefs[PreferencesKeys.HIDDEN_DEFAULT_AVATAR_IDS] = hiddenIds
+            }
+
+            // Account sessions synced across devices (blank value = explicit disconnect)
+            settings["trakt_access_token"]?.let {
+                if (it.isBlank()) prefs.remove(PreferencesKeys.TRAKT_ACCESS_TOKEN)
+                else prefs[PreferencesKeys.TRAKT_ACCESS_TOKEN] = it
+            }
+            settings["trakt_refresh_token"]?.let {
+                if (it.isBlank()) prefs.remove(PreferencesKeys.TRAKT_REFRESH_TOKEN)
+                else prefs[PreferencesKeys.TRAKT_REFRESH_TOKEN] = it
+            }
+            settings["trakt_username"]?.let {
+                if (it.isBlank()) prefs.remove(PreferencesKeys.TRAKT_USERNAME)
+                else prefs[PreferencesKeys.TRAKT_USERNAME] = it
+            }
+            settings["simkl_access_token"]?.let {
+                if (it.isBlank()) prefs.remove(PreferencesKeys.SIMKL_ACCESS_TOKEN)
+                else prefs[PreferencesKeys.SIMKL_ACCESS_TOKEN] = it
+            }
+            settings["stremio_auth_key"]?.let {
+                if (it.isBlank()) {
+                    prefs.remove(PreferencesKeys.STREMIO_AUTH_KEY)
+                    prefs.remove(PreferencesKeys.STREMIO_USER_EMAIL)
+                } else {
+                    prefs[PreferencesKeys.STREMIO_AUTH_KEY] = it
+                }
+            }
+            settings["stremio_user_email"]?.let {
+                if (it.isBlank()) prefs.remove(PreferencesKeys.STREMIO_USER_EMAIL)
+                else prefs[PreferencesKeys.STREMIO_USER_EMAIL] = it
+            }
+            settings["stremio_sync_enabled"]?.toBooleanStrictOrNull()?.let {
+                prefs[PreferencesKeys.STREMIO_SYNC_ENABLED] = it
             }
         }
     }

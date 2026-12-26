@@ -1459,4 +1459,24 @@
     <string name="ui_browse_folder">Buscar carpeta</string>
     <string name="ui_default_audio_language">Idioma de audio predeterminado</string>
     <string name="ui_keep_bookmarks_synchronized_between_catflix_and_">Mantén los marcadores sincronizados entre CATFLIX y Trakt</string>
+    <string name="ui_addon_store_title">Tienda de addons</string>
+    <string name="ui_addon_store_subtitle">Explora e instala addons de Stremio con un toque</string>
+    <string name="library_system_watchlist">Mi lista</string>
+    <string name="library_system_continue">Continuar viendo</string>
+    <string name="library_system_favorites">Favoritos</string>
+    <string name="library_edit_playlist">Editar lista</string>
+    <string name="library_playlist_name_required">Escribe un nombre para la lista</string>
+    <string name="library_playlist_name_duplicate">Ya tienes una lista con ese nombre</string>
+    <string name="library_clear_playlist">Vaciar lista</string>
+    <string name="library_clear_playlist_title">¿Vaciar lista?</string>
+    <string name="library_clear_playlist_message">¿Quitar todos los títulos de \"%1$s\"? La lista se conservará.</string>
+    <string name="library_playlist_remove_item_message">¿Quitar \"%1$s\" de esta lista?</string>
+    <string name="library_playlist_time_left_hm">Quedan %1$dh %2$dmin</string>
+    <string name="library_playlist_time_left_h">Quedan %1$dh</string>
+    <string name="library_playlist_time_left_m">Quedan %1$dmin</string>
+    <string name="library_playlist_minutes">%1$dmin</string>
+    <string name="library_playlist_resume_all">Continuar todo</string>
+    <string name="library_playlist_replay_all">Ver todo de nuevo</string>
+    <string name="library_playlist_finished">Completado</string>
+    <string name="library_playlist_options">Opciones de la lista</string>
 </resources>

@@ -1461,4 +1461,24 @@
     <string name="library_empty_watching_title">Sua fila de assistindo está vazia</string>
     <string name="home_marked_watched">Marcado como assistido</string>
     <string name="home_marked_unwatched">Marcado como não assistido</string>
+    <string name="ui_addon_store_title">Loja de addons</string>
+    <string name="ui_addon_store_subtitle">Explore e instale addons do Stremio com um toque</string>
+    <string name="library_system_watchlist">Minha lista</string>
+    <string name="library_system_continue">Continuar assistindo</string>
+    <string name="library_system_favorites">Favoritos</string>
+    <string name="library_edit_playlist">Editar lista</string>
+    <string name="library_playlist_name_required">Digite um nome para a lista</string>
+    <string name="library_playlist_name_duplicate">Você já tem uma lista com esse nome</string>
+    <string name="library_clear_playlist">Limpar lista</string>
+    <string name="library_clear_playlist_title">Limpar lista?</string>
+    <string name="library_clear_playlist_message">Remover todos os títulos de \"%1$s\"? A lista será mantida.</string>
+    <string name="library_playlist_remove_item_message">Remover \"%1$s\" desta lista?</string>
+    <string name="library_playlist_time_left_hm">%1$dh %2$dmin restantes</string>
+    <string name="library_playlist_time_left_h">%1$dh restantes</string>
+    <string name="library_playlist_time_left_m">%1$dmin restantes</string>
+    <string name="library_playlist_minutes">%1$dmin</string>
+    <string name="library_playlist_resume_all">Retomar tudo</string>
+    <string name="library_playlist_replay_all">Rever tudo</string>
+    <string name="library_playlist_finished">Concluído</string>
+    <string name="library_playlist_options">Opções da lista</string>
 </resources>

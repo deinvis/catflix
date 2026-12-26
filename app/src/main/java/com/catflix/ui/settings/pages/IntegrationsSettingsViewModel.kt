@@ -4,16 +4,21 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.catflix.data.preferences.PreferencesRepository
+import com.catflix.data.stremio.StremioSyncManager
 import com.catflix.data.sync.MediaSyncManager
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class IntegrationsSettingsViewModel(application: Application) : AndroidViewModel(application) {
 
     private val prefs = PreferencesRepository.getInstance(application)
     private val syncManager = MediaSyncManager.getInstance(application)
+    private val stremioSync = StremioSyncManager.getInstance(application)
 
     private val _traktAccessToken = MutableStateFlow("")
     val traktAccessToken: StateFlow<String> = _traktAccessToken.asStateFlow()
@@ -57,6 +62,40 @@ class IntegrationsSettingsViewModel(application: Application) : AndroidViewModel
     private val _simklLastSyncTimestamp = MutableStateFlow(0L)
     val simklLastSyncTimestamp: StateFlow<Long> = _simklLastSyncTimestamp.asStateFlow()
 
+    // ── Stremio (sincronização da coleção de addons) ─────────────────────────
+    private val _stremioAuthKey = MutableStateFlow("")
+    val stremioAuthKey: StateFlow<String> = _stremioAuthKey.asStateFlow()
+
+    private val _stremioUserEmail = MutableStateFlow("")
+    val stremioUserEmail: StateFlow<String> = _stremioUserEmail.asStateFlow()
+
+    private val _stremioSyncEnabled = MutableStateFlow(true)
+    val stremioSyncEnabled: StateFlow<Boolean> = _stremioSyncEnabled.asStateFlow()
+
+    private val _stremioLastSyncTimestamp = MutableStateFlow(0L)
+    val stremioLastSyncTimestamp: StateFlow<Long> = _stremioLastSyncTimestamp.asStateFlow()
+
+    /** Biblioteca (MediaSyncManager) e addons (StremioSyncManager) somam o mesmo status. */
+    val isStremioSyncing: StateFlow<Boolean> = combine(
+        stremioSync.isSyncing,
+        syncManager.isStremioSyncing
+    ) { addons, library -> addons || library }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val stremioStatusMessage: StateFlow<String?> = combine(
+        stremioSync.syncStatus,
+        syncManager.stremioStatusMessage
+    ) { addons, library -> library ?: addons }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val stremioSyncError: StateFlow<String?> = combine(
+        stremioSync.syncError,
+        syncManager.stremioSyncError
+    ) { addons, library -> library ?: addons }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val stremioSyncedAddonCount: StateFlow<Int> = stremioSync.lastSyncedAddonCount
+
     val isSyncing: StateFlow<Boolean> = syncManager.isSyncing
     val isTraktSyncing: StateFlow<Boolean> = syncManager.isTraktSyncing
     val isSimklSyncing: StateFlow<Boolean> = syncManager.isSimklSyncing
@@ -83,6 +122,11 @@ class IntegrationsSettingsViewModel(application: Application) : AndroidViewModel
         viewModelScope.launch { prefs.lastMediaSyncTimestamp.collect { _lastSyncTimestamp.value = it } }
         viewModelScope.launch { prefs.traktLastSyncTimestamp.collect { _traktLastSyncTimestamp.value = it } }
         viewModelScope.launch { prefs.simklLastSyncTimestamp.collect { _simklLastSyncTimestamp.value = it } }
+
+        viewModelScope.launch { prefs.stremioAuthKey.collect { _stremioAuthKey.value = it } }
+        viewModelScope.launch { prefs.stremioUserEmail.collect { _stremioUserEmail.value = it } }
+        viewModelScope.launch { prefs.stremioSyncEnabled.collect { _stremioSyncEnabled.value = it } }
+        viewModelScope.launch { prefs.stremioLastSyncTimestamp.collect { _stremioLastSyncTimestamp.value = it } }
     }
 
     fun triggerSyncNow() {
@@ -173,6 +217,41 @@ class IntegrationsSettingsViewModel(application: Application) : AndroidViewModel
             prefs.clearTraktAuth()
             prefs.setTraktScrobbleEnabled(false)
         }
+    }
+
+    // ── Stremio ──────────────────────────────────────────────────────────────
+    fun connectStremio(email: String, password: String, onResult: (String?) -> Unit) {
+        viewModelScope.launch {
+            val result = stremioSync.login(email.trim(), password)
+            if (result.isSuccess) {
+                syncManager.syncStremioNow()
+            }
+            onResult(result.exceptionOrNull()?.message)
+        }
+    }
+
+    fun triggerStremioSyncNow() {
+        viewModelScope.launch {
+            stremioSync.syncAll()
+            syncManager.syncStremioNow()
+        }
+    }
+
+    fun setStremioSyncEnabled(enabled: Boolean) {
+        _stremioSyncEnabled.value = enabled
+        viewModelScope.launch {
+            prefs.setStremioSyncEnabled(enabled)
+            if (enabled) {
+                stremioSync.syncAll()
+                syncManager.syncStremioNow()
+            }
+        }
+    }
+
+    fun disconnectStremio() {
+        _stremioAuthKey.value = ""
+        _stremioUserEmail.value = ""
+        viewModelScope.launch { stremioSync.logout() }
     }
 
     fun disconnectSimkl() {

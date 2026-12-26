@@ -592,6 +592,9 @@ fun HomeScreen(
                                                     )
                                                 }
                                             },
+                                            onItemLongClick = { history ->
+                                                continueWatchingActionItem = history
+                                            },
                                             onDeleteItem = { item ->
                                                 viewModel.requestRemoveFromContinueWatchingWithUndo(
                                                     id = item.id,
@@ -626,37 +629,7 @@ fun HomeScreen(
                                 }
                             }
 
-                            // 3.5 Watchlist rows, split by type (series first, then movies)
-                            if (watchlistSeriesItems.isNotEmpty()) {
-                                item(key = "watchlist_series_row", contentType = "watchlist") {
-                                    ContentRow(
-                                        row = com.catflix.core.model.CatalogRow(
-                                            title = stringResource(R.string.home_watchlist_series_title),
-                                            items = watchlistSeriesItems,
-                                            subtitle = stringResource(R.string.home_watchlist_series_subtitle),
-                                            eyebrow = stringResource(R.string.home_watchlist_eyebrow)
-                                        ),
-                                        sectionLabelStyle = sectionLabelStyle,
-                                        onItemClick = { onMediaClick(it) },
-                                        onItemLongClick = { quickActionItem = it },
-                                        modifier = Modifier
-                                            .animateItem(
-                                                fadeInSpec = null,
-                                                fadeOutSpec = null,
-                                                placementSpec = if (isReducedMotion) {
-                                                    QuietRecedeMotionTokens.ReduceMotionPlacementSpec
-                                                } else {
-                                                    spring(dampingRatio = 1.0f, stiffness = 280f)
-                                                }
-                                            )
-                                            .gpuStaggeredEntrance(
-                                                key = "persistent_watchlist_series",
-                                                index = 1,
-                                                revealedKeys = revealedRowKeys
-                                            )
-                                    )
-                                }
-                            }
+                            // 3.5 Watchlist rows, split by type (movies first, then series)
                             if (watchlistMovieItems.isNotEmpty()) {
                                 item(key = "watchlist_movies_row", contentType = "watchlist") {
                                     ContentRow(
@@ -681,6 +654,36 @@ fun HomeScreen(
                                             )
                                             .gpuStaggeredEntrance(
                                                 key = "persistent_watchlist_movies",
+                                                index = 1,
+                                                revealedKeys = revealedRowKeys
+                                            )
+                                    )
+                                }
+                            }
+                            if (watchlistSeriesItems.isNotEmpty()) {
+                                item(key = "watchlist_series_row", contentType = "watchlist") {
+                                    ContentRow(
+                                        row = com.catflix.core.model.CatalogRow(
+                                            title = stringResource(R.string.home_watchlist_series_title),
+                                            items = watchlistSeriesItems,
+                                            subtitle = stringResource(R.string.home_watchlist_series_subtitle),
+                                            eyebrow = stringResource(R.string.home_watchlist_eyebrow)
+                                        ),
+                                        sectionLabelStyle = sectionLabelStyle,
+                                        onItemClick = { onMediaClick(it) },
+                                        onItemLongClick = { quickActionItem = it },
+                                        modifier = Modifier
+                                            .animateItem(
+                                                fadeInSpec = null,
+                                                fadeOutSpec = null,
+                                                placementSpec = if (isReducedMotion) {
+                                                    QuietRecedeMotionTokens.ReduceMotionPlacementSpec
+                                                } else {
+                                                    spring(dampingRatio = 1.0f, stiffness = 280f)
+                                                }
+                                            )
+                                            .gpuStaggeredEntrance(
+                                                key = "persistent_watchlist_series",
                                                 index = 2,
                                                 revealedKeys = revealedRowKeys
                                             )

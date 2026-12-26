@@ -171,7 +171,8 @@ class MediaDetailsViewModel(
         watchlistObserverJob?.cancel()
         watchlistObserverJob = viewModelScope.launch {
             libraryRepository.getWatchlistEntity(mediaId).collect { entity ->
-                _watchlistStatus.value = entity?.status
+                // "WATCHING" is internal playback state, not a manual list category.
+                _watchlistStatus.value = if (entity?.status == "WATCHING") "TO_BE_WATCHED" else entity?.status
                 _isWatchlist.value = entity != null
             }
         }
@@ -537,19 +538,7 @@ class MediaDetailsViewModel(
         val isCurrentlyWatched = current?.isCompleted == true || (current != null && current.durationMs > 0 && current.currentPositionMs >= current.durationMs * 0.9)
         viewModelScope.launch {
             if (isCurrentlyWatched) {
-                libraryRepository.updatePlaybackProgress(
-                    mediaId = detail.id,
-                    title = detail.title,
-                    episodeTitle = episode.title,
-                    seasonNumber = episode.seasonNumber,
-                    episodeNumber = episode.episodeNumber,
-                    currentPositionMs = 0L,
-                    durationMs = current?.durationMs ?: 0L,
-                    backdropUrl = detail.backdropUrl ?: detail.posterUrl ?: episode.thumbnail,
-                    posterUrl = detail.posterUrl ?: detail.backdropUrl,
-                    provider = currentProvider,
-                    mediaType = detail.type.name
-                )
+                libraryRepository.unmarkEpisodeWatched(detail, episode.seasonNumber, episode.episodeNumber, currentProvider)
             } else {
                 val duration = if (current != null && current.durationMs > 0) current.durationMs else 1000L
                 libraryRepository.updatePlaybackProgress(
@@ -569,6 +558,61 @@ class MediaDetailsViewModel(
         }
     }
 
+    fun markSeasonWatched(detail: MediaDetail, seasonNumber: Int, watched: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!watched) {
+                libraryRepository.unmarkSeasonWatched(detail, seasonNumber, currentProvider)
+                return@launch
+            }
+            val episodes = detail.episodes.filter { it.seasonNumber == seasonNumber }
+            for (ep in episodes) {
+                val key = ep.seasonNumber to ep.episodeNumber
+                val current = _episodePlaybackMap.value[key]
+                val duration = if (current != null && current.durationMs > 0) current.durationMs else 1800_000L
+                libraryRepository.updatePlaybackProgress(
+                    mediaId = detail.id,
+                    title = detail.title,
+                    episodeTitle = ep.title,
+                    seasonNumber = ep.seasonNumber,
+                    episodeNumber = ep.episodeNumber,
+                    currentPositionMs = duration,
+                    durationMs = duration,
+                    backdropUrl = detail.backdropUrl ?: detail.posterUrl ?: ep.thumbnail,
+                    posterUrl = detail.posterUrl ?: detail.backdropUrl,
+                    provider = currentProvider,
+                    mediaType = detail.type.name
+                )
+            }
+        }
+    }
+
+    fun markAllEpisodesWatched(detail: MediaDetail, watched: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!watched) {
+                libraryRepository.unmarkAllEpisodesWatched(detail, currentProvider)
+                return@launch
+            }
+            for (ep in detail.episodes) {
+                val key = ep.seasonNumber to ep.episodeNumber
+                val current = _episodePlaybackMap.value[key]
+                val duration = if (current != null && current.durationMs > 0) current.durationMs else 1800_000L
+                libraryRepository.updatePlaybackProgress(
+                    mediaId = detail.id,
+                    title = detail.title,
+                    episodeTitle = ep.title,
+                    seasonNumber = ep.seasonNumber,
+                    episodeNumber = ep.episodeNumber,
+                    currentPositionMs = duration,
+                    durationMs = duration,
+                    backdropUrl = detail.backdropUrl ?: detail.posterUrl ?: ep.thumbnail,
+                    posterUrl = detail.posterUrl ?: detail.backdropUrl,
+                    provider = currentProvider,
+                    mediaType = detail.type.name
+                )
+            }
+        }
+    }
+
     /**
      * Toggles the whole-title watched state.
      * - TV/Anime: COMPLETED marks every known episode. Un-completing clears COMPLETED state
@@ -578,15 +622,19 @@ class MediaDetailsViewModel(
      */
     fun toggleTitleWatched(detail: MediaDetail, isCurrentlyWatched: Boolean, onError: ((String) -> Unit)? = null) {
         val isSeries = detail.type == MediaType.TV_SERIES || detail.type == MediaType.ANIME
-        if (isSeries) {
-            if (isCurrentlyWatched) {
-                val hasProgress = _episodePlaybackMap.value.values.any { it.currentPositionMs > 0L || it.isCompleted }
-                setWatchlistCategory(if (hasProgress) "WATCHING" else "REMOVE", onError)
-            } else {
-                setWatchlistCategory("COMPLETED", onError)
+        if (isCurrentlyWatched) {
+            viewModelScope.launch {
+                try {
+                    val prefsRepo = com.catflix.data.preferences.PreferencesRepository.getInstance(getApplication())
+                    if (prefsRepo.favoriteMediaIds.firstOrNull()?.contains(detail.id) == true) {
+                        prefsRepo.setFavorite(detail.id, false)
+                    }
+                } catch (_: Exception) {}
             }
-            return
         }
+        // Watched/completed state lives in playback history and must never change the manual
+        // watchlist status ("Minha lista" stays "Para ver").
+        if (isSeries) return
         viewModelScope.launch {
             try {
                 val latest = _latestPlayback.value
@@ -604,12 +652,6 @@ class MediaDetailsViewModel(
                         provider = currentProvider,
                         mediaType = detail.type.name
                     )
-                    if (_watchlistStatus.value == "COMPLETED" || _watchlistStatus.value == "WATCHING") {
-                        // Unwatched movie should not remain in watching/watchlist states.
-                        libraryRepository.removeFromWatchlist(detail.id)
-                        _watchlistStatus.value = null
-                        _isWatchlist.value = false
-                    }
                 } else {
                     val duration = latest?.durationMs?.takeIf { it > 0L } ?: 1000L
                     libraryRepository.updatePlaybackProgress(
@@ -625,8 +667,6 @@ class MediaDetailsViewModel(
                         provider = currentProvider,
                         mediaType = detail.type.name
                     )
-                    // Ensure exclusive state: watched movie is COMPLETED (not watching/to-be-watched).
-                    libraryRepository.setWatchlistStatus(detail, "COMPLETED")
                 }
             } catch (e: Exception) {
                 android.util.Log.w("MediaDetailsViewModel", "Failed to toggle watched", e)

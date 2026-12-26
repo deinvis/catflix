@@ -190,7 +190,8 @@ fun Modifier.longPressOpticalGlassSurface(
     shape: Shape,
     hazeState: HazeState?,
     isAmoled: Boolean = LocalAmoledMode.current,
-    isBottomSheet: Boolean = false
+    isBottomSheet: Boolean = false,
+    opacityBoost: Float = 1f
 ): Modifier {
     val context = LocalContext.current
     val uiBlurEnabled = LocalUiBlurEnabled.current
@@ -219,7 +220,7 @@ fun Modifier.longPressOpticalGlassSurface(
                     } else {
                         EuthopiarGlassTokens.AppleFrostBlurRadius
                     }
-                    tints = if (isLiquidGlass) {
+                    val tints0 = if (isLiquidGlass) {
                         EuthopiarLiquidGlassTokens.dialogHazeTints(isAmoled)
                     } else {
                         EuthopiarGlassTokens.appleDarkTints(
@@ -227,12 +228,18 @@ fun Modifier.longPressOpticalGlassSurface(
                             isAmoled = isAmoled
                         )
                     }
-                    noiseFactor = if (isLiquidGlass) {
-                        EuthopiarLiquidGlassTokens.DialogCrystalNoiseFactor
+                    val boostedTints: List<HazeTint> = if (opacityBoost != 1f) {
+                        tints0.map { tint ->
+                            HazeTint(
+                                color = tint.color.copy(alpha = (tint.color.alpha * opacityBoost).coerceAtMost(1f)),
+                                blendMode = tint.blendMode
+                            )
+                        }
                     } else {
-                        EuthopiarGlassTokens.AppleFrostNoiseFactor
+                        tints0
                     }
-                    fallbackTint = HazeTint(fallbackColor)
+                    tints = boostedTints
+                    fallbackTint = HazeTint(fallbackColor.copy(alpha = (fallbackColor.alpha * opacityBoost).coerceAtMost(1f)))
                 }
             } else {
                 Modifier.background(fallbackColor, shape)

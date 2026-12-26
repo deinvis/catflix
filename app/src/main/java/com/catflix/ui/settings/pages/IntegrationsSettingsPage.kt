@@ -11,9 +11,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.LinkOff
+import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,6 +33,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -36,6 +42,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import com.catflix.R
 import com.catflix.ui.theme.LocalAmoledMode
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,6 +66,7 @@ import com.catflix.ui.theme.LocalReduceMotion
 import com.catflix.ui.theme.Motion
 import com.catflix.ui.theme.ShapeFull
 import com.catflix.ui.theme.ShapeL
+import com.catflix.ui.theme.ShapeM
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.firstOrNull
@@ -103,8 +115,18 @@ fun IntegrationsSettingsPage(
     val simklStatusMessage by viewModel.simklStatusMessage.collectAsState()
     val traktSyncError by viewModel.traktSyncError.collectAsState()
     val simklSyncError by viewModel.simklSyncError.collectAsState()
+
+    val stremioAuthKey by viewModel.stremioAuthKey.collectAsState()
+    val stremioUserEmail by viewModel.stremioUserEmail.collectAsState()
+    val stremioSyncEnabled by viewModel.stremioSyncEnabled.collectAsState()
+    val stremioLastSyncTimestamp by viewModel.stremioLastSyncTimestamp.collectAsState()
+    val isStremioSyncing by viewModel.isStremioSyncing.collectAsState()
+    val stremioStatusMessage by viewModel.stremioStatusMessage.collectAsState()
+    val stremioSyncError by viewModel.stremioSyncError.collectAsState()
+    val stremioSyncedAddonCount by viewModel.stremioSyncedAddonCount.collectAsState()
     var showDisconnectTraktDialog by remember { mutableStateOf(false) }
     var showDisconnectSimklDialog by remember { mutableStateOf(false) }
+    var showDisconnectStremioDialog by remember { mutableStateOf(false) }
 
     val coroutineScope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
@@ -319,6 +341,48 @@ fun IntegrationsSettingsPage(
             }
         }
 
+        // Section 4: Stremio Addon Sync
+        OpenSettingsSectionHeader(title = "Conta Stremio")
+
+        val isStremioConnected = stremioAuthKey.isNotBlank()
+        val stremioTelemetry = remember(
+            isStremioConnected,
+            isStremioSyncing,
+            stremioStatusMessage,
+            stremioLastSyncTimestamp,
+            stremioSyncedAddonCount
+        ) {
+            when {
+                !isStremioConnected ->
+                    "Entre com sua conta Stremio para importar seus addons. O que você instalar aqui também vai para o Stremio."
+                isStremioSyncing -> stremioStatusMessage ?: "Sincronizando addons com o Stremio…"
+                stremioLastSyncTimestamp > 0L ->
+                    "Sincronizado ${formatRelativeSyncTime(stremioLastSyncTimestamp)} — $stremioSyncedAddonCount addon(s) na sua coleção."
+                else -> "Conta conectada — pronto para sincronizar addons."
+            }
+        }
+
+        Spacer(modifier = Modifier.height(Dimens.spacing12))
+
+        StremioSyncSectionCard(
+            isConnected = isStremioConnected,
+            isSyncing = isStremioSyncing,
+            isSyncEnabled = stremioSyncEnabled,
+            accountEmail = stremioUserEmail,
+            capabilitySummary = "Addons, catálogos e streams em dois sentidos",
+            telemetryText = stremioTelemetry,
+            syncError = if (isStremioConnected) stremioSyncError else null,
+            statusConnectedLabel = "Conectado",
+            hazeState = hazeState,
+            onConnect = { email, password, onResult -> viewModel.connectStremio(email, password, onResult) },
+            onSyncNowClick = {
+                viewModel.triggerStremioSyncNow()
+                try { haptic.performHapticFeedback(HapticFeedbackType.LongPress) } catch (_: Exception) {}
+            },
+            onSyncEnabledChange = { viewModel.setStremioSyncEnabled(it) },
+            onDisconnectClick = { showDisconnectStremioDialog = true }
+        )
+
         // Trakt Connect Glass Dialog
         if (showTraktConnectDialog) {
             TraktConnectDialog(
@@ -451,6 +515,25 @@ fun IntegrationsSettingsPage(
                 onDismiss = { showDisconnectSimklDialog = false }
             )
         }
+
+        // Confirmation Dialog for Stremio Disconnect
+        if (showDisconnectStremioDialog) {
+            EuthopiarGlassDialog(
+                title = "Desconectar Stremio?",
+                message = "Os addons que você já instalou continuam no Catflix. A sincronização automática com o Stremio será desativada.",
+                confirmText = "Desconectar",
+                dismissText = "Cancelar",
+                icon = Icons.Outlined.LinkOff,
+                isDestructive = true,
+                hazeState = hazeState,
+                onConfirm = {
+                    try { haptic.performHapticFeedback(HapticFeedbackType.LongPress) } catch (_: Exception) {}
+                    viewModel.disconnectStremio()
+                    showDisconnectStremioDialog = false
+                },
+                onDismiss = { showDisconnectStremioDialog = false }
+            )
+        }
     }
 }
 
@@ -499,6 +582,22 @@ private val SimklCardPalette = TrackerCardPalette(
     connectLabel = "Connect Simkl"
 )
 
+private val StremioCardPalette = TrackerCardPalette(
+    amoledFill = Color(0xFF07070A).copy(alpha = 0.94f),
+    lcdFill = Color(0xFF101014).copy(alpha = 0.82f),
+    borderHighlight = Color.White.copy(alpha = 0.40f),
+    borderAccent = Color.White.copy(alpha = 0.22f),
+    glowPrimary = Color.White,
+    statusActiveColor = Color.White,
+    statusSyncingColor = Color.White.copy(alpha = 0.86f),
+    statusBgTint = Color.White.copy(alpha = 0.10f),
+    statusBorderTint = Color.White.copy(alpha = 0.24f),
+    statusLabelConnected = Color.White,
+    telemetryColor = Color.White.copy(alpha = 0.80f),
+    dividerColor = Color.White.copy(alpha = 0.12f),
+    connectLabel = "Conectar Stremio"
+)
+
 private val TraktCardPalette = TrackerCardPalette(
     amoledFill = Color(0xFF0B0507).copy(alpha = 0.94f),
     lcdFill = Color(0xFF170B0E).copy(alpha = 0.80f),
@@ -514,6 +613,530 @@ private val TraktCardPalette = TrackerCardPalette(
     dividerColor = Color(0xFFFECDD3).copy(alpha = 0.11f),
     connectLabel = "Connect Trakt"
 )
+
+/**
+ * Frosted-glass card for the Stremio account with inline email/password sign-in.
+ *
+ * Unlinked: card stays neutral and reveals the two credential fields plus a white
+ * "Conectar Stremio" pill. Linked: shows the account email, sync telemetry, the
+ * automatic-sync toggle, "Sync now" and "Disconnect".
+ */
+@Composable
+private fun StremioSyncSectionCard(
+    isConnected: Boolean,
+    isSyncing: Boolean,
+    isSyncEnabled: Boolean,
+    accountEmail: String,
+    capabilitySummary: String,
+    telemetryText: String,
+    statusConnectedLabel: String,
+    syncError: String? = null,
+    hazeState: dev.chrisbanes.haze.HazeState?,
+    onConnect: (String, String, (String?) -> Unit) -> Unit,
+    onSyncNowClick: () -> Unit,
+    onSyncEnabledChange: (Boolean) -> Unit,
+    onDisconnectClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isAmoled = LocalAmoledMode.current
+    val haptic = LocalHapticFeedback.current
+    val palette = StremioCardPalette
+    val cardShape = ShapeL
+    val isActiveSurface = isConnected || isSyncing
+
+    val baseFill = if (isActiveSurface) {
+        if (isAmoled) palette.amoledFill else palette.lcdFill
+    } else {
+        if (isAmoled) EuthopiarColors.GlassFallbackAmoled else EuthopiarColors.GlassFallbackDark
+    }
+
+    val specularBorderBrush = remember(isActiveSurface) {
+        if (isActiveSurface) {
+            Brush.linearGradient(
+                0.00f to palette.borderHighlight.copy(alpha = 0.34f),
+                0.50f to Color.White.copy(alpha = 0.14f),
+                1.00f to palette.borderAccent.copy(alpha = 0.20f)
+            )
+        } else {
+            Brush.linearGradient(
+                0.00f to Color.White.copy(alpha = 0.18f),
+                1.00f to Color.White.copy(alpha = 0.08f)
+            )
+        }
+    }
+
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var isConnecting by remember { mutableStateOf(false) }
+    var authError by remember { mutableStateOf<String?>(null) }
+    val busy = isConnecting || isSyncing
+
+    val submit = {
+        val e = email.trim()
+        if (e.isNotEmpty() && password.isNotEmpty() && !busy) {
+            try { haptic.performHapticFeedback(HapticFeedbackType.LongPress) } catch (_: Exception) {}
+            isConnecting = true
+            authError = null
+            onConnect(e, password) { error ->
+                isConnecting = false
+                if (error != null) {
+                    authError = error
+                } else {
+                    password = ""
+                    email = ""
+                }
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .background(baseFill)
+            .then(
+                if (isActiveSurface) {
+                    Modifier.drawBehind {
+                        val glowRadius = size.width * 0.65f
+                        drawRect(
+                            brush = Brush.radialGradient(
+                                0.00f to palette.glowPrimary.copy(alpha = 0.09f),
+                                0.65f to palette.glowPrimary.copy(alpha = 0.02f),
+                                1.00f to Color.Transparent,
+                                center = Offset(size.width * 0.16f, size.height * 0.14f),
+                                radius = glowRadius.coerceAtLeast(1f)
+                            )
+                        )
+                    }
+                } else {
+                    Modifier
+                }
+            )
+            .border(width = Dimens.HairlineWidth, brush = specularBorderBrush, shape = cardShape)
+            .padding(Dimens.spacing20)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Dimens.spacing12)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f, fill = false),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.LiveTv,
+                        contentDescription = null,
+                        tint = if (isActiveSurface) Color.White else EuthopiarColors.TextWhite72,
+                        modifier = Modifier.size(Dimens.iconM)
+                    )
+                    Text(
+                        text = "Stremio",
+                        style = TextStyle(
+                            fontFamily = AppFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 17.sp,
+                            letterSpacing = (-0.2).sp,
+                            color = Color.White
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                val statusLabel = when {
+                    isSyncing -> "Sincronizando"
+                    isConnected -> statusConnectedLabel
+                    else -> "Não conectado"
+                }
+
+                Row(
+                    modifier = Modifier
+                        .widthIn(max = 172.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (isActiveSurface) palette.statusBgTint else Color.White.copy(alpha = 0.05f)
+                        )
+                        .border(
+                            width = SettingsTokens.HairlineWidth,
+                            color = if (isActiveSurface) palette.statusBorderTint else SettingsTokens.HairlineBorder,
+                            shape = CircleShape
+                        )
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    when {
+                        isSyncing -> CircularProgressIndicator(
+                            modifier = Modifier.size(11.dp),
+                            color = palette.statusSyncingColor,
+                            strokeWidth = 1.6.dp
+                        )
+                        isConnected -> Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(palette.statusActiveColor)
+                        )
+                        else -> Box(
+                            modifier = Modifier
+                                .size(6.5.dp)
+                                .border(1.2.dp, Color.White.copy(alpha = 0.42f), CircleShape)
+                        )
+                    }
+
+                    Text(
+                        text = statusLabel,
+                        style = TextStyle(
+                            fontFamily = AppFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 11.5.sp,
+                            lineHeight = 14.sp,
+                            color = if (isActiveSurface) palette.statusLabelConnected else Color.White.copy(alpha = 0.62f)
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (!isConnected) {
+                Text(
+                    text = capabilitySummary,
+                    style = TextStyle(
+                        fontFamily = AppFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        color = Color.White.copy(alpha = 0.84f)
+                    )
+                )
+                Text(
+                    text = telemetryText,
+                    style = TextStyle(
+                        fontFamily = AppFontFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 12.5.sp,
+                        lineHeight = 17.5.sp,
+                        color = Color.White.copy(alpha = 0.54f)
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(Dimens.spacing4))
+
+                // Inline credentials
+                StremioCredentialField(
+                    value = email,
+                    onValueChange = {
+                        email = it
+                        if (authError != null) authError = null
+                    },
+                    hint = "Email da conta Stremio",
+                    enabled = !busy,
+                    isPassword = false
+                )
+
+                StremioCredentialField(
+                    value = password,
+                    onValueChange = {
+                        password = it
+                        if (authError != null) authError = null
+                    },
+                    hint = "Senha",
+                    enabled = !busy,
+                    isPassword = true,
+                    onSubmit = { submit() }
+                )
+
+                AnimatedVisibility(
+                    visible = !authError.isNullOrBlank(),
+                    enter = fadeIn(tween(Motion.DurationPopoverEnter)) + expandVertically(),
+                    exit = fadeOut(tween(Motion.DurationPopoverExit)) + shrinkVertically()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(ShapeM)
+                            .background(EuthopiarColors.DestructiveSurface)
+                            .border(
+                                Dimens.HairlineWidth,
+                                EuthopiarColors.DestructiveText.copy(alpha = 0.35f),
+                                ShapeM
+                            )
+                            .padding(Dimens.spacing12),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.ErrorOutline,
+                            contentDescription = null,
+                            tint = EuthopiarColors.DestructiveText,
+                            modifier = Modifier.size(Dimens.iconS)
+                        )
+                        Text(
+                            text = authError.orEmpty(),
+                            style = AppTypography.bodySmall.copy(color = EuthopiarColors.DestructiveText)
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = Dimens.minTouchTarget)
+                        .settingsPressable(
+                            enabled = !busy && email.isNotBlank() && password.isNotEmpty(),
+                            scaleDown = 0.97f,
+                            onClick = submit
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(Dimens.buttonHeight)
+                            .clip(ShapeFull)
+                            .background(
+                                if (email.isNotBlank() && password.isNotEmpty()) Color.White
+                                else Color.White.copy(alpha = 0.35f),
+                                ShapeFull
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isConnecting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(Dimens.iconS),
+                                color = EuthopiarColors.TextDark,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(
+                                text = palette.connectLabel,
+                                style = AppGlassTypography.primaryButton,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            } else {
+                Text(
+                    text = telemetryText,
+                    style = TextStyle(
+                        fontFamily = AppFontFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 13.sp,
+                        lineHeight = 18.5.sp,
+                        fontFeatureSettings = "tnum",
+                        color = palette.telemetryColor
+                    )
+                )
+
+                if (!syncError.isNullOrBlank()) {
+                    Text(
+                        text = syncError,
+                        style = AppTypography.labelMedium.copy(color = EuthopiarColors.DestructiveText),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Text(
+                    text = if (accountEmail.isNotBlank()) accountEmail else capabilitySummary,
+                    style = TextStyle(
+                        fontFamily = AppFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.5.sp,
+                        lineHeight = 15.5.sp,
+                        color = Color.White.copy(alpha = 0.46f)
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = Dimens.minTouchTarget)
+                        .settingsPressable(
+                            scaleDown = 0.98f,
+                            role = Role.Switch,
+                            onClick = { onSyncEnabledChange(!isSyncEnabled) }
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Sincronização automática",
+                            style = AppTypography.bodyMedium.copy(color = EuthopiarColors.TextWhite96)
+                        )
+                        Text(
+                            text = "Mantém seus addons iguais nos dois lados",
+                            style = AppTypography.bodySmall.copy(color = EuthopiarColors.TextWhite54)
+                        )
+                    }
+                    CustomGlassToggle(checked = isSyncEnabled, onCheckedChange = onSyncEnabledChange)
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(SettingsTokens.HairlineWidth)
+                        .background(palette.dividerColor)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = Dimens.minTouchTarget)
+                            .settingsPressable(enabled = !isSyncing, scaleDown = 0.97f, onClick = onSyncNowClick),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(Dimens.buttonHeight)
+                                .clip(ShapeFull)
+                                .background(Color.White, ShapeFull)
+                                .padding(horizontal = Dimens.spacing16),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (isSyncing) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+                                ) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(Dimens.iconS),
+                                        color = EuthopiarColors.TextDark,
+                                        strokeWidth = 1.8.dp
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.ui_syncing_2),
+                                        style = AppGlassTypography.primaryButton,
+                                        maxLines = 1
+                                    )
+                                }
+                            } else {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Refresh,
+                                        contentDescription = null,
+                                        tint = EuthopiarColors.TextDark,
+                                        modifier = Modifier.size(Dimens.iconS)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.ui_sync_now),
+                                        style = AppGlassTypography.primaryButton,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = Dimens.minTouchTarget)
+                            .settingsPressable(scaleDown = 0.97f, onClick = onDisconnectClick),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(Dimens.buttonHeight)
+                                .clip(ShapeFull)
+                                .background(EuthopiarColors.SurfaceLow, ShapeFull)
+                                .border(Dimens.HairlineWidth, EuthopiarColors.HairlineBorder, ShapeFull),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.LinkOff,
+                                    contentDescription = null,
+                                    tint = EuthopiarColors.TextWhite82,
+                                    modifier = Modifier.size(Dimens.iconS)
+                                )
+                                Text(
+                                    text = "Desconectar",
+                                    style = AppTypography.bodyMedium.copy(color = EuthopiarColors.TextWhite82),
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Minimal monochrome credential field used by the Stremio sign-in card.
+ */
+@Composable
+private fun StremioCredentialField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    hint: String,
+    enabled: Boolean,
+    isPassword: Boolean,
+    onSubmit: () -> Unit = {}
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(Dimens.buttonHeight)
+            .clip(ShapeM)
+            .background(EuthopiarColors.SurfaceSubtle)
+            .border(Dimens.HairlineWidth, EuthopiarColors.HairlineBorder, ShapeM)
+            .padding(horizontal = Dimens.spacing16),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        if (value.isEmpty()) {
+            Text(
+                text = hint,
+                style = AppTypography.bodyMedium.copy(color = EuthopiarColors.TextWhite42),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+            singleLine = true,
+            textStyle = AppTypography.bodyMedium.copy(color = EuthopiarColors.TextWhite96),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = if (isPassword) androidx.compose.ui.text.input.KeyboardType.Password
+                else androidx.compose.ui.text.input.KeyboardType.Email,
+                imeAction = androidx.compose.ui.text.input.ImeAction.Next
+            ),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onSubmit() }),
+            visualTransformation = if (isPassword) androidx.compose.ui.text.input.PasswordVisualTransformation()
+            else androidx.compose.ui.text.input.VisualTransformation.None,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
 
 /**
  * Architectural Frosted-Glass Surface for the Simkl Integration Section.

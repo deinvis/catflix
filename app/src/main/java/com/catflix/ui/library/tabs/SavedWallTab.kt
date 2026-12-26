@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -58,7 +57,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.catflix.R
 import com.catflix.core.model.MediaType
-import com.catflix.data.local.PlaybackHistoryEntity
 import com.catflix.download.DownloadItem
 import com.catflix.download.DownloadState
 import com.catflix.ui.components.AppAsyncImage
@@ -71,7 +69,6 @@ import com.catflix.ui.library.SavedFilter
 import com.catflix.ui.library.SavedMediaKind
 import com.catflix.ui.library.LibrarySortOrder
 import com.catflix.ui.library.LibraryTypography
-import com.catflix.ui.library.components.ContinueWatchingCard
 import com.catflix.ui.library.components.LibraryGlassDropdown
 import com.catflix.ui.library.components.LibraryGlassIconTile
 import com.catflix.ui.library.components.LibraryGlassPill
@@ -106,7 +103,6 @@ import java.util.Locale
 fun SavedWallTab(
     items: List<LibraryItem>,
     downloadsMap: Map<String, DownloadItem>,
-    continueWatchingItem: PlaybackHistoryEntity?,
     isOfflineOnly: Boolean,
     onToggleOfflineOnly: () -> Unit,
     sortOrder: LibrarySortOrder,
@@ -121,8 +117,6 @@ fun SavedWallTab(
     onToggleSelect: (String) -> Unit,
     onStartSelect: (String) -> Unit,
     onItemClick: (LibraryItem) -> Unit,
-    onPlayHistoryItem: (PlaybackHistoryEntity) -> Unit,
-    onHistoryItemClick: ((PlaybackHistoryEntity) -> Unit)? = null,
     onExploreClick: (() -> Unit)?,
     gridState: LazyGridState,
     removalStates: Map<String, ItemRemovalVisualState> = emptyMap(),
@@ -273,41 +267,7 @@ fun SavedWallTab(
             }
         }
 
-        // 2. Continue Watching Card
-        if (continueWatchingItem != null && (!isOfflineOnly || downloadsMap[continueWatchingItem.mediaId]?.state == DownloadState.COMPLETED)) {
-            item(
-                key = "continue_watching_card",
-                span = { GridItemSpan(maxLineSpan) }
-            ) {
-                val matchingDl = downloadsMap[continueWatchingItem.mediaId]
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = if (windowDimensions.isWideViewport) Alignment.Center else Alignment.CenterStart
-                ) {
-                    Box(modifier = Modifier.widthIn(max = 580.dp)) {
-                        ContinueWatchingCard(
-                            historyItem = continueWatchingItem,
-                            downloadItem = matchingDl,
-                            onPlay = { onPlayHistoryItem(continueWatchingItem) },
-                            onCardClick = {
-                                if (onHistoryItemClick != null) {
-                                    onHistoryItemClick(continueWatchingItem)
-                                } else {
-                                    val matchingItem = items.firstOrNull { it.mediaId == continueWatchingItem.mediaId }
-                                    if (matchingItem != null) {
-                                        onItemClick(matchingItem)
-                                    } else {
-                                        onPlayHistoryItem(continueWatchingItem)
-                                    }
-                                }
-                            }
-                        )
-                    }
-                }
-            }
-        }
-
-        // 3. Offline-only, filter-specific, and default empty states
+        // 2. Offline-only, filter-specific, and default empty states
         if (isOfflineOnly && displayedItems.isEmpty()) {
             item(
                 key = "empty_offline_state",

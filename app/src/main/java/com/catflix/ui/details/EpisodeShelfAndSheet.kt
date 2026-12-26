@@ -255,6 +255,7 @@ data class EpisodeShelfCallbacks(
     val onToggleWatched: (EpisodeItem) -> Unit,
     val onAddToPlaylistEpisode: (EpisodeItem) -> Unit,
     val onPlayOnTvEpisode: ((EpisodeItem) -> Unit)? = null,
+    val onEpisodeLongClick: (EpisodeItem) -> Unit = {},
     val onShowMessage: (String) -> Unit = {}
 )
 
@@ -288,6 +289,7 @@ fun EpisodeShelfSection(
     val onToggleWatched = callbacks.onToggleWatched
     val onAddToPlaylistEpisode = callbacks.onAddToPlaylistEpisode
     val onPlayOnTvEpisode = callbacks.onPlayOnTvEpisode
+    val onEpisodeLongClick = callbacks.onEpisodeLongClick
     val onShowMessage = callbacks.onShowMessage
     val haptic = LocalHapticFeedback.current
     val context = LocalContext.current
@@ -619,7 +621,8 @@ fun EpisodeShelfSection(
                                 { onPlayOnTvEpisode(episode) }
                             } else null,
                             connectedTvName = connectedTvName,
-                            onShowMessage = onShowMessage
+                            onShowMessage = onShowMessage,
+                            onLongClick = { onEpisodeLongClick(episode) }
                         )
                     }
                 }
@@ -1524,7 +1527,8 @@ private fun PrebakedGpuMorphCard(
                         tint = TextWhite72,
                         modifier = Modifier.size(16.dp)
                     )
-                }
+                },
+                summary = cleanSummary
             )
         }
 
@@ -1717,7 +1721,8 @@ private fun UnifiedEpisodeMorphCard(
                                 tint = TextWhite72,
                                 modifier = Modifier.size(16.dp)
                             )
-                        }
+                        },
+                        summary = cleanSummary
                     )
                 }
             }
@@ -1737,7 +1742,7 @@ private fun UnifiedEpisodeMorphCard(
                     EpisodeVerticalMetaColumn(
                         displayTitle = displayTitle,
                         summary = cleanSummary,
-                        showSummary = true,
+                        showSummary = !isExpandedDesc,
                         metaSuffix = metaSuffix,
                         isWatched = isWatched,
                         isDownloading = isDownloading,
@@ -1863,7 +1868,8 @@ private fun EpisodeShelfCard(
     onAddToPlaylist: () -> Unit,
     onPlayOnTv: (() -> Unit)?,
     connectedTvName: String?,
-    onShowMessage: (String) -> Unit
+    onShowMessage: (String) -> Unit,
+    onLongClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val isAmoled = LocalAmoledMode.current
@@ -1874,6 +1880,9 @@ private fun EpisodeShelfCard(
     val fallbackTitle = stringResource(R.string.details_episode_number, episode.episodeNumber)
     val displayTitle = remember(episode.episodeNumber, episode.title, fallbackTitle) {
         cleanEpisodeTitle(episode, fallbackTitle)
+    }
+    val cleanSummary = remember(episode.description) {
+        episode.description?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotBlank() }
     }
 
     val dlState = downloadItem?.state
@@ -1902,7 +1911,7 @@ private fun EpisodeShelfCard(
             .width(HorizCardWidth)
             .height(HorizCardBaseHeight)
             .clip(RoundedCornerShape(12.dp))
-            .pressable(scaleDown = 0.97f, role = Role.Button, onClick = onPlay)
+            .pressable(scaleDown = 0.97f, role = Role.Button, onClick = onPlay, onLongClick = onLongClick)
     ) {
         EpisodeThumbnailFrame(
             episode = episode,
@@ -1930,6 +1939,7 @@ private fun EpisodeShelfCard(
             isDownloading = isDownloading,
             dlIcon = resolveDownloadIcon(dlState),
             isDownloaded = isDownloaded,
+            summary = cleanSummary,
             onDownload = handleDlClick,
             overflowContent = {
                 Box(

@@ -28,6 +28,9 @@ keystore.properties
 build_*.txt
 *.log
 
+# Configuração local de ferramentas de agente
+.kilo/
+
 # Sistema
 .DS_Store
 Thumbs.db
