@@ -123,6 +123,9 @@ class StremioAccountApi private constructor() {
                         kotlin.runCatching { AddonManifestParser.parse(transportUrl, manifestObj.toString()) }.getOrNull()
                     } else null
 
+                    // Descarta entradas corrompidas (sem manifest/resources) para não repropagar.
+                    if (manifest == null || manifest.resources.isEmpty()) continue
+
                     list.add(
                         StremioAddonDescriptor(
                             transportUrl = transportUrl,
@@ -146,23 +149,15 @@ class StremioAccountApi private constructor() {
         kotlin.runCatching {
             val addonsArray = JSONArray()
             descriptors.forEach { desc ->
+                val m = desc.manifest ?: return@forEach
+                // Nunca envia addon sem resources: isso corrompe a coleção Stremio.
+                if (m.id.isBlank() || m.resources.isEmpty()) return@forEach
+                val transportUrl = desc.transportUrl.trim()
+                if (transportUrl.isBlank()) return@forEach
                 val item = JSONObject().apply {
-                    put("transportUrl", desc.transportUrl)
-                    put("transportName", desc.transportName)
-                    val m = desc.manifest
-                    if (m != null) {
-                        val mObj = JSONObject().apply {
-                            put("id", m.id)
-                            put("name", m.name)
-                            put("version", m.version)
-                            put("description", m.description)
-                            if (!m.logoUrl.isNullOrBlank()) put("logo", m.logoUrl)
-                            val typesArr = JSONArray()
-                            m.types.forEach { typesArr.put(it) }
-                            put("types", typesArr)
-                        }
-                        put("manifest", mObj)
-                    }
+                    put("transportUrl", transportUrl)
+                    put("transportName", desc.transportName.ifBlank { "http" })
+                    put("manifest", manifestToJson(m))
                 }
                 addonsArray.put(item)
             }
@@ -195,6 +190,61 @@ class StremioAccountApi private constructor() {
                 resultObj?.optBoolean("success", true) ?: true
             }
         }
+    }
+
+    private fun manifestToJson(m: AddonManifest): JSONObject = JSONObject().apply {
+        put("id", m.id)
+        put("name", m.name)
+        put("version", m.version)
+        put("description", m.description)
+        if (!m.logoUrl.isNullOrBlank()) put("logo", m.logoUrl)
+
+        put("types", JSONArray().apply { m.types.forEach { put(it) } })
+
+        put("resources", JSONArray().apply {
+            m.resources.forEach { r ->
+                put(JSONObject().apply {
+                    put("name", r.name)
+                    if (r.types.isNotEmpty()) put("types", JSONArray().apply { r.types.forEach { put(it) } })
+                    if (r.idPrefixes.isNotEmpty()) put("idPrefixes", JSONArray().apply { r.idPrefixes.forEach { put(it) } })
+                })
+            }
+        })
+
+        if (m.idPrefixes.isNotEmpty()) {
+            put("idPrefixes", JSONArray().apply { m.idPrefixes.forEach { put(it) } })
+        }
+
+        if (m.catalogs.isNotEmpty()) {
+            put("catalogs", JSONArray().apply {
+                m.catalogs.forEach { c ->
+                    put(JSONObject().apply {
+                        put("type", c.type)
+                        put("id", c.id)
+                        put("name", c.name)
+                        if (c.extra.isNotEmpty()) {
+                            put("extra", JSONArray().apply {
+                                c.extra.forEach { e ->
+                                    put(JSONObject().apply {
+                                        put("name", e.name)
+                                        if (e.isRequired) put("isRequired", true)
+                                        if (e.options.isNotEmpty()) put("options", JSONArray().apply { e.options.forEach { put(it) } })
+                                        e.optionsLimit?.let { put("optionsLimit", it) }
+                                    })
+                                }
+                            })
+                        }
+                    })
+                }
+            })
+        }
+
+        val hints = JSONObject()
+        if (m.behaviorHints.configurable) hints.put("configurable", true)
+        if (m.behaviorHints.configurationRequired) hints.put("configurationRequired", true)
+        if (m.behaviorHints.adult) hints.put("adult", true)
+        if (m.behaviorHints.p2p) hints.put("p2p", true)
+        if (hints.length() > 0) put("behaviorHints", hints)
     }
 
     /* -------------------------------------------------------------------------- */

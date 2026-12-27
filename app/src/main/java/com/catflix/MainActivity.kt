@@ -179,6 +179,10 @@ class MainActivity : ComponentActivity() {
             try {
                 com.catflix.data.sync.MediaSyncManager.getInstance(applicationContext).syncAll()
             } catch (_: Exception) {}
+            try {
+                com.catflix.data.stremio.StremioSyncManager.getInstance(applicationContext).syncAll()
+                com.catflix.data.sync.MediaSyncManager.getInstance(applicationContext).syncStremioNow()
+            } catch (_: Exception) {}
         }
         setContent {
             val preferencesRepository = remember { PreferencesRepository.getInstance(applicationContext) }
@@ -261,6 +265,10 @@ class MainActivity : ComponentActivity() {
                 delay(250L)
             }
             com.catflix.data.sync.supabase.SupabaseSyncManager.getInstance(applicationContext).syncAll()
+            try {
+                com.catflix.data.stremio.StremioSyncManager.getInstance(applicationContext).syncAll()
+                com.catflix.data.sync.MediaSyncManager.getInstance(applicationContext).syncStremioNow()
+            } catch (_: Exception) {}
         }
     }
 

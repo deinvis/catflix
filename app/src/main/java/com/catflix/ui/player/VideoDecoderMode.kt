@@ -65,16 +65,16 @@ enum class AudioDecoderMode(
  */
 object PlaybackLanguageOptions {
     val audioLanguages: List<Pair<String, String>> = listOf(
-        "en" to "English",
+        "pt" to "Português (Brasil)",
         "auto" to "Stream default",
-        "hi" to "Hindi",
+        "en" to "English",
         "es" to "Spanish",
         "fr" to "French",
         "de" to "German",
         "ja" to "Japanese",
         "ko" to "Korean",
         "zh" to "Chinese",
-        "pt" to "Portuguese",
+        "hi" to "Hindi",
         "it" to "Italian",
         "ru" to "Russian",
         "ar" to "Arabic",
@@ -83,17 +83,17 @@ object PlaybackLanguageOptions {
     )
 
     val subtitleLanguages: List<Pair<String, String>> = listOf(
-        "en" to "English",
+        "pt" to "Português (Brasil)",
         "off" to "Off",
         "auto" to "Stream default",
-        "hi" to "Hindi",
+        "en" to "English",
         "es" to "Spanish",
         "fr" to "French",
         "de" to "German",
         "ja" to "Japanese",
         "ko" to "Korean",
         "zh" to "Chinese",
-        "pt" to "Portuguese",
+        "hi" to "Hindi",
         "it" to "Italian",
         "ru" to "Russian",
         "ar" to "Arabic",
@@ -102,6 +102,7 @@ object PlaybackLanguageOptions {
     )
 
     private val isoAliases: Map<String, Set<String>> = mapOf(
+        "pt" to setOf("pt", "por", "portuguese", "pt-br", "pt_br", "pob", "dublado", "dub", "dublagem", "português", "br", "dual", "multi"),
         "en" to setOf("en", "eng", "english"),
         "hi" to setOf("hi", "hin", "hindi"),
         "es" to setOf("es", "spa", "spanish", "espanol", "español"),
@@ -110,7 +111,6 @@ object PlaybackLanguageOptions {
         "ja" to setOf("ja", "jpn", "japanese"),
         "ko" to setOf("ko", "kor", "korean"),
         "zh" to setOf("zh", "chi", "zho", "chinese", "mandarin", "chs", "cht"),
-        "pt" to setOf("pt", "por", "portuguese", "pt-br", "pob"),
         "it" to setOf("it", "ita", "italian"),
         "ru" to setOf("ru", "rus", "russian"),
         "ar" to setOf("ar", "ara", "arabic"),

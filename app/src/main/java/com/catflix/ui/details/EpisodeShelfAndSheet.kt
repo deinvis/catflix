@@ -1087,7 +1087,8 @@ private fun EpisodeShelfMorphOrVerticalStage(
                         connectedTvName = state.connectedTvName,
                         onShowMessage = callbacks.onShowMessage,
                         isAmoled = isAmoled,
-                        useColumnLayout = true
+                        useColumnLayout = true,
+                        onLongClick = { callbacks.onEpisodeLongClick(episode) }
                     )
                 }
             }
@@ -1618,7 +1619,8 @@ private fun UnifiedEpisodeMorphCard(
     connectedTvName: String?,
     onShowMessage: (String) -> Unit,
     isAmoled: Boolean,
-    useColumnLayout: Boolean
+    useColumnLayout: Boolean,
+    onLongClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -1772,11 +1774,10 @@ private fun UnifiedEpisodeMorphCard(
                     Box(
                         modifier = Modifier
                             .size(34.dp)
-                            .onGloballyPositioned { overflowBounds = it.boundsInRoot() }
                             .clip(RoundedCornerShape(8.dp))
                             .then(
                                 if (interactive) {
-                                    Modifier.pressable(scaleDown = 0.94f, role = Role.Button) { showOptions = true }
+                                    Modifier.pressable(scaleDown = 0.94f, role = Role.Button) { onLongClick?.invoke() }
                                 } else Modifier
                             ),
                         contentAlignment = Alignment.Center
@@ -1787,26 +1788,6 @@ private fun UnifiedEpisodeMorphCard(
                             tint = TextWhite72,
                             modifier = Modifier.size(16.dp)
                         )
-                        if (interactive) {
-                            AnchoredInWindowGlassPopup(
-                                overlayKey = "inline_ep_options_${episode.id}",
-                                visible = showOptions,
-                                triggerBoundsInRoot = overflowBounds,
-                                alignment = Alignment.TopEnd,
-                                verticalOffsetPx = with(density) { 32.dp.roundToPx() },
-                                onDismissRequest = { showOptions = false }
-                            ) { inWindowHaze ->
-                                EpisodeOptionsMenu(
-                                    isWatched = isWatched,
-                                    onPlayOnTv = onPlayOnTv?.let { handler -> { showOptions = false; handler() } },
-                                    connectedTvName = connectedTvName,
-                                    onToggleWatched = { showOptions = false; onToggleWatched() },
-                                    onAddToPlaylist = { showOptions = false; onAddToPlaylist() },
-                                    hazeState = inWindowHaze,
-                                    isAmoled = isAmoled
-                                )
-                            }
-                        }
                     }
                 }
             }
@@ -1945,9 +1926,8 @@ private fun EpisodeShelfCard(
                 Box(
                     modifier = Modifier
                         .size(28.dp)
-                        .onGloballyPositioned { overflowBounds = it.boundsInRoot() }
                         .clip(RoundedCornerShape(7.dp))
-                        .pressable(scaleDown = 0.94f, role = Role.Button) { showOptions = true },
+                        .pressable(scaleDown = 0.94f, role = Role.Button) { onLongClick?.invoke() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -1956,24 +1936,6 @@ private fun EpisodeShelfCard(
                         tint = TextWhite72,
                         modifier = Modifier.size(16.dp)
                     )
-                    AnchoredInWindowGlassPopup(
-                        overlayKey = "shelf_ep_options_${episode.id}",
-                        visible = showOptions,
-                        triggerBoundsInRoot = overflowBounds,
-                        alignment = Alignment.TopEnd,
-                        verticalOffsetPx = with(density) { 28.dp.roundToPx() },
-                        onDismissRequest = { showOptions = false }
-                    ) { inWindowHaze ->
-                        EpisodeOptionsMenu(
-                            isWatched = isWatched,
-                            onPlayOnTv = onPlayOnTv?.let { handler -> { showOptions = false; handler() } },
-                            connectedTvName = connectedTvName,
-                            onToggleWatched = { showOptions = false; onToggleWatched() },
-                            onAddToPlaylist = { showOptions = false; onAddToPlaylist() },
-                            hazeState = inWindowHaze,
-                            isAmoled = isAmoled
-                        )
-                    }
                 }
             }
         )

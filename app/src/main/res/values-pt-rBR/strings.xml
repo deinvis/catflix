@@ -325,6 +325,8 @@
     <string name="settings_page_plugins_subtitle">Repositórios, fontes e testador ao vivo</string>
     <string name="settings_page_tv_title">CATFLIX TV</string>
     <string name="settings_page_tv_subtitle">Parear TV, controle remoto e envio rápido</string>
+    <string name="settings_page_live_sources_title">Fontes de TV ao vivo</string>
+    <string name="settings_page_live_sources_subtitle">Playlists IPTV, guias XMLTV e catálogos de canais</string>
     <string name="settings_page_storage_subtitle">Caches, downloads e backup de ajustes</string>
     <string name="settings_page_updates_title">Atualizações do app</string>
     <string name="settings_page_updates_subtitle">Verificar atualizações, notas e canal</string>

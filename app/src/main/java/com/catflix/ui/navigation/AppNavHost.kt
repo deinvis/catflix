@@ -322,14 +322,11 @@ fun AppNavHost(
     LaunchedEffect(currentRoute) {
         com.catflix.core.network.VaultCallTelemetry.markScreen(currentRoute)
     }
-    val isFullscreenRoute: (String?) -> Boolean = { route ->
+        val isFullscreenRoute: (String?) -> Boolean = { route ->
         route != null && (
             route.startsWith("details") ||
                 route.startsWith("player") ||
-                route.startsWith("settings/") ||
-                // Aba Live é imersiva: a lista ocupa a tela toda. A saída é o
-                // botão de voltar no cabeçalho (e o gesto de voltar do sistema).
-                route == NavTab.LIVE.route
+                route.startsWith("settings/")
             )
     }
     val isFullscreen = isFullscreenRoute(currentRoute)
@@ -1544,6 +1541,18 @@ fun AppNavHost(
                 popExitTransition = { EuthopiarNavTransitions.lateralPopExit(reduceMotion) }
             ) {
                 com.catflix.ui.settings.pages.TvCompanionSettingsPage(
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(
+                route = "settings/live_sources",
+                enterTransition = { EuthopiarNavTransitions.lateralPushEnter(reduceMotion) },
+                exitTransition = { EuthopiarNavTransitions.lateralPushExit(reduceMotion) },
+                popEnterTransition = { EuthopiarNavTransitions.lateralPopEnter(reduceMotion) },
+                popExitTransition = { EuthopiarNavTransitions.lateralPopExit(reduceMotion) }
+            ) {
+                com.catflix.ui.settings.pages.LiveSourcesSettingsPage(
                     onBack = { navController.popBackStack() }
                 )
             }

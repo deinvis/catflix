@@ -543,6 +543,24 @@ fun SettingsRootScreen(
                                 onClick = { onNavigateToPage(SettingsPage.TvCompanion.route) }
                             )
                         }
+                        SettingsRowHairline()
+                    }
+
+                    item(key = "row_live_sources") {
+                        Box(
+                            modifier = Modifier.gpuStaggeredEntrance(
+                                key = "row_live_sources",
+                                index = 7,
+                                revealedKeys = revealedKeys
+                            )
+                        ) {
+                            SettingsHairlineRow(
+                                title = stringResource(SettingsPage.LiveSources.titleRes),
+                                subtitle = stringResource(SettingsPage.LiveSources.subtitleRes),
+                                icon = SettingsPage.LiveSources.icon,
+                                onClick = { onNavigateToPage(SettingsPage.LiveSources.route) }
+                            )
+                        }
                         Spacer(modifier = Modifier.height(Dimens.spacing24))
                     }
                 }

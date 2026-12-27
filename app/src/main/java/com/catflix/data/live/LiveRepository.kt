@@ -4,15 +4,19 @@ import android.content.Context
 import androidx.annotation.WorkerThread
 import com.catflix.core.live.EpgProgram
 import com.catflix.core.live.GuideIndex
-import com.catflix.core.live.GuideTables
-import com.catflix.core.live.LiveCatalog
-import com.catflix.core.live.LiveChannel
+import com.catflix.core.live.GuideLookup
+import com.catflix.core.live.M3uPlaylist
+import com.catflix.core.live.NameGuide
 import com.catflix.core.live.SaimoCatalog
 import com.catflix.core.live.SaimoGuide
+import com.catflix.core.live.LiveChannel
+import com.catflix.core.live.LiveMerge
+import com.catflix.core.live.XmltvGuide
 import com.catflix.data.local.AppDatabase
 import com.catflix.data.local.EpgProgramEntity
 import com.catflix.data.local.LiveChannelEntity
 import com.catflix.data.local.LiveDao
+import com.catflix.data.local.LiveSourceDao
 import com.catflix.data.local.LiveStreamEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,10 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
 import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 /** O que a tela de canais precisa saber sobre a importação. */
 sealed interface LiveStatus {
@@ -40,7 +41,9 @@ sealed interface LiveStatus {
         val channels: Int,
         val withGuide: Int,
         val programs: Int,
-        val updatedAtMillis: Long
+        val updatedAtMillis: Long,
+        /** Fontes que falharam nesta rodada, com o motivo. */
+        val failures: List<String> = emptyList()
     ) : LiveStatus
 
     data class Failed(val message: String) : LiveStatus
@@ -49,28 +52,26 @@ sealed interface LiveStatus {
 }
 
 /**
- * Baixa o catálogo de canais e a grade, e grava tudo no banco em bloco.
+ * Importa todas as fontes de canais e de grade configuradas.
  *
  * A regra de "quando atualizar" fica aqui: o catálogo muda pouco, a grade muda
- * todo dia. Uma importação completa custa três requisições (~3,6 MB), então
- * ela só roda quando o dado está velho, quando o usuário pede ou quando a tela
- * abre sem nada gravado.
+ * todo dia. Uma importação baixa uma vez cada arquivo das fontes ativas e só
+ * roda quando o dado está velho, quando o usuário pede ([refresh] com
+ * `force`), ou quando o banco está vazio.
  *
- * O trabalho pesado (parse, merge, escrita) acontece fora da main thread; a
- * tela observa [status] e o banco ao mesmo tempo.
+ * O trabalho pesado (download, parse, merge, escrita) acontece fora da main
+ * thread; a tela observa [status] e o banco ao mesmo tempo.
  */
-class LiveRepository private constructor(context: Context) {
+class LiveRepository private constructor(
+    context: Context,
+    private val fetcher: LiveFetcher = HttpLiveFetcher()
+) {
 
     private val appContext = context.applicationContext
     private val dao: LiveDao = AppDatabase.getInstance(appContext).liveDao()
+    private val sourceDao: LiveSourceDao = AppDatabase.getInstance(appContext).liveSourceDao()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
-
-    private val http = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .retryOnConnectionFailure(true)
-        .build()
 
     private val _status = MutableStateFlow<LiveStatus>(LiveStatus.Idle)
     val status: StateFlow<LiveStatus> = _status.asStateFlow()
@@ -81,76 +82,124 @@ class LiveRepository private constructor(context: Context) {
     }
 
     /**
-     * Importa catálogo e grade.
+     * Importa todas as fontes ativas.
      *
-     * [force] ignora o cache: sem ele, uma importação só acontece quando o
-     * último sucesso passou de [MAX_AGE_MILLIS] ou quando o banco está vazio.
+     * [force] ignora o cache: sem ele, uma importação só acontece quando a
+     * última passou de [MAX_AGE_MILLIS] ou quando o banco está vazio.
      */
     suspend fun refresh(force: Boolean = false) = mutex.withLock {
-        val last = lastSuccessAt()
-        val stale = System.currentTimeMillis() - last > MAX_AGE_MILLIS
-        if (!force && !stale && last > 0L) return@withLock
+        val sources = sourceDao.enabledSources()
+            .mapNotNull(LiveSourceSpec::from)
+            .filter { it.hasChannels || it.hasGuide }
 
-        try {
-            val catalogText = download(LiveSources.CATALOG, "catálogo")
-            _status.value = LiveStatus.Loading("guia", 0.4f)
-            val tablesText = download(LiveSources.GUIDE_TABLES, "tabelas do guia")
-            _status.value = LiveStatus.Loading("grade", 0.6f)
-            val guideText = download(LiveSources.GUIDE, "grade")
+        val cachedChannels = dao.channelCount()
+        if (!force && cachedChannels > 0 && !isStale(sources)) return@withLock
+        if (sources.isEmpty()) {
+            _status.value = LiveStatus.Failed("Nenhuma fonte ativa em Configurações → Canais ao vivo")
+            return@withLock
+        }
 
-            _status.value = LiveStatus.Loading("organizando", 0.85f)
-            val result = withContext(Dispatchers.Default) {
-                build(catalogText, tablesText, guideText)
-            }
-            withContext(Dispatchers.IO) { write(result, System.currentTimeMillis()) }
-            _status.value = LiveStatus.Ready(
-                channels = result.channels.size,
-                withGuide = result.guided,
-                programs = result.programs.size,
-                updatedAtMillis = System.currentTimeMillis()
+        val failures = mutableListOf<String>()
+        val playlists = mutableListOf<LiveChannel>()
+        val guides = mutableListOf<GuideLookup>()
+
+        sources.forEachIndexed { index, source ->
+            _status.value = LiveStatus.Loading(
+                step = source.name,
+                progress = index.toFloat() / sources.size
             )
-        } catch (e: IOException) {
-            _status.value = LiveStatus.Failed(e.message ?: "Não foi possível carregar os canais")
-        } catch (e: IllegalStateException) {
-            _status.value = LiveStatus.Failed(e.message ?: "Resposta inesperada do servidor")
+            try {
+                collect(source, playlists, guides)
+                sourceDao.markRefreshed(source.id, System.currentTimeMillis(), null)
+            } catch (e: IOException) {
+                failures += "${source.name}: ${e.message}"
+                sourceDao.markRefreshed(source.id, System.currentTimeMillis(), e.message)
+            } catch (e: IllegalArgumentException) {
+                failures += "${source.name}: formato inválido"
+                sourceDao.markRefreshed(source.id, System.currentTimeMillis(), "formato inválido")
+            }
+        }
+
+        if (playlists.isEmpty() && guides.isEmpty()) {
+            _status.value = LiveStatus.Failed(
+                failures.firstOrNull() ?: "Não foi possível carregar os canais"
+            )
+            return@withLock
+        }
+
+        _status.value = LiveStatus.Loading("organizando", 0.9f)
+        val merged = withContext(Dispatchers.Default) { LiveMerge.build(playlists, guides) }
+        withContext(Dispatchers.IO) { write(merged) }
+
+        _status.value = LiveStatus.Ready(
+            channels = merged.channels.size,
+            withGuide = merged.programs.size,
+            programs = merged.programs.values.sumOf { it.size },
+            updatedAtMillis = System.currentTimeMillis(),
+            failures = failures
+        )
+    }
+
+    /** Baixa o que a fonte oferece e anexa ao que já foi coletado. */
+    private suspend fun collect(
+        source: LiveSourceSpec,
+        playlists: MutableList<LiveChannel>,
+        guides: MutableList<GuideLookup>
+    ) {
+        when (source.kind) {
+            LiveSourceKind.SAIMO -> {
+                source.catalogUrl?.let { playlists += SaimoCatalog.channels(fetcher.text(it)) }
+                val tables = source.tablesUrl?.let { SaimoGuide.tables(fetcher.text(it)) }
+                val schedule = source.guideUrl?.let {
+                    SaimoGuide.schedule(fetcher.text(it))
+                }.orEmpty()
+                if (schedule.isNotEmpty()) {
+                    guides += GuideIndex(tables ?: SaimoGuide.tables(""), schedule)
+                }
+            }
+            LiveSourceKind.M3U -> {
+                source.playlistUrl?.let { playlists += M3uPlaylist.channels(fetcher.text(it)) }
+                source.guideUrl?.let { guides += readGuide(it, source.guideFormat) }
+            }
+            LiveSourceKind.GUIDE -> {
+                source.guideUrl?.let { guides += readGuide(it, source.guideFormat) }
+            }
         }
     }
 
-    private suspend fun download(url: String, label: String): String {
-        _status.value = LiveStatus.Loading(label, 0.2f)
-        val request = Request.Builder()
-            .url(url)
-            .header("User-Agent", LiveSources.USER_AGENT)
-            .build()
-        http.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw IOException("$label: HTTP ${response.code}")
+    /** Lê a grade da fonte no formato que ela declara. */
+    private suspend fun readGuide(url: String, format: GuideFormat): GuideLookup {
+        val text = fetcher.text(url)
+        return when (format) {
+            GuideFormat.JSON -> {
+                val schedule = SaimoGuide.schedule(text)
+                if (schedule.isEmpty()) NameGuide(emptyList())
+                else GuideIndex(SaimoGuide.tables(""), schedule)
             }
-            val body = response.body ?: throw IOException("$label: resposta vazia")
-            val contentType = body.contentType()?.toString().orEmpty()
-            // O host devolve a SPA (HTML) para caminhos que não existem; sem
-            // isso o JSON falharia com uma mensagem sem sentido.
-            if (contentType.startsWith("text/html")) {
-                throw IOException("$label: arquivo não encontrado")
-            }
-            return body.string()
+            GuideFormat.XMLTV -> NameGuide(
+                XmltvGuide.read(text.byteInputStream()).map { it.name to it.programs }
+            )
         }
     }
 
-    private fun build(catalogText: String, tablesText: String, guideText: String): Result {
-        val catalog = LiveCatalog.build(SaimoCatalog.channels(catalogText))
-        val tables: GuideTables = SaimoGuide.tables(tablesText)
-        val guide: GuideIndex = GuideIndex(tables, SaimoGuide.schedule(guideText))
+    /** O dado é velho quando a fonte mais antiga passou do limite. */
+    private suspend fun isStale(sources: List<LiveSourceSpec>): Boolean {
+        val now = System.currentTimeMillis()
+        val stamps = sources.map { sourceDao.source(it.id)?.lastRefreshAt ?: 0L }
+        return stamps.isEmpty() || stamps.any { now - it > MAX_AGE_MILLIS }
+    }
 
+    @WorkerThread
+    private suspend fun write(merged: LiveMerge.Result) {
         val now = System.currentTimeMillis()
         val from = now - KEEP_PAST_MILLIS
         val to = now + KEEP_FUTURE_MILLIS
 
-        val channels = ArrayList<LiveChannelEntity>(catalog.size)
-        val streams = ArrayList<LiveStreamEntity>(catalog.size * 2)
-        val programs = ArrayList<EpgProgramEntity>(catalog.size * 8)
+        val channels = ArrayList<LiveChannelEntity>(merged.channels.size)
+        val streams = ArrayList<LiveStreamEntity>(merged.channels.size * 2)
+        val programs = ArrayList<EpgProgramEntity>(merged.programs.values.sumOf { it.size })
 
-        for (channel in catalog) {
+        for (channel in merged.channels) {
             val id = channel.identity
             channels += channel.toEntity(id, now)
             channel.streams.forEachIndexed { index, stream ->
@@ -166,34 +215,16 @@ class LiveRepository private constructor(context: Context) {
                     sortOrder = index
                 )
             }
-            LiveCatalog.schedule(guide, channel)
+            merged.programs[id].orEmpty()
                 .asSequence()
                 .filter { it.stopMillis > from && it.startMillis < to }
                 .forEach { programs += it.toEntity(id) }
         }
 
-        return Result(
-            channels = channels,
-            streams = streams,
-            programs = programs.distinctBy { it.channelId to it.startMillis },
-            guided = catalog.count { channel -> LiveCatalog.schedule(guide, channel).isNotEmpty() }
-        )
+        dao.replaceCatalog(channels, streams)
+        dao.replaceGuide(programs.distinctBy { it.channelId to it.startMillis })
+        dao.prunePrograms(from)
     }
-
-    @WorkerThread
-    private suspend fun write(result: Result, now: Long) {
-        dao.replaceCatalog(result.channels, result.streams)
-        dao.replaceGuide(result.programs)
-        dao.prunePrograms(now - KEEP_PAST_MILLIS)
-        appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .putLong(KEY_LAST_SUCCESS, now)
-            .apply()
-    }
-
-    private fun lastSuccessAt(): Long =
-        appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getLong(KEY_LAST_SUCCESS, 0L)
 
     private fun LiveChannel.toEntity(id: String, now: Long) = LiveChannelEntity(
         id = id,
@@ -214,17 +245,7 @@ class LiveRepository private constructor(context: Context) {
         stopMillis = stopMillis
     )
 
-    private data class Result(
-        val channels: List<LiveChannelEntity>,
-        val streams: List<LiveStreamEntity>,
-        val programs: List<EpgProgramEntity>,
-        val guided: Int
-    )
-
     companion object {
-        private const val PREFS = "live_sources"
-        private const val KEY_LAST_SUCCESS = "last_success_at"
-
         /** Seis horas: a grade não muda mais rápido que isso. */
         private const val MAX_AGE_MILLIS = 6 * 60 * 60 * 1000L
 

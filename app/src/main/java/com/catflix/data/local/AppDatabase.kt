@@ -15,9 +15,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         DownloadAuthContextEntity::class,
         LiveChannelEntity::class,
         LiveStreamEntity::class,
-        EpgProgramEntity::class
+        EpgProgramEntity::class,
+        LiveSourceEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -26,6 +27,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun topTenDao(): TopTenDao
     abstract fun downloadAuthContextDao(): DownloadAuthContextDao
     abstract fun liveDao(): LiveDao
+    abstract fun liveSourceDao(): LiveSourceDao
 
     companion object {
         @Volatile
@@ -100,6 +102,60 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `live_source` (
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `kind` TEXT NOT NULL,
+                        `catalogUrl` TEXT,
+                        `tablesUrl` TEXT,
+                        `playlistUrl` TEXT,
+                        `guideUrl` TEXT,
+                        `guideFormat` TEXT,
+                        `enabled` INTEGER NOT NULL DEFAULT 1,
+                        `sortOrder` INTEGER NOT NULL DEFAULT 0,
+                        `lastRefreshAt` INTEGER NOT NULL DEFAULT 0,
+                        `lastError` TEXT,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_live_source_sortOrder` ON `live_source` (`sortOrder`)")
+
+                // Saimo e a playlist IPTV Brasil já vêm prontas; as duas podem
+                // ser desligadas, editadas ou apagadas como qualquer outra.
+                val now = System.currentTimeMillis()
+                db.execSQL(
+                    """
+                    INSERT OR IGNORE INTO `live_source`
+                        (`id`, `name`, `kind`, `catalogUrl`, `tablesUrl`, `guideUrl`,
+                         `guideFormat`, `enabled`, `sortOrder`, `lastRefreshAt`)
+                    VALUES
+                        ('saimo', 'Saimo', 'SAIMO',
+                         'https://canais-saimo.pages.dev/catalogo.txt',
+                         'https://canais-saimo.pages.dev/guia.txt',
+                         'https://canais-saimo.pages.dev/epg.json',
+                         'JSON', 1, 0, $now)
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT OR IGNORE INTO `live_source`
+                        (`id`, `name`, `kind`, `playlistUrl`, `guideUrl`, `guideFormat`,
+                         `enabled`, `sortOrder`, `lastRefreshAt`)
+                    VALUES
+                        ('iptv-brasil', 'IPTV Brasil', 'M3U',
+                         'https://github.com/iptv-com/iptv/raw/refs/heads/main/lists/brazil.m3u',
+                         'https://iptv-epg.org/files/epg-br.xml.gz',
+                         'XMLTV', 1, 1, $now)
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -107,7 +163,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "euthopiar_database"
                 )
-                .addMigrations(MIGRATION_7_8, MIGRATION_8_9)
+                .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                 .fallbackToDestructiveMigrationFrom(1, 2, 3, 4, 5, 6)
                 .build()
                 .also { instance = it }

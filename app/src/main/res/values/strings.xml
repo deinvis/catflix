@@ -328,6 +328,8 @@
     <string name="settings_page_plugins_subtitle">Repositories, sources, live tester</string>
     <string name="settings_page_tv_title">CATFLIX TV</string>
     <string name="settings_page_tv_subtitle">Pair TV, playback remote &amp; setup push</string>
+    <string name="settings_page_live_sources_title">Live TV sources</string>
+    <string name="settings_page_live_sources_subtitle">IPTV playlists, XMLTV guides and channel catalogs</string>
     <string name="settings_page_storage_subtitle">Caches, downloads and config backup</string>
     <string name="settings_page_updates_title">Application Updates</string>
     <string name="settings_page_updates_subtitle">Check for updates, changelog and release channel</string>

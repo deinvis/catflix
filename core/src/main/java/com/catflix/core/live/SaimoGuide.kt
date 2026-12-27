@@ -154,17 +154,24 @@ object SaimoGuide {
 class GuideIndex(
     private val tables: GuideTables,
     private val schedule: Map<String, List<EpgProgram>>
-) {
+) : GuideLookup {
 
     val channelCount: Int get() = schedule.size
 
-    fun programsFor(name: String): List<EpgProgram> {
+    override fun programsFor(name: String): List<EpgProgram> {
         for (candidate in candidates(name)) {
             val hit = schedule[candidate]
             if (!hit.isNullOrEmpty()) return hit
         }
         return emptyList()
     }
+
+    /**
+     * As chaves cruas da grade (`globo-sp`, `band`) não são nomes de canal, e
+     * quem chama precisa do nome para decidir se o canal já existe. Por isso o
+     * index só declara o que sabe nomear — o resto entra pelo catálogo.
+     */
+    override fun declared(): List<Pair<String, List<EpgProgram>>> = emptyList()
 
     /** Chaves que podem representar [name], em ordem de preferência. */
     private fun candidates(name: String): List<String> {

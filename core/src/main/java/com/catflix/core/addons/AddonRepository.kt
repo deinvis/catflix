@@ -31,6 +31,35 @@ class AddonRepository private constructor(private val context: Context) {
     private val _uiState = MutableStateFlow(AddonsUiState())
     val uiState: StateFlow<AddonsUiState> = _uiState.asStateFlow()
 
+    @Volatile
+    private var beforeReadRefresh: (suspend () -> Unit)? = null
+    @Volatile
+    private var lastBeforeReadAtMs: Long = 0L
+
+    /** Hook opcional (app) para atualizar coleção remota antes de usar addons. */
+    fun setBeforeReadRefresh(handler: (suspend () -> Unit)?) {
+        beforeReadRefresh = handler
+    }
+
+    /**
+     * Atualiza a coleção antes da leitura de streams (throttled).
+     * Falha silenciosa para não bloquear reprodução.
+     */
+    suspend fun ensureFreshForStreamRead(minIntervalMs: Long = 60_000L) {
+        val handler = beforeReadRefresh ?: return
+        val now = System.currentTimeMillis()
+        val shouldRun = synchronized(this) {
+            if (now - lastBeforeReadAtMs < minIntervalMs) {
+                false
+            } else {
+                lastBeforeReadAtMs = now
+                true
+            }
+        }
+        if (!shouldRun) return
+        runCatching { handler() }
+    }
+
     private var initialized = false
 
     suspend fun initialize() = withContext(Dispatchers.IO) {
@@ -49,31 +78,13 @@ class AddonRepository private constructor(private val context: Context) {
             }.getOrNull()
         } else null
 
-        // CatFlix default Stremio addons are merged once on fresh installs and on
-        // upgrades from Euthopiar builds that only shipped Nuvio + OpenSubtitles.
-        val migrationPrefs = context.getSharedPreferences("catflix_addons_migration", Context.MODE_PRIVATE)
-        val alreadyMigrated = migrationPrefs.getBoolean("defaults_v1", false)
-        val rawInitial = if (saved == null) {
-            defaultAddons()
-        } else if (!alreadyMigrated) {
-            val existingUrls = saved.map { normalizeAddonUrl(it.manifestUrl) }.toSet()
-            saved + defaultAddons().filterNot { normalizeAddonUrl(it.manifestUrl) in existingUrls }
-        } else {
-            saved
-        }
-        val initial = rawInitial.map { addon ->
-            if (addon.manifestUrl.contains("froststream.cloutteam.com")) {
-                addon.copy(manifestUrl = "https://froststream.cc/usr_cbfd7d87fa99d92e75b3/manifest.json")
-            } else {
-                addon
-            }
-        }
-        if (!alreadyMigrated) {
-            migrationPrefs.edit().putBoolean("defaults_v1", true).apply()
-        }
+        // Mantém apenas os addons padrão do Euthopiar em instalação nova.
+        // Não reimporta nada automaticamente em upgrades para evitar corromper
+        // a coleção do Stremio com addons quebrados/legados.
+        val initial = if (saved == null) defaultAddons() else saved
 
         _uiState.value = AddonsUiState(addons = initial)
-        if (!fileExists || !alreadyMigrated) {
+        if (!fileExists) {
             persist()
         }
 
@@ -101,11 +112,13 @@ class AddonRepository private constructor(private val context: Context) {
             }
 
             val manifest = AddonManifestParser.parse(manifestUrl, response.body)
-            val managed = ManagedAddon(
-                manifestUrl = manifestUrl,
-                manifest = manifest,
-                userSetName = manifest.name,
-                enabled = true
+            val managed = DubbedAddonDetector.withDetection(
+                ManagedAddon(
+                    manifestUrl = manifestUrl,
+                    manifest = manifest,
+                    userSetName = manifest.name,
+                    enabled = true
+                )
             )
 
             mutex.withLock {
@@ -124,7 +137,8 @@ class AddonRepository private constructor(private val context: Context) {
                         }
                         updatedList[existingIndex] = managed.copy(
                             userSetName = preservedUserSetName,
-                            enabled = old.enabled
+                            enabled = old.enabled,
+                            dubbedPtBrOverride = old.dubbedPtBrOverride
                         )
                         state.copy(addons = updatedList)
                     } else {
@@ -161,6 +175,42 @@ class AddonRepository private constructor(private val context: Context) {
         }
     }
 
+    /**
+     * Marca manualmente o addon como fornecedor de conteúdo dublado PT-BR.
+     * `null` restaura o modo automático (detecção pelo manifesto).
+     */
+    suspend fun setAddonDubbedPtBr(manifestUrl: String, dubbed: Boolean?) = withContext(Dispatchers.IO) {
+        val norm = normalizeAddonUrl(manifestUrl)
+        mutex.withLock {
+            _uiState.update { state ->
+                state.copy(
+                    addons = state.addons.map {
+                        if (it.manifestUrl == manifestUrl || it.manifestUrl == norm) {
+                            it.copy(dubbedPtBrOverride = dubbed)
+                        } else it
+                    }
+                )
+            }
+            persist()
+        }
+    }
+
+    /**
+     * Nomes/ids dos addons marcados como dublados PT-BR, para o player priorizar essas fontes.
+     */
+    fun dubbedAddonKeys(): Set<String> =
+        _uiState.value.addons
+            .filter { it.enabled && it.suppliesDubbedPtBr }
+            .flatMap { addon ->
+                listOfNotNull(
+                    addon.displayTitle.takeIf { it.isNotBlank() },
+                    addon.manifest?.name?.takeIf { it.isNotBlank() },
+                    addon.manifest?.id?.takeIf { it.isNotBlank() }
+                )
+            }
+            .map { it.trim().lowercase() }
+            .toSet()
+
     suspend fun restoreAddons(newAddons: List<ManagedAddon>) = withContext(Dispatchers.IO) {
         if (newAddons.isEmpty()) return@withContext
         mutex.withLock {
@@ -190,7 +240,9 @@ class AddonRepository private constructor(private val context: Context) {
                         state.copy(
                             addons = state.addons.map {
                                 if (it.manifestUrl == manifestUrl) {
-                                    it.copy(manifest = manifest, isRefreshing = false, errorMessage = null)
+                                    DubbedAddonDetector.withDetection(
+                                        it.copy(manifest = manifest, isRefreshing = false, errorMessage = null)
+                                    )
                                 } else it
                             }
                         )
@@ -231,19 +283,7 @@ class AddonRepository private constructor(private val context: Context) {
         const val DEFAULT_OPENSUBTITLES_MANIFEST_URL = "https://opensubtitles-v3.strem.io/manifest.json"
 
         /** Default Stremio stream addon list ported from CatFlix. */
-        val CATFLIX_DEFAULT_STREAM_ADDONS: List<String> = listOf(
-            "https://froststream.cc/usr_cbfd7d87fa99d92e75b3/manifest.json",
-            "https://torrentio.strem.fun/language=portuguese%7Cqualityfilter=cam/manifest.json",
-            "https://94c8cb9f702d-brazuca-torrents.baby-beamup.club/manifest.json",
-            "https://thepiratebay-plus.strem.fun/manifest.json",
-            "https://comet.elfhosted.com/manifest.json",
-            "https://stremio-betor.onrender.com/manifest.json",
-            // Harbor Community addon repositories
-            "https://harborcommunity.org/manifest.json",
-            "https://harbor-api.vercel.app/manifest.json",
-            // Addons.net repository
-            "https://addons.net/manifest.json"
-        )
+        val CATFLIX_DEFAULT_STREAM_ADDONS: List<String> = emptyList()
 
         /** URLs normalizadas dos addons que o app instala sozinho (nunca removidos por sync externo). */
         fun defaultManifestUrls(): Set<String> =

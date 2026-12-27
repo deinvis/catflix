@@ -111,10 +111,21 @@ data class ManagedAddon(
     val userSetName: String? = null,
     val enabled: Boolean = true,
     val isRefreshing: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    /**
+     * O usuário decidiu que este addon entrega conteúdo dublado em PT-BR.
+     * `null` = automático (detectado pelo nome/descrição do manifesto).
+     */
+    val dubbedPtBrOverride: Boolean? = null,
+    /** Última classificação automática calculada a partir do manifesto. */
+    val dubbedPtBrDetected: Boolean = false
 ) {
     val isActive: Boolean
         get() = enabled && manifest != null
+
+    /** Verdadeiro quando este addon deve ser tratado como fonte dublada PT-BR. */
+    val suppliesDubbedPtBr: Boolean
+        get() = dubbedPtBrOverride ?: dubbedPtBrDetected
 
     val displayTitle: String
         get() = userSetName?.takeIf { it.isNotBlank() && it != manifest?.name }

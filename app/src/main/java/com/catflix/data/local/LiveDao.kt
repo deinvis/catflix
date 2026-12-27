@@ -17,7 +17,8 @@ data class LiveChannelWithNow(
     val nowTitle: String?,
     val nowStart: Long?,
     val nowStop: Long?,
-    val nextTitle: String?
+    val nextTitle: String?,
+    val nextStart: Long?
 )
 
 @Dao
@@ -31,7 +32,10 @@ interface LiveDao {
                p.title AS nowTitle, p.startMillis AS nowStart, p.stopMillis AS nowStop,
                (SELECT n.title FROM live_program n
                  WHERE n.channelId = c.id AND n.startMillis > :now
-                 ORDER BY n.startMillis LIMIT 1) AS nextTitle
+                 ORDER BY n.startMillis LIMIT 1) AS nextTitle,
+               (SELECT n.startMillis FROM live_program n
+                 WHERE n.channelId = c.id AND n.startMillis > :now
+                 ORDER BY n.startMillis LIMIT 1) AS nextStart
         FROM live_channel c
         LEFT JOIN live_program p
                ON p.channelId = c.id AND :now >= p.startMillis AND :now < p.stopMillis
@@ -42,6 +46,9 @@ interface LiveDao {
 
     @Query("SELECT DISTINCT groupName FROM live_channel WHERE groupName IS NOT NULL ORDER BY groupName COLLATE NOCASE")
     fun observeGroups(): Flow<List<String>>
+
+    @Query("SELECT COUNT(*) FROM live_channel")
+    suspend fun channelCount(): Int
 
     @Query("SELECT * FROM live_stream WHERE channelId = :channelId ORDER BY sortOrder")
     suspend fun streamsOf(channelId: String): List<LiveStreamEntity>

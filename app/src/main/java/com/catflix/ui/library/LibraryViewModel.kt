@@ -236,6 +236,14 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     val playlists: StateFlow<List<Playlist>> = playlistRepository.allPlaylists
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val isPlaylistsLoaded: StateFlow<Boolean> = playlistRepository.allPlaylists
+        .map { true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val isDownloadsLoaded: StateFlow<Boolean> = downloadRepository.downloads
+        .map { true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     fun createPlaylist(title: String) {
         viewModelScope.launch {
             playlistRepository.createPlaylist(title)
@@ -406,6 +414,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     }.combine(repository.continueWatching) { data, activeContinueWatching ->
         data.copy(activeContinueWatching = activeContinueWatching)
     }
+
+    val isDataLoaded: StateFlow<Boolean> = libraryDataFlow
+        .map { true }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     /** Everything needed to answer both filter levels of the Saved tab without re-reading the DB. */
     private data class LibrarySnapshot(

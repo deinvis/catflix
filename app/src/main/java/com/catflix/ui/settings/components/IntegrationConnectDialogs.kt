@@ -278,6 +278,229 @@ fun TraktConnectDialog(
 }
 
 @Composable
+fun StremioConnectDialog(
+    hazeState: HazeState? = null,
+    isValidating: Boolean = false,
+    authError: String? = null,
+    onDismiss: () -> Unit,
+    onConnect: (email: String, password: String) -> Unit,
+    onClearError: () -> Unit = {}
+) {
+    val isAmoled = LocalAmoledMode.current
+    val reduceMotion = LocalReduceMotion.current
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var focusedField by remember { mutableStateOf<String?>(null) }
+
+    val isLiquidGlass = LocalGlassStyle.current == GlassStyle.LIQUID
+    var entered by remember { mutableStateOf(reduceMotion) }
+    LaunchedEffect(Unit) { entered = true }
+
+    val initialScale = if (isLiquidGlass) EuthopiarMotionTokens.LiquidDialogInitialScale else EuthopiarMotionTokens.DialogInitialScale
+    val cardScale by animateFloatAsState(
+        targetValue = if (entered) 1f else initialScale,
+        animationSpec = when {
+            reduceMotion -> snap()
+            isLiquidGlass -> EuthopiarMotionTokens.SpringLiquidDialogEnter
+            else -> EuthopiarMotionTokens.SpringDialogScale
+        },
+        label = "stremioDialogScale"
+    )
+    val cardAlpha by animateFloatAsState(
+        targetValue = if (entered) 1f else 0f,
+        animationSpec = if (reduceMotion) snap() else tween(durationMillis = Motion.DurationPopoverEnter, easing = Motion.EaseOutQuint),
+        label = "stremioDialogAlpha"
+    )
+
+    val shakeOffset = remember { Animatable(0f) }
+    LaunchedEffect(authError, reduceMotion) {
+        if (!authError.isNullOrBlank() && !reduceMotion) {
+            val basePx = with(density) { Dimens.spacing8.toPx() }
+            for (factor in listOf(-1f, 1f, -0.6f, 0.6f, -0.25f, 0f)) {
+                shakeOffset.animateTo(targetValue = factor * basePx, animationSpec = tween(durationMillis = 36))
+            }
+        } else {
+            shakeOffset.snapTo(0f)
+        }
+    }
+
+    val canSubmit = email.isNotBlank() && password.isNotEmpty() && !isValidating
+
+    Dialog(
+        onDismissRequest = { if (!isValidating) onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        ApplyWindowBlurEffect(blurRadiusPx = 56)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    (if (isLiquidGlass) EuthopiarLiquidGlassTokens.DialogScrimTint else Color.Black)
+                        .copy(alpha = if (isLiquidGlass) EuthopiarLiquidGlassTokens.DialogScrimAlpha else EuthopiarGlassTokens.ScrimAlpha)
+                )
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, enabled = !isValidating, onClick = onDismiss)
+                .imePadding()
+                .adaptiveHorizontalSafePadding(baseStart = Dimens.spacing20, baseEnd = Dimens.spacing20, includeRailClearance = false)
+                .padding(vertical = Dimens.spacing24),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 440.dp)
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        scaleX = cardScale
+                        scaleY = cardScale
+                        alpha = cardAlpha
+                        translationX = shakeOffset.value
+                    }
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
+                    .glassElevationShadow(cornerRadius = EuthopiarGlassTokens.RadiusDialog, elevationAlpha = if (isLiquidGlass) 0.36f else 0.22f, ambientBlur = 20.dp, ambientDrop = 10.dp)
+                    .euthopiarGlassCard(shape = RoundedCornerShape(EuthopiarGlassTokens.RadiusDialog), hazeState = hazeState, isAmoled = isAmoled, borderWidth = EuthopiarGlassTokens.HairlineWidth, borderColor = EuthopiarGlassTokens.HairlineBorder)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = Dimens.spacing20, vertical = Dimens.spacing20)
+            ) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.spacing4)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)) {
+                            Icon(imageVector = Icons.Outlined.OpenInNew, contentDescription = null, tint = Color.White, modifier = Modifier.size(Dimens.iconM))
+                            Text(text = "Stremio", style = TextStyle(fontFamily = AppFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, letterSpacing = (-0.2).sp, color = Color.White), maxLines = 1)
+                        }
+                        Text(text = "Entrar com email e senha", style = AppGlassTypography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(Dimens.minTouchTarget)
+                            .pressable(enabled = !isValidating, scaleDown = EuthopiarMotionTokens.PressScaleCompact, onClick = onDismiss),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier.size(36.dp).clip(CircleShape).background(EuthopiarColors.SurfaceSubtle).border(Dimens.HairlineWidth, EuthopiarGlassTokens.HairlineBorder, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(imageVector = Icons.Outlined.Close, contentDescription = "Fechar", tint = EuthopiarColors.TextWhite82, modifier = Modifier.size(Dimens.iconS))
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(Dimens.spacing16))
+
+                StremioDialogField(
+                    value = email,
+                    onValueChange = { email = it; if (authError != null) onClearError() },
+                    label = "Email",
+                    placeholder = "Email da conta Stremio",
+                    enabled = !isValidating,
+                    focused = focusedField == "email",
+                    onFocusChange = { focusedField = if (it) "email" else focusedField?.takeIf { f -> f != "email" } },
+                    isPassword = false
+                )
+
+                Spacer(modifier = Modifier.height(Dimens.spacing12))
+
+                StremioDialogField(
+                    value = password,
+                    onValueChange = { password = it; if (authError != null) onClearError() },
+                    label = "Senha",
+                    placeholder = "Senha",
+                    enabled = !isValidating,
+                    focused = focusedField == "password",
+                    onFocusChange = { focusedField = if (it) "password" else focusedField?.takeIf { f -> f != "password" } },
+                    isPassword = true
+                )
+
+                AnimatedVisibility(visible = !authError.isNullOrBlank(), enter = fadeIn(tween(Motion.DurationPopoverEnter)) + expandVertically(), exit = fadeOut(tween(Motion.DurationPopoverExit)) + shrinkVertically()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = Dimens.spacing12).clip(ShapeM).background(EuthopiarColors.DestructiveSurface).border(Dimens.HairlineWidth, EuthopiarColors.DestructiveText.copy(alpha = 0.35f), ShapeM).padding(Dimens.spacing12),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+                    ) {
+                        Icon(imageVector = Icons.Outlined.ErrorOutline, contentDescription = null, tint = EuthopiarColors.DestructiveText, modifier = Modifier.size(Dimens.iconS))
+                        Text(text = authError.orEmpty(), style = AppTypography.bodySmall.copy(color = EuthopiarColors.DestructiveText))
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(Dimens.spacing20))
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = Dimens.buttonHeight)
+                        .clip(CircleShape)
+                        .background(if (canSubmit) Color.White else Color.White.copy(alpha = 0.35f))
+                        .pressable(enabled = canSubmit, scaleDown = EuthopiarMotionTokens.PressScaleCard, pressedAlpha = 0.90f, role = Role.Button, onClick = {
+                            try { haptic.performHapticFeedback(HapticFeedbackType.LongPress) } catch (_: Exception) {}
+                            onConnect(email.trim(), password)
+                        })
+                        .padding(horizontal = Dimens.spacing20, vertical = Dimens.spacing12),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isValidating) {
+                        CircularProgressIndicator(modifier = Modifier.size(Dimens.iconS), color = EuthopiarColors.TextDark, strokeWidth = 2.dp)
+                    } else {
+                        Text(text = "Conectar Stremio", style = AppGlassTypography.primaryButton, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StremioDialogField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    placeholder: String,
+    enabled: Boolean,
+    focused: Boolean,
+    onFocusChange: (Boolean) -> Unit,
+    isPassword: Boolean
+) {
+    val borderColor by animateColorAsState(
+        targetValue = if (focused) EuthopiarColors.HairlineBorderActive else EuthopiarColors.HairlineBorder,
+        animationSpec = tween(durationMillis = Motion.DurationPopoverExit),
+        label = "stremioFieldBorder"
+    )
+    Text(text = label, style = AppTypography.labelMedium.copy(color = EuthopiarColors.TextWhite72))
+    Spacer(modifier = Modifier.height(Dimens.spacing8))
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = Dimens.minTouchTarget)
+            .clip(ShapeM)
+            .background(EuthopiarColors.SurfaceSubtle)
+            .border(width = if (focused) Dimens.StrokeWidth else Dimens.HairlineWidth, color = borderColor, shape = ShapeM)
+            .padding(horizontal = Dimens.spacing16, vertical = Dimens.spacing12),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (value.isEmpty()) {
+                Text(text = placeholder, style = AppTypography.bodyMedium.copy(color = EuthopiarColors.TextWhite42), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                enabled = enabled,
+                singleLine = true,
+                textStyle = TextStyle(fontFamily = if (isPassword) FontFamily.Monospace else AppFontFamily, fontWeight = FontWeight.Normal, fontSize = 14.sp, color = EuthopiarColors.TextWhite96),
+                cursorBrush = SolidColor(Color.White),
+                visualTransformation = if (isPassword) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    keyboardType = if (isPassword) androidx.compose.ui.text.input.KeyboardType.Password else androidx.compose.ui.text.input.KeyboardType.Email,
+                    imeAction = if (isPassword) androidx.compose.ui.text.input.ImeAction.Done else androidx.compose.ui.text.input.ImeAction.Next
+                ),
+                modifier = Modifier.fillMaxWidth().onFocusChanged { onFocusChange(it.isFocused) }
+            )
+        }
+    }
+}
+
+
+@Composable
 fun SimklConnectDialog(
     hazeState: HazeState? = null,
     isSimklValidating: Boolean = false,
@@ -326,7 +549,6 @@ fun SimklConnectDialog(
         onClearError = onClearError
     )
 }
-
 @Composable
 private fun OAuthTrackerConnectDialog(
     spec: OAuthTrackerDialogSpec,

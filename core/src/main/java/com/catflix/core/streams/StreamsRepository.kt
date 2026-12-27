@@ -72,36 +72,46 @@ object StreamsRepository {
         activeRequestKey = requestToken
         activeJob?.cancel()
 
-        val prepared = prepareStreamQuery(
-            type = type,
-            videoId = videoId,
-            season = season,
-            episode = episode,
-            title = title,
-            year = year,
-            originalLanguage = originalLanguage,
-            imdbId = imdbId
-        )
-
-        if (prepared.scrapers.isEmpty() && prepared.addons.isEmpty() && prepared.embeds.isEmpty()) {
-            _uiState.value = StreamsUiState(
-                requestToken = requestToken,
-                isAnyLoading = false,
-                emptyStateReason = StreamsEmptyStateReason.NoCompatibleAddons
-            )
-            return
-        }
-
-        val initialGroups = buildInitialGroups(prepared)
-
         _uiState.value = StreamsUiState(
             requestToken = requestToken,
-            groups = initialGroups,
             isAnyLoading = true,
             emptyStateReason = null
         )
 
         activeJob = scope.launch {
+            val addonRepo = com.catflix.core.addons.AddonRepository.getInstanceOrNull()
+            // Atualiza coleção remota de addons antes de ler streams (throttled).
+            addonRepo?.ensureFreshForStreamRead()
+
+            val prepared = prepareStreamQuery(
+                type = type,
+                videoId = videoId,
+                season = season,
+                episode = episode,
+                title = title,
+                year = year,
+                originalLanguage = originalLanguage,
+                imdbId = imdbId
+            )
+
+            if (prepared.scrapers.isEmpty() && prepared.addons.isEmpty() && prepared.embeds.isEmpty()) {
+                _uiState.value = StreamsUiState(
+                    requestToken = requestToken,
+                    isAnyLoading = false,
+                    emptyStateReason = StreamsEmptyStateReason.NoCompatibleAddons
+                )
+                return@launch
+            }
+
+            val initialGroups = buildInitialGroups(prepared)
+            _uiState.update { current ->
+                if (current.requestToken != requestToken) current else current.copy(
+                    groups = initialGroups,
+                    isAnyLoading = true,
+                    emptyStateReason = null
+                )
+            }
+
             executeStreamTasks(prepared) { completion ->
                 _uiState.update { current ->
                     val updatedGroups = current.groups.map { group ->
@@ -197,7 +207,7 @@ object StreamsRepository {
         val embeds: List<EmbedProvider>
     )
 
-    private fun prepareStreamQuery(
+    private suspend fun prepareStreamQuery(
         type: String,
         videoId: String,
         season: Int?,

@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.catflix.core.addons.AddonRepository
+import com.catflix.core.addons.DubbedAddonDetector
+import com.catflix.core.addons.ManagedAddon
 import com.catflix.data.stremio.StremioAddonStoreService
 import com.catflix.data.stremio.StremioStoreAddon
 import com.catflix.data.stremio.StremioSyncManager
@@ -52,6 +54,27 @@ class StremioAddonStoreViewModel(application: Application) : AndroidViewModel(ap
     val installedUrls: StateFlow<Set<String>> = addonRepository.uiState
         .map { state -> state.addons.map { AddonRepository.normalizeAddonUrl(it.manifestUrl) }.toSet() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    /** Addons instalados indexados pela URL normalizada, para a marca de dublado na loja. */
+    val installedAddons: StateFlow<Map<String, ManagedAddon>> = addonRepository.uiState
+        .map { state ->
+            state.addons.associateBy { AddonRepository.normalizeAddonUrl(it.manifestUrl) }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** Detecção automática de dublado a partir do nome/descrição do addon da loja. */
+    fun isDetectedDubbed(addon: StremioStoreAddon): Boolean =
+        DubbedAddonDetector.detect(addon.name, addon.description)
+
+    /** `null` volta a marca para o modo automático. */
+    fun setDubbed(addon: StremioStoreAddon, dubbed: Boolean?) {
+        viewModelScope.launch {
+            addonRepository.setAddonDubbedPtBr(
+                AddonRepository.normalizeAddonUrl(addon.manifestUrl),
+                dubbed
+            )
+        }
+    }
 
     init {
         viewModelScope.launch { addonRepository.initialize() }

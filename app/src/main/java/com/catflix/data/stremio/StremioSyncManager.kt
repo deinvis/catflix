@@ -49,6 +49,15 @@ class StremioSyncManager private constructor(private val context: Context) {
     private val ignoredRemoteUrls = mutableSetOf<String>()
 
     init {
+        // Permite que a leitura de streams refresque a coleção (throttled).
+        addonRepo.setBeforeReadRefresh {
+            val authKey = prefs.stremioAuthKey.first()
+            val enabled = prefs.stremioSyncEnabled.first()
+            if (authKey.isNotBlank() && enabled) {
+                syncAll().getOrThrow()
+            }
+        }
+
         // Sincroniza automaticamente na inicialização do app quando logado.
         scope.launch {
             addonRepo.initialize()
@@ -104,56 +113,45 @@ class StremioSyncManager private constructor(private val context: Context) {
                 _syncStatus.value = "Buscando addons da sua conta Stremio…"
 
                 val remote = stremioApi.getAddonCollection(authKey).getOrThrow()
-                val remoteUrls = remote
-                    .map { AddonRepository.normalizeAddonUrl(it.transportUrl) }
-                    .filter { it !in ignoredRemoteUrls }
-                    .toSet()
-
                 val localBefore = addonRepo.uiState.value.addons
                 val localUrls = localBefore.map { AddonRepository.normalizeAddonUrl(it.manifestUrl) }.toSet()
-                val defaults = AddonRepository.defaultManifestUrls()
 
-                // 1) Instala localmente o que existe só na nuvem.
-                val toInstall = remoteUrls - localUrls
+                // 1) Importa da nuvem apenas addons que realmente instalam/validam.
+                //    Nunca removemos addon local com base na nuvem: isso evita apagar
+                //    addons por divergência de coleção e corromper a conta.
+                val toInstall = remote
+                    .map { AddonRepository.normalizeAddonUrl(it.transportUrl) }
+                    .filter { it.isNotBlank() && it !in localUrls && it !in ignoredRemoteUrls }
+                    .distinct()
+
                 var installed = 0
                 for (url in toInstall) {
                     if (_installQuietly(url)) installed++
-                    if (installed % 3 == 0) delay(120)
+                    delay(120)
                 }
 
-                // 2) Remove localmente o que foi desinstalado no Stremio.
-                //    Nunca removemos addons padrão nem o que foi alterado neste ciclo.
-                val toRemove = localBefore
-                    .map { AddonRepository.normalizeAddonUrl(it.manifestUrl) }
-                    .filter { it in localUrls }
-                    .filter { it !in remoteUrls && it !in defaults && it !in toInstall }
-                    .filter { it !in ignoredRemoteUrls }
-                for (url in toRemove.distinct()) {
-                    runCatching { addonRepo.removeAddon(url) }
-                }
-
-                // 3) Envia para a nuvem os addons locais que faltam lá.
+                // 2) Envia para a nuvem somente a coleção local válida/ativa.
+                //    Não reenviamos manifestos remotos quebrados nem duplicatas.
                 _syncStatus.value = "Enviando sua coleção do Catflix para o Stremio…"
                 val localAfter = addonRepo.uiState.value.addons
-                val merged = buildList {
-                    addAll(remote.filter { AddonRepository.normalizeAddonUrl(it.transportUrl) in remoteUrls })
-                    localAfter
-                        .filter { it.enabled }
-                        .forEach { addon ->
-                            val url = AddonRepository.normalizeAddonUrl(addon.manifestUrl)
-                            if (none { AddonRepository.normalizeAddonUrl(it.transportUrl) == url }) {
-                                add(addon.toDescriptor())
-                            }
-                        }
-                }
+                val merged = localAfter
+                    .filter { it.enabled }
+                    .mapNotNull { addon -> addon.toSafeDescriptor() }
+                    .distinctBy { AddonRepository.normalizeAddonUrl(it.transportUrl) }
 
-                stremioApi.setAddonCollection(authKey, merged).getOrThrow()
+                if (merged.isNotEmpty()) {
+                    stremioApi.setAddonCollection(authKey, merged).getOrThrow()
+                } else {
+                    // Coleção local vazia: não sobrescreve a nuvem para evitar wipe acidental.
+                    _syncStatus.value = "Nenhum addon local válido para enviar; coleção remota preservada"
+                }
 
                 prefs.setStremioLastSyncTimestamp(System.currentTimeMillis())
                 _lastSyncedAddonCount.value = merged.size
                 _syncStatus.value = when {
-                    installed > 0 -> "Sincronizado — $installed addon(s) novo(s) instalado(s)"
-                    else -> "Addons sincronizados com o Stremio"
+                    installed > 0 -> "Sincronizado — $installed addon(s) importado(s) do Stremio"
+                    merged.isEmpty() -> "Coleção remota preservada (sem addons locais válidos)"
+                    else -> "Coleção local enviada ao Stremio (${merged.size})"
                 }
             }.onFailure { err ->
                 _syncError.value = err.localizedMessage ?: "Erro ao sincronizar com o Stremio"
@@ -175,14 +173,22 @@ class StremioSyncManager private constructor(private val context: Context) {
         return true
     }
 
-    private fun ManagedAddon.toDescriptor() = StremioAddonDescriptor(
-        transportUrl = AddonRepository.normalizeAddonUrl(manifestUrl),
-        transportName = "http",
-        manifest = manifest
-    )
+    private fun ManagedAddon.toSafeDescriptor(): StremioAddonDescriptor? {
+        val manifest = manifest ?: return null
+        val url = AddonRepository.normalizeAddonUrl(manifestUrl)
+        if (url.isBlank()) return null
+        // Stremio exige manifest válido (inclui resources). Sem isso corrompe a coleção.
+        if (manifest.id.isBlank() || manifest.resources.isEmpty()) return null
+        return StremioAddonDescriptor(
+            transportUrl = url,
+            transportName = "http",
+            manifest = manifest
+        )
+    }
 
     /**
-     * Chamado sempre que o usuário instala/remove/ativa um addon dentro do Catflix.
+     * Chamado quando o usuário instala/remove um addon dentro do Catflix.
+     * Não roda em toggle de ativar/desativar para não empurrar coleção sem querer.
      */
     fun notifyLocalAddonsChanged() {
         scope.launch {

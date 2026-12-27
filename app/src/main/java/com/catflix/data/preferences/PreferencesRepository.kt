@@ -1597,12 +1597,12 @@ class PreferencesRepository private constructor(private val context: Context) {
             if (exception is IOException) emit(emptyPreferences()) else throw exception
         }
         .map { preferences ->
-            preferences[PreferencesKeys.PREFERRED_AUDIO_LANGUAGE]?.takeIf { it.isNotBlank() } ?: "en"
+            preferences[PreferencesKeys.PREFERRED_AUDIO_LANGUAGE]?.takeIf { it.isNotBlank() } ?: "pt"
         }
         .distinctUntilChanged()
 
     suspend fun setPreferredAudioLanguage(code: String) {
-        val normalized = code.trim().lowercase().ifBlank { "en" }
+        val normalized = code.trim().lowercase().ifBlank { "pt" }
         context.preferencesDataStore.edit { preferences ->
             preferences[PreferencesKeys.PREFERRED_AUDIO_LANGUAGE] = normalized
         }
@@ -1621,6 +1621,10 @@ class PreferencesRepository private constructor(private val context: Context) {
         val normalized = mode.trim().lowercase().ifBlank { "dubbed" }
         context.preferencesDataStore.edit { preferences ->
             preferences[PreferencesKeys.PREFERRED_AUDIO_MODE] = normalized
+            if (normalized == "dubbed") {
+                preferences[PreferencesKeys.PREFERRED_AUDIO_LANGUAGE] = "pt"
+                preferences[PreferencesKeys.PREFERRED_SUBTITLE_LANGUAGE] = "pt"
+            }
         }
     }
 
@@ -1629,12 +1633,12 @@ class PreferencesRepository private constructor(private val context: Context) {
             if (exception is IOException) emit(emptyPreferences()) else throw exception
         }
         .map { preferences ->
-            preferences[PreferencesKeys.PREFERRED_SUBTITLE_LANGUAGE]?.takeIf { it.isNotBlank() } ?: "en"
+            preferences[PreferencesKeys.PREFERRED_SUBTITLE_LANGUAGE]?.takeIf { it.isNotBlank() } ?: "pt"
         }
         .distinctUntilChanged()
 
     suspend fun setPreferredSubtitleLanguage(code: String) {
-        val normalized = code.trim().lowercase().ifBlank { "en" }
+        val normalized = code.trim().lowercase().ifBlank { "pt" }
         context.preferencesDataStore.edit { preferences ->
             preferences[PreferencesKeys.PREFERRED_SUBTITLE_LANGUAGE] = normalized
         }

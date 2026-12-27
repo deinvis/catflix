@@ -35,6 +35,7 @@ import com.catflix.data.preferences.GlassStyle
 import com.catflix.data.stremio.StremioStoreAddon
 import com.catflix.ui.components.EuthopiarGlassDialog
 import com.catflix.ui.components.EuthopiarSheetDragHandle
+import com.catflix.ui.settings.plugins.PluginsGlassToggle
 import com.catflix.ui.settings.plugins.PluginsGlassTokens
 import com.catflix.ui.settings.plugins.pluginsPressable
 import com.catflix.ui.settings.plugins.pluginsRowGlass
@@ -66,6 +67,9 @@ fun StremioAddonDetailSheet(
     addon: StremioStoreAddon,
     isInstalled: Boolean,
     isInstalling: Boolean,
+    isDubbed: Boolean,
+    canToggleDubbed: Boolean,
+    onToggleDubbed: () -> Unit,
     onInstall: () -> Unit,
     onUninstall: () -> Unit,
     onDismiss: () -> Unit
@@ -201,6 +205,51 @@ fun StremioAddonDetailSheet(
                     )
                 }
 
+                // Conteúdo dublado (PT-BR) — seção própria abaixo do status
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(ShapeCard)
+                        .background(PluginsGlassTokens.GlassFill)
+                        .border(
+                            PluginsGlassTokens.HairlineWidth,
+                            PluginsGlassTokens.HairlineBorder,
+                            ShapeCard
+                        )
+                        .padding(horizontal = Dimens.spacing16, vertical = Dimens.spacing12),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12)
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.spacing2)
+                    ) {
+                        Text(
+                            text = "Fornece conteúdo dublado (PT-BR)",
+                            style = AppTypography.bodyMedium.copy(
+                                color = Color.White,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = when {
+                                !canToggleDubbed -> "Instale o addon para marcar"
+                                isDubbed -> "Fontes deste addon têm prioridade dublada"
+                                else -> "Fontes tratadas como legendadas"
+                            },
+                            style = AppTypography.labelSmall.copy(color = EuthopiarColors.TextWhite54),
+                            maxLines = 2
+                        )
+                    }
+                    PluginsGlassToggle(
+                        checked = isDubbed,
+                        enabled = canToggleDubbed,
+                        onCheckedChange = { onToggleDubbed() }
+                    )
+                }
+
                 // Description
                 if (addon.description.isNotBlank()) {
                     Column(verticalArrangement = Arrangement.spacedBy(Dimens.spacing4)) {
@@ -225,8 +274,7 @@ fun StremioAddonDetailSheet(
                 }
 
                 // Types
-                if (addon.types.isNotEmpty()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.spacing8)) {
+                if (addon.types.isNotEmpty()) {                    Column(verticalArrangement = Arrangement.spacedBy(Dimens.spacing8)) {
                         Text(
                             text = "TIPOS SUPORTADOS",
                             style = AppTypography.labelSmall.copy(color = PluginsGlassTokens.TextTertiary),

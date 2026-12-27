@@ -285,6 +285,8 @@
     <string name="settings_page_plugins_subtitle">Dépôts, sources et test en direct</string>
     <string name="settings_page_tv_title">CATFLIX TV</string>
     <string name="settings_page_tv_subtitle">Associer une TV, télécommande et synchro</string>
+    <string name="settings_page_live_sources_title">Sources TV en direct</string>
+    <string name="settings_page_live_sources_subtitle">Listes IPTV, guides XMLTV et catalogues de chaînes</string>
     <string name="settings_page_storage_subtitle">Caches, téléchargements et sauvegarde</string>
     <string name="settings_page_updates_title">Mises à jour</string>
     <string name="settings_page_updates_subtitle">Rechercher des mises à jour et nouveautés</string>

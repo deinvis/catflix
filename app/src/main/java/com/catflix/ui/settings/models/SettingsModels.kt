@@ -81,6 +81,13 @@ enum class SettingsPage(
         category = SettingsCategory.Ecosystem,
         icon = androidx.compose.material.icons.Icons.Outlined.Tv
     ),
+    LiveSources(
+        route = "settings/live_sources",
+        titleRes = R.string.settings_page_live_sources_title,
+        subtitleRes = R.string.settings_page_live_sources_subtitle,
+        category = SettingsCategory.Ecosystem,
+        icon = androidx.compose.material.icons.Icons.Outlined.LiveTv
+    ),
 
     Storage(
         route = "settings/storage",

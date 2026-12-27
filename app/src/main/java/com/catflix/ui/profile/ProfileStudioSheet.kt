@@ -101,6 +101,7 @@ import com.catflix.data.profile.defaultAvatarPresets
 import com.catflix.data.profile.hashPin
 import com.catflix.ui.theme.AppFontFamily
 import com.catflix.ui.theme.AppGlassTypography
+import com.catflix.ui.theme.AppTypography
 import com.catflix.ui.theme.ApplyWindowBlurEffect
 import com.catflix.ui.theme.Dimens
 import com.catflix.ui.theme.EuthopiarColors
@@ -163,6 +164,7 @@ fun ProfileStudioSheet(
     val isPinSet = !pinHash.isNullOrBlank() || !plainPin.isNullOrBlank()
 
     var showPinCreator by remember { mutableStateOf(false) }
+    var selectedAudioMode by remember { mutableStateOf("dubbed") }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showDiscardConfirm by remember { mutableStateOf(false) }
     var roleDropdownExpanded by remember { mutableStateOf(false) }
@@ -292,6 +294,13 @@ fun ProfileStudioSheet(
 
         validationError = null
         isSaving = true
+        coroutineScope.launch {
+            preferencesRepository.setPreferredAudioMode(selectedAudioMode)
+            if (selectedAudioMode == "dubbed") {
+                preferencesRepository.setPreferredAudioLanguage("pt")
+                preferencesRepository.setPreferredSubtitleLanguage("pt")
+            }
+        }
         animateDismiss {
             onSave(trimmedName, selectedAvatarId, selectedRole, isKids, plainPin, pinHash)
         }
@@ -559,6 +568,13 @@ fun ProfileStudioSheet(
                                     plainPin = null
                                 },
                                 reduceMotion = reduceMotion,
+                            )
+
+                            Spacer(modifier = Modifier.height(Dimens.spacing24))
+
+                            ProfileStudioAudioPreferenceSection(
+                                selectedAudioMode = selectedAudioMode,
+                                onSelectAudioMode = { selectedAudioMode = it }
                             )
 
                             Spacer(modifier = Modifier.height(Dimens.spacing16))
@@ -1418,5 +1434,60 @@ private fun ProfileStudioPinnedFooter(
         }
 
         Spacer(modifier = Modifier.height(Dimens.spacing20))
+    }
+}
+
+@Composable
+private fun ProfileStudioAudioPreferenceSection(
+    selectedAudioMode: String,
+    onSelectAudioMode: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+    ) {
+        Text(
+            text = "PREFERÊNCIA DE ÁUDIO DO CONTEÚDO",
+            style = AppGlassTypography.sectionLabel.copy(color = EuthopiarColors.TextWhite45)
+        )
+        val options = listOf(
+            "dubbed" to "🇧🇷 Dublado (PT-BR)",
+            "original" to "🎬 Legendado",
+            "auto" to "🌐 Automático"
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+        ) {
+            options.forEach { (modeKey, modeLabel) ->
+                val active = selectedAudioMode == modeKey
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(42.dp)
+                        .clip(ShapeM)
+                        .background(if (active) Color.White else EuthopiarColors.SurfaceLow)
+                        .border(
+                            Dimens.HairlineWidth,
+                            if (active) Color.White else EuthopiarColors.HairlineBorder,
+                            ShapeM
+                        )
+                        .pressable(scaleDown = 0.98f) { onSelectAudioMode(modeKey) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = modeLabel,
+                        style = AppTypography.labelSmall.copy(
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            color = if (active) Color(0xFF0B0B0F) else Color.White.copy(alpha = 0.85f),
+                            fontSize = 11.5.sp
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                }
+            }
+        }
     }
 }

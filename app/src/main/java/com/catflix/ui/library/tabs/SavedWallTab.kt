@@ -2,6 +2,7 @@ package com.catflix.ui.library.tabs
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -31,6 +32,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.Text
@@ -120,6 +122,7 @@ fun SavedWallTab(
     onExploreClick: (() -> Unit)?,
     gridState: LazyGridState,
     removalStates: Map<String, ItemRemovalVisualState> = emptyMap(),
+    isDataLoaded: Boolean = true,
     modifier: Modifier = Modifier,
     hazeState: HazeState? = null
 ) {
@@ -267,8 +270,15 @@ fun SavedWallTab(
             }
         }
 
-        // 2. Offline-only, filter-specific, and default empty states
-        if (isOfflineOnly && displayedItems.isEmpty()) {
+        // 2. Loading skeleton vs Offline-only, filter-specific, and default empty states
+        if (!isDataLoaded) {
+            items(
+                count = gridColumns * 2,
+                key = { idx -> "saved_skeleton_$idx" }
+            ) {
+                SavedPosterSkeletonItem()
+            }
+        } else if (isOfflineOnly && displayedItems.isEmpty()) {
             item(
                 key = "empty_offline_state",
                 span = { GridItemSpan(maxLineSpan) }
@@ -672,5 +682,53 @@ private fun SavedFilterChip(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SavedPosterSkeletonItem() {
+    val scaleMode = com.catflix.ui.components.LocalCardScaleMode.current
+    val cardShape = RoundedCornerShape(com.catflix.ui.components.CardDimensions.posterCornerRadius(scaleMode))
+    val reduceMotion = LocalReduceMotion.current
+    val alpha = if (reduceMotion) {
+        0.08f
+    } else {
+        val infiniteTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "savedSkeleton")
+        val anim by infiniteTransition.animateFloat(
+            initialValue = 0.04f,
+            targetValue = 0.12f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                animation = tween(1000, easing = androidx.compose.animation.core.LinearEasing),
+                repeatMode = androidx.compose.animation.core.RepeatMode.Reverse
+            ),
+            label = "skeletonAlpha"
+        )
+        anim
+    }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(Dimens.posterAspectRatio)
+                .clip(cardShape)
+                .background(Color.White.copy(alpha = alpha))
+                .border(Dimens.HairlineWidth, EuthopiarColors.HairlineDividerSubtle, cardShape)
+        )
+        Spacer(modifier = Modifier.height(com.catflix.ui.components.CardDimensions.titleTopSpacing(scaleMode)))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.75f)
+                .height(13.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(Color.White.copy(alpha = alpha * 0.85f))
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.45f)
+                .height(11.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(Color.White.copy(alpha = alpha * 0.55f))
+        )
     }
 }

@@ -148,6 +148,7 @@ class LibraryRepository(
             // a real change is a list move on Simkl.
             if (existing == null) {
                 syncManagerProvider?.invoke()?.notifyWatchlistAdded(mediaDetail, status)
+                syncManagerProvider?.invoke()?.scheduleStremioLibrarySync()
             } else if (statusChanged) {
                 syncManagerProvider?.invoke()?.notifySimklStatusMoved(
                     mediaId = mediaDetail.id,
@@ -190,6 +191,7 @@ class LibraryRepository(
         }
         if (status == "TO_BE_WATCHED" || status == "WATCHING") {
             syncManagerProvider?.invoke()?.notifyWatchlistAdded(item, status)
+            syncManagerProvider?.invoke()?.scheduleStremioLibrarySync()
         } else if (status == "COMPLETED") {
             val isTv = item.type.name.contains("TV", ignoreCase = true) || item.type.name.contains("ANIME", ignoreCase = true)
             syncManagerProvider?.invoke()?.notifyMediaCompleted(item.id, item.title, isTv)
@@ -205,6 +207,7 @@ class LibraryRepository(
             watchlistDao.softDelete(item.id, profileId, now)
             val isTv = item.type.name.contains("TV", ignoreCase = true) || item.type.name.contains("ANIME", ignoreCase = true)
             syncManagerProvider?.invoke()?.notifyWatchlistRemoved(item.id, item.title, isTv)
+            syncManagerProvider?.invoke()?.scheduleStremioLibrarySync()
             notifyCloudSync()
             false
         } else {
@@ -226,6 +229,7 @@ class LibraryRepository(
             )
             watchlistDao.insert(entity)
             syncManagerProvider?.invoke()?.notifyWatchlistAdded(item, "TO_BE_WATCHED")
+            syncManagerProvider?.invoke()?.scheduleStremioLibrarySync()
             notifyCloudSync()
             true
         }
@@ -242,6 +246,7 @@ class LibraryRepository(
             watchlistDao.softDelete(mediaDetail.id, profileId, now)
             val isTv = mediaDetail.type.name.contains("TV", ignoreCase = true) || mediaDetail.type.name.contains("ANIME", ignoreCase = true)
             syncManagerProvider?.invoke()?.notifyWatchlistRemoved(mediaDetail.id, mediaDetail.title, isTv)
+            syncManagerProvider?.invoke()?.scheduleStremioLibrarySync()
             notifyCloudSync()
             false
         } else {
@@ -263,6 +268,7 @@ class LibraryRepository(
             )
             watchlistDao.insert(entity)
             syncManagerProvider?.invoke()?.notifyWatchlistAdded(mediaDetail, "TO_BE_WATCHED")
+            syncManagerProvider?.invoke()?.scheduleStremioLibrarySync()
             notifyCloudSync()
             true
         }
@@ -513,6 +519,18 @@ class LibraryRepository(
         if (notifyCloud) {
             notifyCloudSync()
         }
+        // Progresso/assistido também sobe para a biblioteca Stremio automaticamente.
+        syncManagerProvider?.invoke()?.notifyPlaybackProgress(
+            mediaId = mediaId,
+            title = title,
+            isTv = isTv,
+            season = seasonNumber,
+            episode = episodeNumber,
+            positionMs = currentPositionMs,
+            durationMs = durationMs,
+            isCompleted = isCompleted,
+            posterUrl = resolvedPoster
+        )
         if (isCompleted) {
             syncManagerProvider?.invoke()?.notifyMediaCompleted(
                 mediaId = mediaId,

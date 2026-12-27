@@ -406,6 +406,7 @@ class PluginManagerViewModel(
             if (res.isSuccess) {
                 preferencesRepository.removePendingDeletedAddonUrl(url)
                 SupabaseSyncManager.getInstance(getApplication()).scheduleSync()
+                runCatching { com.catflix.data.stremio.StremioSyncManager.getInstance(getApplication()).notifyLocalAddonsChanged() }
             }
             withContext(Dispatchers.Main) {
                 if (res.isSuccess) {
@@ -422,12 +423,20 @@ class PluginManagerViewModel(
             addonRepository.removeAddon(manifestUrl)
             preferencesRepository.addPendingDeletedAddonUrl(manifestUrl, "stremio")
             SupabaseSyncManager.getInstance(getApplication()).scheduleSync()
+            runCatching { com.catflix.data.stremio.StremioSyncManager.getInstance(getApplication()).notifyLocalAddonsChanged() }
         }
     }
 
     fun toggleAddon(manifestUrl: String, enabled: Boolean) {
         viewModelScope.launch {
             addonRepository.toggleAddon(manifestUrl, enabled)
+        }
+    }
+
+    /** `null` = modo automático (detecção pelo manifesto). */
+    fun setAddonDubbedPtBr(manifestUrl: String, dubbed: Boolean?) {
+        viewModelScope.launch {
+            addonRepository.setAddonDubbedPtBr(manifestUrl, dubbed)
         }
     }
 

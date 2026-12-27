@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
@@ -59,6 +61,7 @@ import com.catflix.R
 import com.catflix.core.addons.ManagedAddon
 import com.catflix.core.addons.addonTransportBaseUrl
 import com.catflix.core.model.PluginManifest
+import com.catflix.ui.components.EuthopiarGlassDialog
 import com.catflix.ui.settings.PluginManagerViewModel
 import com.catflix.ui.settings.plugins.*
 import com.catflix.ui.theme.AppFontFamily
@@ -709,6 +712,7 @@ private fun PluginsRepositoriesTab(
     val haptic = LocalHapticFeedback.current
     val clipboardManager = LocalClipboardManager.current
 
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = rememberCenteredContentPadding(
@@ -899,6 +903,7 @@ private fun PluginsRepositoriesTab(
                 }
             )
         }
+
 
         item {
             Spacer(modifier = Modifier.height(4.dp))
@@ -1110,6 +1115,7 @@ private fun PluginsRepositoriesTab(
             Spacer(modifier = Modifier.height(36.dp))
         }
     }
+
 }
 
 @Composable
@@ -1131,6 +1137,17 @@ private fun PluginsAddonsTab(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val clipboardManager = LocalClipboardManager.current
+
+    val invalidAddons = remember(addons) {
+        addons.filter { it.manifest == null || it.errorMessage != null }
+    }
+    val duplicateGroups = remember(addons) {
+        addons
+            .filter { !it.manifest?.id.isNullOrBlank() }
+            .groupBy { it.manifest!!.id }
+            .filter { it.value.size > 1 }
+    }
+    var showDuplicateResolutionDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -1250,6 +1267,77 @@ private fun PluginsAddonsTab(
                     viewModel.setP2pStreamsEnabled(enabled)
                 }
             )
+        }
+
+        if (duplicateGroups.isNotEmpty() || invalidAddons.isNotEmpty()) {
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF2A1F10))
+                        .border(1.dp, Color(0xFFE5A100).copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Warning,
+                            contentDescription = null,
+                            tint = Color(0xFFFFC107),
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Text(
+                            text = "Atenção em Addons Instalados",
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    if (duplicateGroups.isNotEmpty()) {
+                        Text(
+                            text = "${duplicateGroups.size} addon(s) duplicado(s) detectado(s) (mesmo ID de manifesto instalado mais de uma vez).",
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 12.5.sp
+                        )
+                    }
+
+                    if (invalidAddons.isNotEmpty()) {
+                        Text(
+                            text = "${invalidAddons.size} addon(s) desatualizado(s) ou com falha de manifesto.",
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 12.5.sp
+                        )
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (duplicateGroups.isNotEmpty()) {
+                            PluginsWhitePillButton(
+                                text = "Resolver Duplicados",
+                                onClick = { showDuplicateResolutionDialog = true }
+                            )
+                        }
+                        if (invalidAddons.isNotEmpty()) {
+                            PluginsGlassPillButton(
+                                text = "Atualizar Inválidos",
+                                onClick = {
+                                    onStatusDialogChange(StatusDialogState.Installing)
+                                    viewModel.updateAllAddons { success, msg ->
+                                        onStatusDialogChange(if (success) StatusDialogState.Success(msg ?: "Addons atualizados") else StatusDialogState.Error(msg ?: "Falha ao atualizar addons"))
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         item {
@@ -1433,6 +1521,42 @@ private fun PluginsAddonsTab(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(start = Dimens.spacing32, top = Dimens.spacing4),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12)
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(Dimens.spacing2)
+                        ) {
+                            Text(
+                                text = "Conteúdo dublado (PT-BR)",
+                                style = AppTypography.bodySmall.copy(
+                                    color = EuthopiarColors.TextWhite82,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            )
+                            Text(
+                                text = when (addon.dubbedPtBrOverride) {
+                                    true -> "Marcado por você"
+                                    false -> "Desmarcado por você"
+                                    null -> if (addon.dubbedPtBrDetected) "Detectado automaticamente" else "Não detectado"
+                                },
+                                style = AppTypography.bodySmall.copy(
+                                    color = EuthopiarColors.TextWhite45
+                                )
+                            )
+                        }
+                        PluginsGlassToggle(
+                            checked = addon.suppliesDubbedPtBr,
+                            onCheckedChange = { viewModel.setAddonDubbedPtBr(addon.manifestUrl, it) },
+                            modifier = Modifier.alpha(1f / rowAlpha)
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
                             .padding(start = Dimens.spacing32),
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
@@ -1513,6 +1637,77 @@ private fun PluginsAddonsTab(
         item {
             Spacer(modifier = Modifier.height(36.dp))
         }
+    }
+
+    if (showDuplicateResolutionDialog) {
+        EuthopiarGlassDialog(
+            title = "Resolver Addons Duplicados",
+            message = "Escolha qual versão de cada addon você deseja manter. As versões duplicadas não selecionadas serão desinstaladas.",
+            confirmText = "Concluir",
+            dismissText = "Fechar",
+            onConfirm = { showDuplicateResolutionDialog = false },
+            onDismiss = { showDuplicateResolutionDialog = false },
+            itemPreview = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 300.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    duplicateGroups.forEach { (addonId, group) ->
+                        val addonName = group.firstOrNull()?.displayTitle ?: addonId
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(PluginsGlassTokens.GlassFill, RoundedCornerShape(10.dp))
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = "$addonName (ID: $addonId)",
+                                color = Color.White,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            group.forEach { addon ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Versão v${addon.manifest?.version ?: "1.0"}",
+                                            color = Color.White.copy(alpha = 0.9f),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                        Text(
+                                            text = addon.manifestUrl,
+                                            color = Color.White.copy(alpha = 0.5f),
+                                            fontSize = 10.5.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    PluginsWhitePillButton(
+                                        text = "Manter Este",
+                                        onClick = {
+                                            group.filter { it.manifestUrl != addon.manifestUrl }.forEach { other ->
+                                                viewModel.removeAddon(other.manifestUrl)
+                                            }
+                                            onShowToast("Versão mantida! Duplicados removidos.")
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        )
     }
 }
 
@@ -1895,6 +2090,7 @@ private fun PluginsScrapersTab(
             Spacer(modifier = Modifier.height(36.dp))
         }
     }
+
 }
 
 /**

@@ -26,45 +26,12 @@ class StremioAddonStoreService private constructor() {
 
     private val featuredAddons: List<StremioStoreAddon> = kotlin.collections.listOf(
         StremioStoreAddon(
-            id = "com.stremio.torrentio.addon",
-            name = "Torrentio",
-            version = "1.0.8",
-            description = "Torrents e streams em alta qualidade (4K/1080p) para filmes, séries e animes.",
-            logoUrl = "https://torrentio.strem.fun/static/torrentio.png",
-            manifestUrl = "https://torrentio.strem.fun/language=portuguese%7Cqualityfilter=cam/manifest.json",
-            types = kotlin.collections.listOf("movie", "series", "anime"),
-            category = "Streams",
-            isOfficial = true
-        ),
-        StremioStoreAddon(
-            id = "com.linnk.brazuca",
-            name = "Brazuca Torrents",
-            version = "1.2.0",
-            description = "O maior catálogo de filmes, séries e animes dublados e legendados em PT-BR.",
-            logoUrl = "https://i.imgur.com/2s3K54H.png",
-            manifestUrl = "https://94c8cb9f702d-brazuca-torrents.baby-beamup.club/manifest.json",
-            types = kotlin.collections.listOf("movie", "series", "anime"),
-            category = "PT-BR",
-            isOfficial = false
-        ),
-        StremioStoreAddon(
-            id = "com.cyberflix.catalog",
-            name = "CyberFlix Catalog",
-            version = "1.4.1",
-            description = "Catálogos completos da Netflix, Prime Video, Disney+, HBO Max, Apple TV+ e Paramount+.",
-            logoUrl = "https://cyberflix.koyeb.app/static/logo.png",
-            manifestUrl = "https://cyberflix.koyeb.app/manifest.json",
-            types = kotlin.collections.listOf("movie", "series"),
-            category = "Catalogs",
-            isOfficial = false
-        ),
-        StremioStoreAddon(
-            id = "com.stremio.cinemeta",
-            name = "Cinemeta",
-            version = "3.0.0",
-            description = "Addon oficial do Stremio para metadados, capas, sinopses e catálogos globais.",
-            logoUrl = "https://v3-cinemeta.strem.io/logo.png",
-            manifestUrl = "https://v3-cinemeta.strem.io/manifest.json",
+            id = "tv.nuvio.catalog",
+            name = "Nuvio Catalog",
+            version = "1.0.0",
+            description = "Catálogos unificados e metadados avançados para filmes, séries e animes.",
+            logoUrl = "https://catalog.nuvio.tv/logo.png",
+            manifestUrl = "https://catalog.nuvio.tv/manifest.json",
             types = kotlin.collections.listOf("movie", "series", "anime"),
             category = "Catalogs",
             isOfficial = true
@@ -79,83 +46,6 @@ class StremioAddonStoreService private constructor() {
             types = kotlin.collections.listOf("movie", "series", "anime"),
             category = "Subtitles",
             isOfficial = true
-        ),
-        StremioStoreAddon(
-            id = "com.elfhosted.knightcrawler",
-            name = "KnightCrawler",
-            version = "1.1.2",
-            description = "Indexador P2P de alta velocidade com suporte a torrents e debrid.",
-            logoUrl = "https://knightcrawler.elfhosted.com/logo.png",
-            manifestUrl = "https://knightcrawler.elfhosted.com/manifest.json",
-            types = kotlin.collections.listOf("movie", "series"),
-            category = "Streams",
-            isOfficial = false
-        ),
-        StremioStoreAddon(
-            id = "com.elfhosted.comet",
-            name = "Comet",
-            version = "1.0.5",
-            description = "Motor ultrafast para busca de torrents e scraping de mídia.",
-            logoUrl = "https://comet.elfhosted.com/logo.png",
-            manifestUrl = "https://comet.elfhosted.com/manifest.json",
-            types = kotlin.collections.listOf("movie", "series"),
-            category = "Streams",
-            isOfficial = false
-        ),
-        StremioStoreAddon(
-            id = "com.betor.stremio",
-            name = "Stremio Betor (Brasil)",
-            version = "1.1.0",
-            description = "Metadados e fontes de áudio dublado e legendado focado no público brasileiro.",
-            logoUrl = "https://i.imgur.com/8QzX9n3.png",
-            manifestUrl = "https://stremio-betor.onrender.com/manifest.json",
-            types = kotlin.collections.listOf("movie", "series"),
-            category = "PT-BR",
-            isOfficial = false
-        ),
-        StremioStoreAddon(
-            id = "com.stremio.tpbplus",
-            name = "ThePirateBay+",
-            version = "1.0.0",
-            description = "Fontes diretas do PirateBay para filmes, séries e conteúdos de TV.",
-            logoUrl = "https://thepiratebay-plus.strem.fun/logo.png",
-            manifestUrl = "https://thepiratebay-plus.strem.fun/manifest.json",
-            types = kotlin.collections.listOf("movie", "series"),
-            category = "Streams",
-            isOfficial = false
-        ),
-        StremioStoreAddon(
-            id = "com.kitsu.anime",
-            name = "Anime Kitsu",
-            version = "1.0.0",
-            description = "Catálogos e metadados dedicados para animes, OVAs e filmes de animação japonesa.",
-            logoUrl = "https://kitsu.io/kitsu-256.png",
-            manifestUrl = "https://kitsu.strem.fun/manifest.json",
-            types = kotlin.collections.listOf("anime", "series", "movie"),
-            category = "Anime",
-            isOfficial = false
-        ),
-        StremioStoreAddon(
-            id = "com.elfhosted.mediafusion",
-            name = "MediaFusion",
-            version = "3.2.0",
-            description = "Transmissões ao vivo, esportes, canais de TV e filmes com suporte P2P.",
-            logoUrl = "https://mediafusion.elfhosted.com/logo.png",
-            manifestUrl = "https://mediafusion.elfhosted.com/manifest.json",
-            types = kotlin.collections.listOf("movie", "series", "tv", "channel"),
-            category = "Live TV",
-            isOfficial = false
-        ),
-        StremioStoreAddon(
-            id = "com.froststream.addon",
-            name = "FrostStream Engine",
-            version = "2.0.0",
-            description = "Motor otimizado FrostStream para streaming contínuo sem travamentos.",
-            logoUrl = "https://froststream.cc/logo.png",
-            manifestUrl = "https://froststream.cc/usr_cbfd7d87fa99d92e75b3/manifest.json",
-            types = kotlin.collections.listOf("movie", "series"),
-            category = "Streams",
-            isOfficial = false
         )
     )
 
@@ -167,8 +57,11 @@ class StremioAddonStoreService private constructor() {
         query: String = "",
         categoryFilter: String = "All"
     ): List<StremioStoreAddon> = withContext(Dispatchers.IO) {
+        // Fontes remotas: catálogo comunitário do Harbor + diretório externo.
+        // Falhas são independentes; nunca derrubam a loja (a lista curada continua).
+        val harborList = fetchHarborAddons()
         val remoteList = fetchDirectoryAddons()
-        val combined = featuredAddons + remoteList
+        val combined = featuredAddons + harborList + remoteList
         val allAddons = combined.distinctBy { AddonRepository.normalizeAddonUrl(it.manifestUrl) }
 
         allAddons.filter { addon ->
@@ -188,6 +81,106 @@ class StremioAddonStoreService private constructor() {
             }
 
             matchesQuery && matchesCategory
+        }
+    }
+
+    /**
+     * Catálogo comunitário usado pelo Harbor (Stremio). Cada URL é independente: se uma falhar,
+     * as demais continuam valendo. O manifesto do addon vira o nome/descrição/ícone da loja.
+     */
+    private fun fetchHarborAddons(): List<StremioStoreAddon> {
+        val collected = mutableListOf<StremioStoreAddon>()
+        for (url in HARBOR_DIRECTORIES) {
+            collected += kotlin.runCatching { fetchAddonCatalog(url) }.getOrDefault(emptyList())
+        }
+        return collected
+            .distinctBy { AddonRepository.normalizeAddonUrl(it.manifestUrl) }
+            .sortedBy { if (it.isOfficial) 0 else 1 }
+    }
+
+    private fun fetchAddonCatalog(url: String): List<StremioStoreAddon> {
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", "CatFlix/1.0 (Android; Stremio Addon Store)")
+            .header("Accept", "application/json")
+            .build()
+
+        httpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return emptyList()
+            val bodyStr = response.body?.string().orEmpty()
+            if (bodyStr.isBlank()) return emptyList()
+
+            val root = if (bodyStr.trimStart().startsWith("[")) {
+                JSONArray(bodyStr)
+            } else {
+                JSONObject(bodyStr).optJSONArray("addons") ?: JSONArray()
+            }
+
+            val list = mutableListOf<StremioStoreAddon>()
+            for (i in 0 until root.length()) {
+                val entry = root.optJSONObject(i) ?: continue
+                val manifest = entry.optJSONObject("manifest") ?: entry
+                val manifestUrl = entry.optString("transportUrl")
+                    .ifBlank { entry.optString("manifestUrl", entry.optString("url", "")) }
+                    .ifBlank { manifest.optString("manifestUrl", "") }
+                if (manifestUrl.isBlank()) continue
+
+                val name = manifest.optString("name").ifBlank { "Stremio Addon" }
+                val description = manifest.optString("description", "")
+                val logo = manifest.optString("logo").ifBlank { manifest.optString("icon", "") }
+
+                val resources = manifest.optJSONArray("resources")
+                val hasStreamResource = resources != null && (0 until resources.length()).any { idx ->
+                    val res = resources.opt(idx)
+                    when (res) {
+                        is String -> res.equals("stream", true)
+                        is JSONObject -> res.optString("name").equals("stream", true)
+                        else -> false
+                    }
+                }
+
+                val typesArr = manifest.optJSONArray("types") ?: JSONArray()
+                val types = mutableListOf<String>()
+                for (j in 0 until typesArr.length()) {
+                    typesArr.optString(j).takeIf { it.isNotBlank() }?.let { types.add(it.lowercase()) }
+                }
+
+                val catalogs = manifest.optJSONArray("catalogs")
+                val addonCatalog = manifest.optJSONArray("addonCatalogs")
+                val hasCatalogResource = (resources != null && (0 until resources.length()).any { idx ->
+                    val res = resources.opt(idx)
+                    when (res) {
+                        is String -> res.equals("catalog", true)
+                        is JSONObject -> res.optString("name").equals("catalog", true)
+                        else -> false
+                    }
+                }) || (catalogs != null && catalogs.length() > 0) || (addonCatalog != null && addonCatalog.length() > 0)
+
+                val category = when {
+                    types.contains("subtitles") -> "Subtitles"
+                    types.contains("channel") || types.contains("tv") -> "Live TV"
+                    types.contains("anime") && hasStreamResource -> "Anime"
+                    hasCatalogResource && !hasStreamResource -> "Catalogs"
+                    else -> "Streams"
+                }
+
+                val id = manifest.optString("id").ifBlank { manifestUrl }
+
+                list.add(
+                    StremioStoreAddon(
+                        id = id,
+                        name = name,
+                        version = manifest.optString("version", "1.0.0"),
+                        description = description,
+                        logoUrl = logo.ifBlank { null },
+                        manifestUrl = AddonRepository.normalizeAddonUrl(manifestUrl),
+                        types = types,
+                        category = category,
+                        isOfficial = entry.optJSONObject("flags")?.optBoolean("official", false) == true
+                    )
+                )
+            }
+            return list
         }
     }
 
@@ -257,6 +250,16 @@ class StremioAddonStoreService private constructor() {
     }
 
     companion object {
+        /**
+         * Catálogo comunitário do Harbor (Stremio). Mantido em cascata: a primeira URL lista a
+         * comunidade inteira, as outras trazem os addons oficiais e servem de redundância.
+         */
+        private val HARBOR_DIRECTORIES: List<String> = kotlin.collections.listOf(
+            "https://v3-cinemeta.strem.io/addon_catalog/all/community.json",
+            "https://v3-cinemeta.strem.io/addon_catalog/all/official.json",
+            "https://api.strem.io/addonsofficialcollection.json"
+        )
+
         /** Diretório público da comunidade Stremio (stremio-addons.net). */
         private const val DIRECTORY_BASE = "https://stremio-addons.net"
 

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.ViewList
@@ -87,6 +88,7 @@ fun StremioAddonStoreScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val directory by viewModel.directory.collectAsState()
     val installedUrls by viewModel.installedUrls.collectAsState()
+    val installedAddons by viewModel.installedAddons.collectAsState()
     val installingUrls by viewModel.installingUrls.collectAsState()
     val message by viewModel.message.collectAsState()
 
@@ -187,14 +189,21 @@ fun StremioAddonStoreScreen(
                             horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12)
                         ) {
                             items(featured, key = { it.id }) { addon ->
+                                val normalized = AddonRepository.normalizeAddonUrl(addon.manifestUrl)
+                                val installed = installedAddons[normalized]
                                 FeaturedAddonCard(
                                     addon = addon,
-                                    isInstalled = installedUrls.contains(
-                                        AddonRepository.normalizeAddonUrl(addon.manifestUrl)
-                                    ),
-                                    isInstalling = installingUrls.contains(
-                                        AddonRepository.normalizeAddonUrl(addon.manifestUrl)
-                                    ),
+                                    isInstalled = installedUrls.contains(normalized),
+                                    isInstalling = installingUrls.contains(normalized),
+                                    isDubbed = installed?.suppliesDubbedPtBr
+                                        ?: viewModel.isDetectedDubbed(addon),
+                                    canToggleDubbed = installed != null,
+                                    onToggleDubbed = {
+                                        viewModel.setDubbed(
+                                            addon,
+                                            !(installed?.suppliesDubbedPtBr ?: viewModel.isDetectedDubbed(addon))
+                                        )
+                                    },
                                     onClick = { selectedAddon = addon }
                                 )
                             }
@@ -356,6 +365,18 @@ fun StremioAddonStoreScreen(
                             addons = filtered,
                             installedUrls = installedUrls,
                             installingUrls = installingUrls,
+                            isDubbed = { addon ->
+                                installedAddons[AddonRepository.normalizeAddonUrl(addon.manifestUrl)]
+                                    ?.suppliesDubbedPtBr ?: viewModel.isDetectedDubbed(addon)
+                            },
+                            canToggleDubbed = { addon ->
+                                installedAddons.containsKey(AddonRepository.normalizeAddonUrl(addon.manifestUrl))
+                            },
+                            onToggleDubbed = { addon ->
+                                val current = installedAddons[AddonRepository.normalizeAddonUrl(addon.manifestUrl)]
+                                    ?.suppliesDubbedPtBr ?: viewModel.isDetectedDubbed(addon)
+                                viewModel.setDubbed(addon, !current)
+                            },
                             onSelect = { selectedAddon = it },
                             onInstall = { viewModel.install(it) }
                         )
@@ -364,6 +385,18 @@ fun StremioAddonStoreScreen(
                             addons = filtered,
                             installedUrls = installedUrls,
                             installingUrls = installingUrls,
+                            isDubbed = { addon ->
+                                installedAddons[AddonRepository.normalizeAddonUrl(addon.manifestUrl)]
+                                    ?.suppliesDubbedPtBr ?: viewModel.isDetectedDubbed(addon)
+                            },
+                            canToggleDubbed = { addon ->
+                                installedAddons.containsKey(AddonRepository.normalizeAddonUrl(addon.manifestUrl))
+                            },
+                            onToggleDubbed = { addon ->
+                                val current = installedAddons[AddonRepository.normalizeAddonUrl(addon.manifestUrl)]
+                                    ?.suppliesDubbedPtBr ?: viewModel.isDetectedDubbed(addon)
+                                viewModel.setDubbed(addon, !current)
+                            },
                             onSelect = { selectedAddon = it },
                             onInstall = { viewModel.install(it) }
                         )
@@ -383,10 +416,18 @@ fun StremioAddonStoreScreen(
     }
 
     selectedAddon?.let { addon ->
+        val normalized = AddonRepository.normalizeAddonUrl(addon.manifestUrl)
+        val installed = installedAddons[normalized]
         StremioAddonDetailSheet(
             addon = addon,
-            isInstalled = installedUrls.contains(AddonRepository.normalizeAddonUrl(addon.manifestUrl)),
-            isInstalling = installingUrls.contains(AddonRepository.normalizeAddonUrl(addon.manifestUrl)),
+            isInstalled = installedUrls.contains(normalized),
+            isInstalling = installingUrls.contains(normalized),
+            isDubbed = installed?.suppliesDubbedPtBr ?: viewModel.isDetectedDubbed(addon),
+            canToggleDubbed = installed != null,
+            onToggleDubbed = {
+                val current = installed?.suppliesDubbedPtBr ?: viewModel.isDetectedDubbed(addon)
+                viewModel.setDubbed(addon, !current)
+            },
             onInstall = { viewModel.install(addon) },
             onUninstall = { viewModel.uninstall(addon) },
             onDismiss = { selectedAddon = null }
@@ -423,6 +464,9 @@ private fun FeaturedAddonCard(
     addon: StremioStoreAddon,
     isInstalled: Boolean,
     isInstalling: Boolean,
+    isDubbed: Boolean,
+    canToggleDubbed: Boolean,
+    onToggleDubbed: () -> Unit,
     onClick: () -> Unit
 ) {
     Column(
@@ -471,6 +515,12 @@ private fun FeaturedAddonCard(
             maxLines = 1
         )
 
+        DubbedBadge(
+            isDubbed = isDubbed,
+            enabled = canToggleDubbed,
+            onToggle = onToggleDubbed
+        )
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -501,10 +551,64 @@ private fun FeaturedAddonCard(
 }
 
 @Composable
+private fun DubbedBadge(
+    isDubbed: Boolean,
+    enabled: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .height(Dimens.spacing32)
+            .clip(CircleShape)
+            .background(if (isDubbed) Color.White else PluginsGlassTokens.GlassFill)
+            .border(
+                PluginsGlassTokens.HairlineWidth,
+                PluginsGlassTokens.HairlineBorder,
+                CircleShape
+            )
+            .pluginsPressable(enabled = enabled, scaleDown = 0.96f, onClick = onToggle)
+            .padding(horizontal = Dimens.spacing8),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Language,
+                contentDescription = null,
+                tint = when {
+                    !enabled -> (if (isDubbed) PluginsGlassTokens.TextDark else Color.White).copy(alpha = 0.35f)
+                    isDubbed -> PluginsGlassTokens.TextDark
+                    else -> Color.White
+                },
+                modifier = Modifier.size(12.dp)
+            )
+            Text(
+                text = "DUB",
+                style = AppTypography.labelSmall.copy(
+                    color = when {
+                        !enabled -> (if (isDubbed) PluginsGlassTokens.TextDark else Color.White).copy(alpha = 0.35f)
+                        isDubbed -> PluginsGlassTokens.TextDark
+                        else -> Color.White
+                    },
+                    fontWeight = FontWeight.Medium
+                ),
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
 private fun AddonGrid(
     addons: List<StremioStoreAddon>,
     installedUrls: Set<String>,
     installingUrls: Set<String>,
+    isDubbed: (StremioStoreAddon) -> Boolean,
+    canToggleDubbed: (StremioStoreAddon) -> Boolean,
+    onToggleDubbed: (StremioStoreAddon) -> Unit,
     onSelect: (StremioStoreAddon) -> Unit,
     onInstall: (StremioStoreAddon) -> Unit
 ) {
@@ -528,6 +632,9 @@ private fun AddonGrid(
                         addon = addon,
                         isInstalled = installedUrls.contains(AddonRepository.normalizeAddonUrl(addon.manifestUrl)),
                         isInstalling = installingUrls.contains(AddonRepository.normalizeAddonUrl(addon.manifestUrl)),
+                        isDubbed = isDubbed(addon),
+                        canToggleDubbed = canToggleDubbed(addon),
+                        onToggleDubbed = { onToggleDubbed(addon) },
                         onClick = { onSelect(addon) },
                         onInstall = { onInstall(addon) },
                         modifier = Modifier.weight(1f)
@@ -546,6 +653,9 @@ private fun AddonGridCard(
     addon: StremioStoreAddon,
     isInstalled: Boolean,
     isInstalling: Boolean,
+    isDubbed: Boolean,
+    canToggleDubbed: Boolean,
+    onToggleDubbed: () -> Unit,
     onClick: () -> Unit,
     onInstall: () -> Unit,
     modifier: Modifier = Modifier
@@ -591,6 +701,12 @@ private fun AddonGridCard(
             overflow = TextOverflow.Ellipsis
         )
 
+        DubbedBadge(
+            isDubbed = isDubbed,
+            enabled = canToggleDubbed,
+            onToggle = onToggleDubbed
+        )
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -621,6 +737,9 @@ private fun AddonList(
     addons: List<StremioStoreAddon>,
     installedUrls: Set<String>,
     installingUrls: Set<String>,
+    isDubbed: (StremioStoreAddon) -> Boolean,
+    canToggleDubbed: (StremioStoreAddon) -> Boolean,
+    onToggleDubbed: (StremioStoreAddon) -> Unit,
     onSelect: (StremioStoreAddon) -> Unit,
     onInstall: (StremioStoreAddon) -> Unit
 ) {
@@ -677,6 +796,12 @@ private fun AddonList(
                         )
                     }
                 }
+
+                DubbedBadge(
+                    isDubbed = isDubbed(addon),
+                    enabled = canToggleDubbed(addon),
+                    onToggle = { onToggleDubbed(addon) }
+                )
 
                 Box(
                     modifier = Modifier

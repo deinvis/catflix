@@ -630,6 +630,51 @@ class MediaSyncManager private constructor(
     suspend fun syncStremioNow(): Result<Unit> =
         syncTarget(TrackerSyncTarget.STREMIO, force = true)
 
+    /** Agenda sync da biblioteca Stremio (watchlist/progresso/assistidos) sem bloquear a UI. */
+    fun scheduleStremioLibrarySync(delayMs: Long = 2000L) {
+        scope.launch(Dispatchers.IO) {
+            val authKey = preferencesRepository.stremioAuthKey.first()
+            val enabled = preferencesRepository.stremioSyncEnabled.first()
+            if (authKey.isBlank() || !enabled) return@launch
+            delay(delayMs)
+            if (isTrackerSyncAllowed()) {
+                runCatching { syncStremioLibrary(force = false) }
+            }
+        }
+    }
+
+    /** Envia progresso de reprodução para o Stremio (melhor esforço). */
+    fun notifyPlaybackProgress(
+        mediaId: String,
+        title: String?,
+        isTv: Boolean,
+        season: Int?,
+        episode: Int?,
+        positionMs: Long,
+        durationMs: Long,
+        isCompleted: Boolean,
+        posterUrl: String? = null
+    ) {
+        scope.launch(Dispatchers.IO) {
+            val authKey = preferencesRepository.stremioAuthKey.first()
+            val enabled = preferencesRepository.stremioSyncEnabled.first()
+            if (authKey.isBlank() || !enabled) return@launch
+            runCatching {
+                stremioLibrary.pushProgress(
+                    mediaId = mediaId,
+                    isTv = isTv,
+                    season = season,
+                    episode = episode,
+                    positionMs = positionMs,
+                    durationMs = durationMs,
+                    isCompleted = isCompleted,
+                    title = title,
+                    poster = posterUrl
+                ).getOrThrow()
+            }.onFailure { Log.w(TAG, "Stremio progress push failed for $mediaId", it) }
+        }
+    }
+
     /**
      * Ciclo completo da biblioteca Stremio (watchlist + progresso + assistidos).
      * Roda fora do fluxo Trakt/Simkl, mas dentro do mesmo mutex para respeitar

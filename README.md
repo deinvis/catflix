@@ -13,7 +13,7 @@ App Android para descobrir e assistir **filmes, séries e anime**, com visual es
 ## ✨ Recursos
 
 - 🏠 Home editorial com hero carousel, Top 10 e “Continuar assistindo”
-- 📡 TV ao vivo com guia de programação, mini player e tela cheia em paisagem
+- 📡 TV ao vivo com guia de programação, mini player fixo, layout adaptado para celular em pé/deitado e player expandido
 - 🔍 Busca inteligente em filmes, séries e anime, com filtros
 - 🎞️ Detalhes ricos: notas IMDb/Rotten Tomatoes, elenco, trailers
 - 🔌 Plugins Nuvio e addons Stremio configuráveis pelo usuário

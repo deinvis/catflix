@@ -183,6 +183,7 @@ fun LibraryScreen(
     val savedFilter by viewModel.savedFilter.collectAsState()
     val savedCounts by viewModel.savedFilterCounts.collectAsState()
     val totalSavedCount by viewModel.totalSavedCount.collectAsState()
+    val isDataLoaded by viewModel.isDataLoaded.collectAsState()
     val persistedLastTab by viewModel.libraryLastTab.collectAsState(initial = 1)
 
     val storageStats by produceState<StorageStats?>(initialValue = null, downloads) {
@@ -609,6 +610,7 @@ fun LibraryScreen(
                             onExploreClick = onExploreClick,
                             gridState = savedGridState,
                             removalStates = savedRemovalStates,
+                            isDataLoaded = isDataLoaded,
                             hazeState = hazeState
                         )
 

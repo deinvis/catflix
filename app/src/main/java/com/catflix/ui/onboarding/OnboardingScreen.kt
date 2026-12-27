@@ -249,6 +249,7 @@ fun OnboardingScreen(
     var profilePinHash by remember { mutableStateOf<String?>(null) }
     var profilePlainPin by remember { mutableStateOf<String?>(null) }
     var signedInEmail by remember { mutableStateOf<String?>(null) }
+    var selectedAudioMode by remember { mutableStateOf("dubbed") }
 
     LaunchedEffect(activeSession?.userId) {
         val sess = activeSession ?: return@LaunchedEffect
@@ -314,6 +315,11 @@ fun OnboardingScreen(
             preferencesRepository.setDefaultQuality(selectedQuality)
             preferencesRepository.setAutoPlayNextEpisode(autoPlayNext)
             preferencesRepository.setWifiOnlyDownloads(wifiOnlyDownloads)
+            preferencesRepository.setPreferredAudioMode(selectedAudioMode)
+            if (selectedAudioMode == "dubbed") {
+                preferencesRepository.setPreferredAudioLanguage("pt")
+                preferencesRepository.setPreferredSubtitleLanguage("pt")
+            }
 
             syncManager.scheduleSync(500L)
 

@@ -77,13 +77,13 @@ class PlaybackSettingsViewModel(application: Application) : AndroidViewModel(app
     private val _audioDecoderMode = MutableStateFlow(com.catflix.ui.player.AudioDecoderMode.AUTO)
     val audioDecoderMode: StateFlow<com.catflix.ui.player.AudioDecoderMode> = _audioDecoderMode.asStateFlow()
 
-    private val _preferredAudioLanguage = MutableStateFlow("en")
+    private val _preferredAudioLanguage = MutableStateFlow("pt")
     val preferredAudioLanguage: StateFlow<String> = _preferredAudioLanguage.asStateFlow()
 
     private val _preferredAudioMode = MutableStateFlow("dubbed")
     val preferredAudioMode: StateFlow<String> = _preferredAudioMode.asStateFlow()
 
-    private val _preferredSubtitleLanguage = MutableStateFlow("en")
+    private val _preferredSubtitleLanguage = MutableStateFlow("pt")
     val preferredSubtitleLanguage: StateFlow<String> = _preferredSubtitleLanguage.asStateFlow()
 
     private val _userSourceClassifications = MutableStateFlow("")
