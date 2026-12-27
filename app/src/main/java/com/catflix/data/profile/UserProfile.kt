@@ -32,7 +32,7 @@ data class ProfileAvatarPreset(
     val id: String,
     val label: String,
     val assetPath: String = "profiles/$id.webp",
-    val drawableRes: Int = R.drawable.avatar_retro_cinephile,
+    val drawableRes: Int = R.drawable.sarah_1,
 )
 
 const val DEFAULT_AVATAR_ID = "default1"
@@ -50,13 +50,7 @@ val defaultAvatarPresets = listOf(
     ProfileAvatarPreset("default10", "Default 10"),
     ProfileAvatarPreset("default11", "Default 11"),
     ProfileAvatarPreset("default12", "Default 12"),
-    ProfileAvatarPreset("rutz_1", "Rutz 1"),
-    ProfileAvatarPreset("rutz_2", "Rutz 2"),
-    ProfileAvatarPreset("nath_1", "Nath 1"),
-    ProfileAvatarPreset("bagi_2", "Bagi 2"),
-    ProfileAvatarPreset("bagi_3", "Bagi 3"),
-    ProfileAvatarPreset("lipe_1", "Lipe 1"),
-    ProfileAvatarPreset("lipe_2", "Lipe 2"),
+    ProfileAvatarPreset("sarah_1", "Sarah 1"),
 )
 
 private val VALID_DEFAULT_AVATAR_IDS = defaultAvatarPresets.map { it.id }.toSet()
@@ -84,12 +78,12 @@ fun normalizeProfileAvatarId(rawId: String?): String {
  * Legacy avatar presets for backwards compatibility.
  */
 enum class AvatarPreset(val id: String, val title: String, val drawableRes: Int) {
-    NOIR("noir", "Noir Detective", R.drawable.avatar_noir),
-    CYBER_PILOT("pilot", "Cyber Pilot", R.drawable.avatar_cyber_pilot),
-    ANIME_HERO("anime", "Anime Hero", R.drawable.avatar_anime_hero),
-    DIRECTOR("director", "Film Director", R.drawable.avatar_classic_director),
-    PHANTOM("phantom", "Masked Phantom", R.drawable.avatar_phantom_warrior),
-    CINEPHILE("cinephile", "3D Cinephile", R.drawable.avatar_retro_cinephile);
+    NOIR("noir", "Noir Detective", R.drawable.sarah_1),
+    CYBER_PILOT("pilot", "Cyber Pilot", R.drawable.sarah_1),
+    ANIME_HERO("anime", "Anime Hero", R.drawable.sarah_1),
+    DIRECTOR("director", "Film Director", R.drawable.sarah_1),
+    PHANTOM("phantom", "Masked Phantom", R.drawable.sarah_1),
+    CINEPHILE("cinephile", "3D Cinephile", R.drawable.sarah_1);
 
     companion object {
         fun fromId(id: String?): AvatarPreset {
@@ -115,10 +109,7 @@ fun getAvatarGlowColor(avatarId: String): Color {
         "default10" -> Color(0xFFEC407A) // Soft Rose
         "default11" -> Color(0xFF5C6BC0) // Denim Indigo
         "default12" -> Color(0xFFFFA726) // Cafe Amber
-        "rutz_1", "rutz_2" -> Color(0xFFE50914)
-        "nath_1" -> Color(0xFF00E5FF)
-        "bagi_2", "bagi_3" -> Color(0xFFFF9100)
-        "lipe_1", "lipe_2" -> Color(0xFF00E676)
+        "sarah_1" -> Color(0xFFE50914) // Crimson / Red
         else -> Color(0xFFD4AF37) // Custom uploaded photo ambient gold
     }
 }

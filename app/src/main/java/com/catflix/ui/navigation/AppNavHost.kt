@@ -323,7 +323,14 @@ fun AppNavHost(
         com.catflix.core.network.VaultCallTelemetry.markScreen(currentRoute)
     }
     val isFullscreenRoute: (String?) -> Boolean = { route ->
-        route != null && (route.startsWith("details") || route.startsWith("player") || route.startsWith("settings/"))
+        route != null && (
+            route.startsWith("details") ||
+                route.startsWith("player") ||
+                route.startsWith("settings/") ||
+                // Aba Live é imersiva: a lista ocupa a tela toda. A saída é o
+                // botão de voltar no cabeçalho (e o gesto de voltar do sistema).
+                route == NavTab.LIVE.route
+            )
     }
     val isFullscreen = isFullscreenRoute(currentRoute)
     val isAnyFullscreenVisible = isFullscreen || visibleEntries.any { isFullscreenRoute(it.destination.route) }
@@ -915,6 +922,61 @@ fun AppNavHost(
                     },
                     initialQuery = pendingDetailsSearchQuery,
                     onInitialQueryConsumed = { pendingDetailsSearchQuery = null }
+                )
+            }
+
+            composable(
+                route = NavTab.LIVE.route,
+                enterTransition = {
+                    EuthopiarNavTransitions.tabEnter(
+                        fromRoute = initialState.destination.route,
+                        toRoute = targetState.destination.route,
+                        reduceMotion = reduceMotion,
+                        isLiquidGlass = isLiquidStyleActive,
+                        isRtl = isRtl
+                    )
+                },
+                exitTransition = {
+                    EuthopiarNavTransitions.tabExit(
+                        fromRoute = initialState.destination.route,
+                        toRoute = targetState.destination.route,
+                        reduceMotion = reduceMotion,
+                        isLiquidGlass = isLiquidStyleActive,
+                        isRtl = isRtl
+                    )
+                },
+                popEnterTransition = {
+                    EuthopiarNavTransitions.tabEnter(
+                        fromRoute = initialState.destination.route,
+                        toRoute = targetState.destination.route,
+                        reduceMotion = reduceMotion,
+                        isLiquidGlass = isLiquidStyleActive,
+                        isRtl = isRtl
+                    )
+                },
+                popExitTransition = {
+                    EuthopiarNavTransitions.tabExit(
+                        fromRoute = initialState.destination.route,
+                        toRoute = targetState.destination.route,
+                        reduceMotion = reduceMotion,
+                        isLiquidGlass = isLiquidStyleActive,
+                        isRtl = isRtl
+                    )
+                }
+            ) {
+                com.catflix.ui.live.LiveScreen(
+                    modifier = Modifier.fillMaxSize(),
+                    onExit = {
+                        // A aba Live foi empilhada sobre a Home (saveState), então
+                        // desempilhar devolve o usuário à aba anterior.
+                        if (!navController.popBackStack()) {
+                            navController.navigate(NavTab.HOME.route) {
+                                popUpTo(navController.graph.startDestinationId) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    }
                 )
             }
 

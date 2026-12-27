@@ -6826,8 +6826,40 @@ class PlayerViewModel(
         val userScores: Map<String, Double> = tier1Deduped.associate { opt ->
             opt.id to scoreServerForInitialAutoPlay(opt, sortPrefHeight)
         }
+        val preferredAudioMode = runCatching {
+            kotlinx.coroutines.runBlocking { preferencesRepository.preferredAudioMode.first() }
+        }.getOrNull() ?: "dubbed"
+
+        val dubbedPriority = runCatching {
+            kotlinx.coroutines.runBlocking { preferencesRepository.dubbedSourcePriority.first() }
+        }.getOrNull() ?: "froststream,torrent,direct"
+
+        val subtitledPriority = runCatching {
+            kotlinx.coroutines.runBlocking { preferencesRepository.subtitledSourcePriority.first() }
+        }.getOrNull() ?: "remux,webdl,torrent,direct"
+
+        val userClassifications = runCatching {
+            kotlinx.coroutines.runBlocking { preferencesRepository.userSourceClassifications.first() }
+        }.getOrNull().orEmpty()
+
         return tier1Deduped.sortedWith(
             compareBy<ServerSourceOption> { opt ->
+                val isDub = classifySourceIsDubbed(opt, userClassifications)
+                if (preferredAudioMode == "dubbed") {
+                    if (isDub) 0 else 1
+                } else if (preferredAudioMode == "original") {
+                    if (!isDub) 0 else 1
+                } else {
+                    0
+                }
+            }.thenBy { opt ->
+                val isDub = classifySourceIsDubbed(opt, userClassifications)
+                if (isDub) {
+                    getDubbedPriorityRank(opt, dubbedPriority)
+                } else {
+                    getSubtitledPriorityRank(opt, subtitledPriority)
+                }
+            }.thenBy { opt ->
                 val m = opt.streamSource.matchScore
                 when {
                     m >= 0.80 -> 0
@@ -6865,6 +6897,65 @@ class PlayerViewModel(
                 opt.serverName.lowercase()
             }
         )
+    }
+
+    private fun isFrostStreamSource(opt: ServerSourceOption): Boolean {
+        val addonStr = opt.addonNames.joinToString(" ").lowercase()
+        val serverStr = opt.serverName.lowercase()
+        val urlStr = opt.streamSource.url.lowercase()
+        return addonStr.contains("froststream") || serverStr.contains("froststream") || urlStr.contains("froststream")
+    }
+
+    private fun classifySourceIsDubbed(opt: ServerSourceOption, userRules: String): Boolean {
+        val combined = "${opt.serverName} ${opt.description} ${opt.audioBadge} ${opt.languageBadge} ${opt.addonNames.joinToString(" ")}".lowercase()
+        if (userRules.isNotBlank()) {
+            for (rule in userRules.split(',')) {
+                val parts = rule.split(':')
+                if (parts.size == 2) {
+                    val kw = parts[0].trim().lowercase()
+                    val cat = parts[1].trim().lowercase()
+                    if (kw.isNotBlank() && combined.contains(kw)) {
+                        return cat == "dubbed" || cat == "dub" || cat == "pt"
+                    }
+                }
+            }
+        }
+        return isFrostStreamSource(opt) || combined.contains("dub") || combined.contains("dublado") || combined.contains("dublagem") ||
+            combined.contains("pt-br") || combined.contains(" por ") || combined.endsWith(" por") ||
+            combined.contains("portugues") || combined.contains("português") ||
+            combined.contains("dual") || combined.contains("multi") ||
+            opt.languageBadge?.contains("POR", ignoreCase = true) == true ||
+            opt.audioBadge?.contains("POR", ignoreCase = true) == true
+    }
+
+    private fun getDubbedPriorityRank(opt: ServerSourceOption, priorityCsv: String): Int {
+        val tokens = priorityCsv.split(',').map { it.trim().lowercase() }
+        for ((index, token) in tokens.withIndex()) {
+            val matches = when (token) {
+                "froststream" -> isFrostStreamSource(opt)
+                "torrent" -> opt.isTorrent
+                "direct" -> !opt.isTorrent
+                else -> false
+            }
+            if (matches) return index
+        }
+        return tokens.size
+    }
+
+    private fun getSubtitledPriorityRank(opt: ServerSourceOption, priorityCsv: String): Int {
+        val tokens = priorityCsv.split(',').map { it.trim().lowercase() }
+        val combined = "${opt.serverName} ${opt.description} ${opt.label}".lowercase()
+        for ((index, token) in tokens.withIndex()) {
+            val matches = when (token) {
+                "remux" -> combined.contains("remux")
+                "webdl", "web-dl", "webrip" -> combined.contains("web-dl") || combined.contains("webrip") || combined.contains("webdl")
+                "torrent" -> opt.isTorrent
+                "direct" -> !opt.isTorrent
+                else -> false
+            }
+            if (matches) return index
+        }
+        return tokens.size
     }
 
     private fun computeTransportKey(source: StreamSource): String {

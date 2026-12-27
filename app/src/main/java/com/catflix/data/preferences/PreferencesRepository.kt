@@ -193,6 +193,9 @@ class PreferencesRepository private constructor(private val context: Context) {
         val STREMIO_AUTH_KEY = stringPreferencesKey("stremio_auth_key")
         val STREMIO_USER_EMAIL = stringPreferencesKey("stremio_user_email")
         val STREMIO_SYNC_ENABLED = booleanPreferencesKey("stremio_sync_enabled")
+        val STREMIO_SYNC_ADDONS = booleanPreferencesKey("stremio_sync_addons")
+        val STREMIO_SYNC_LIBRARY = booleanPreferencesKey("stremio_sync_library")
+        val STREMIO_SYNC_HISTORY = booleanPreferencesKey("stremio_sync_history")
         val STREMIO_LAST_SYNC_TIMESTAMP = longPreferencesKey("stremio_last_sync_timestamp")
 
 
@@ -212,6 +215,10 @@ class PreferencesRepository private constructor(private val context: Context) {
         val AUDIO_DECODER_MODE = stringPreferencesKey("audio_decoder_mode")
         val PREFERRED_AUDIO_LANGUAGE = stringPreferencesKey("preferred_audio_language")
         val PREFERRED_SUBTITLE_LANGUAGE = stringPreferencesKey("preferred_subtitle_language")
+        val PREFERRED_AUDIO_MODE = stringPreferencesKey("preferred_audio_mode")
+        val USER_SOURCE_CLASSIFICATIONS = stringPreferencesKey("user_source_classifications")
+        val DUBBED_SOURCE_PRIORITY = stringPreferencesKey("dubbed_source_priority")
+        val SUBTITLED_SOURCE_PRIORITY = stringPreferencesKey("subtitled_source_priority")
         val AMOLED_MODE = booleanPreferencesKey("amoled_mode")
         val APP_LANGUAGE_TAG = stringPreferencesKey("app_language_tag")
         val APP_FONT_ID = stringPreferencesKey("app_font_id")
@@ -1117,6 +1124,18 @@ class PreferencesRepository private constructor(private val context: Context) {
         it[PreferencesKeys.STREMIO_SYNC_ENABLED] ?: true
     }.distinctUntilChanged()
 
+    val stremioSyncAddons: Flow<Boolean> = context.preferencesDataStore.data.map {
+        it[PreferencesKeys.STREMIO_SYNC_ADDONS] ?: true
+    }.distinctUntilChanged()
+
+    val stremioSyncLibrary: Flow<Boolean> = context.preferencesDataStore.data.map {
+        it[PreferencesKeys.STREMIO_SYNC_LIBRARY] ?: true
+    }.distinctUntilChanged()
+
+    val stremioSyncHistory: Flow<Boolean> = context.preferencesDataStore.data.map {
+        it[PreferencesKeys.STREMIO_SYNC_HISTORY] ?: true
+    }.distinctUntilChanged()
+
     val stremioLastSyncTimestamp: Flow<Long> = context.preferencesDataStore.data.map {
         it[PreferencesKeys.STREMIO_LAST_SYNC_TIMESTAMP] ?: 0L
     }.distinctUntilChanged()
@@ -1126,6 +1145,9 @@ class PreferencesRepository private constructor(private val context: Context) {
             prefs[PreferencesKeys.STREMIO_AUTH_KEY] = authKey
             prefs[PreferencesKeys.STREMIO_USER_EMAIL] = email
             prefs[PreferencesKeys.STREMIO_SYNC_ENABLED] = true
+            prefs[PreferencesKeys.STREMIO_SYNC_ADDONS] = true
+            prefs[PreferencesKeys.STREMIO_SYNC_LIBRARY] = true
+            prefs[PreferencesKeys.STREMIO_SYNC_HISTORY] = true
         }
         pushCloudCredentialKeys(setOf("stremio_auth_key", "stremio_user_email", "stremio_sync_enabled"))
     }
@@ -1141,6 +1163,18 @@ class PreferencesRepository private constructor(private val context: Context) {
 
     suspend fun setStremioSyncEnabled(enabled: Boolean) {
         context.preferencesDataStore.edit { it[PreferencesKeys.STREMIO_SYNC_ENABLED] = enabled }
+    }
+
+    suspend fun setStremioSyncAddons(enabled: Boolean) {
+        context.preferencesDataStore.edit { it[PreferencesKeys.STREMIO_SYNC_ADDONS] = enabled }
+    }
+
+    suspend fun setStremioSyncLibrary(enabled: Boolean) {
+        context.preferencesDataStore.edit { it[PreferencesKeys.STREMIO_SYNC_LIBRARY] = enabled }
+    }
+
+    suspend fun setStremioSyncHistory(enabled: Boolean) {
+        context.preferencesDataStore.edit { it[PreferencesKeys.STREMIO_SYNC_HISTORY] = enabled }
     }
 
     suspend fun setStremioLastSyncTimestamp(timestamp: Long) {
@@ -1574,6 +1608,22 @@ class PreferencesRepository private constructor(private val context: Context) {
         }
     }
 
+    val preferredAudioMode: Flow<String> = context.preferencesDataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences()) else throw exception
+        }
+        .map { preferences ->
+            preferences[PreferencesKeys.PREFERRED_AUDIO_MODE]?.takeIf { it.isNotBlank() } ?: "dubbed"
+        }
+        .distinctUntilChanged()
+
+    suspend fun setPreferredAudioMode(mode: String) {
+        val normalized = mode.trim().lowercase().ifBlank { "dubbed" }
+        context.preferencesDataStore.edit { preferences ->
+            preferences[PreferencesKeys.PREFERRED_AUDIO_MODE] = normalized
+        }
+    }
+
     val preferredSubtitleLanguage: Flow<String> = context.preferencesDataStore.data
         .catch { exception ->
             if (exception is IOException) emit(emptyPreferences()) else throw exception
@@ -1587,6 +1637,39 @@ class PreferencesRepository private constructor(private val context: Context) {
         val normalized = code.trim().lowercase().ifBlank { "en" }
         context.preferencesDataStore.edit { preferences ->
             preferences[PreferencesKeys.PREFERRED_SUBTITLE_LANGUAGE] = normalized
+        }
+    }
+
+    val userSourceClassifications: Flow<String> = context.preferencesDataStore.data
+        .catch { exception -> if (exception is IOException) emit(emptyPreferences()) else throw exception }
+        .map { preferences -> preferences[PreferencesKeys.USER_SOURCE_CLASSIFICATIONS] ?: "" }
+        .distinctUntilChanged()
+
+    suspend fun setUserSourceClassifications(value: String) {
+        context.preferencesDataStore.edit { preferences ->
+            preferences[PreferencesKeys.USER_SOURCE_CLASSIFICATIONS] = value.trim()
+        }
+    }
+
+    val dubbedSourcePriority: Flow<String> = context.preferencesDataStore.data
+        .catch { exception -> if (exception is IOException) emit(emptyPreferences()) else throw exception }
+        .map { preferences -> preferences[PreferencesKeys.DUBBED_SOURCE_PRIORITY] ?: "froststream,torrent,direct" }
+        .distinctUntilChanged()
+
+    suspend fun setDubbedSourcePriority(value: String) {
+        context.preferencesDataStore.edit { preferences ->
+            preferences[PreferencesKeys.DUBBED_SOURCE_PRIORITY] = value.trim()
+        }
+    }
+
+    val subtitledSourcePriority: Flow<String> = context.preferencesDataStore.data
+        .catch { exception -> if (exception is IOException) emit(emptyPreferences()) else throw exception }
+        .map { preferences -> preferences[PreferencesKeys.SUBTITLED_SOURCE_PRIORITY] ?: "remux,webdl,torrent,direct" }
+        .distinctUntilChanged()
+
+    suspend fun setSubtitledSourcePriority(value: String) {
+        context.preferencesDataStore.edit { preferences ->
+            preferences[PreferencesKeys.SUBTITLED_SOURCE_PRIORITY] = value.trim()
         }
     }
 
@@ -2228,6 +2311,9 @@ class PreferencesRepository private constructor(private val context: Context) {
         prefs[PreferencesKeys.AUDIO_DECODER_MODE]?.let { result["audio_decoder_mode"] = it }
         prefs[PreferencesKeys.PREFERRED_AUDIO_LANGUAGE]?.let { result["preferred_audio_language"] = it }
         prefs[PreferencesKeys.PREFERRED_SUBTITLE_LANGUAGE]?.let { result["preferred_subtitle_language"] = it }
+        prefs[PreferencesKeys.USER_SOURCE_CLASSIFICATIONS]?.let { if (it.isNotBlank()) result["user_source_classifications"] = it }
+        prefs[PreferencesKeys.DUBBED_SOURCE_PRIORITY]?.let { if (it.isNotBlank()) result["dubbed_source_priority"] = it }
+        prefs[PreferencesKeys.SUBTITLED_SOURCE_PRIORITY]?.let { if (it.isNotBlank()) result["subtitled_source_priority"] = it }
         prefs[PreferencesKeys.SMART_FAILOVER_ENABLED]?.let { result["smart_failover_enabled"] = it.toString() }
         prefs[PreferencesKeys.AUDIO_PASSTHROUGH_ENABLED]?.let { result["audio_passthrough_enabled"] = it.toString() }
         prefs[PreferencesKeys.WIFI_ONLY_DOWNLOADS]?.let { result["wifi_only_downloads"] = it.toString() }
@@ -2364,6 +2450,9 @@ class PreferencesRepository private constructor(private val context: Context) {
             settings["preferred_subtitle_language"]?.takeIf { it.isNotBlank() }?.let {
                 prefs[PreferencesKeys.PREFERRED_SUBTITLE_LANGUAGE] = it.trim().lowercase()
             }
+            settings["user_source_classifications"]?.let { prefs[PreferencesKeys.USER_SOURCE_CLASSIFICATIONS] = it.trim() }
+            settings["dubbed_source_priority"]?.let { prefs[PreferencesKeys.DUBBED_SOURCE_PRIORITY] = it.trim() }
+            settings["subtitled_source_priority"]?.let { prefs[PreferencesKeys.SUBTITLED_SOURCE_PRIORITY] = it.trim() }
             settings["smart_failover_enabled"]?.toBooleanStrictOrNull()?.let { prefs[PreferencesKeys.SMART_FAILOVER_ENABLED] = it }
             settings["audio_passthrough_enabled"]?.toBooleanStrictOrNull()?.let { prefs[PreferencesKeys.AUDIO_PASSTHROUGH_ENABLED] = it }
             settings["wifi_only_downloads"]?.toBooleanStrictOrNull()?.let { prefs[PreferencesKeys.WIFI_ONLY_DOWNLOADS] = it }

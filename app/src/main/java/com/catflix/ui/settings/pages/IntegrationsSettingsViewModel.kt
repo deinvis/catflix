@@ -72,6 +72,21 @@ class IntegrationsSettingsViewModel(application: Application) : AndroidViewModel
     private val _stremioSyncEnabled = MutableStateFlow(true)
     val stremioSyncEnabled: StateFlow<Boolean> = _stremioSyncEnabled.asStateFlow()
 
+    private val _stremioSyncAddons = MutableStateFlow(true)
+    val stremioSyncAddons: StateFlow<Boolean> = _stremioSyncAddons.asStateFlow()
+
+    private val _stremioSyncLibrary = MutableStateFlow(true)
+    val stremioSyncLibrary: StateFlow<Boolean> = _stremioSyncLibrary.asStateFlow()
+
+    private val _stremioSyncHistory = MutableStateFlow(true)
+    val stremioSyncHistory: StateFlow<Boolean> = _stremioSyncHistory.asStateFlow()
+
+    private val _simklItemCount = MutableStateFlow(0)
+    val simklItemCount: StateFlow<Int> = _simklItemCount.asStateFlow()
+
+    private val _traktItemCount = MutableStateFlow(0)
+    val traktItemCount: StateFlow<Int> = _traktItemCount.asStateFlow()
+
     private val _stremioLastSyncTimestamp = MutableStateFlow(0L)
     val stremioLastSyncTimestamp: StateFlow<Long> = _stremioLastSyncTimestamp.asStateFlow()
 
@@ -126,7 +141,22 @@ class IntegrationsSettingsViewModel(application: Application) : AndroidViewModel
         viewModelScope.launch { prefs.stremioAuthKey.collect { _stremioAuthKey.value = it } }
         viewModelScope.launch { prefs.stremioUserEmail.collect { _stremioUserEmail.value = it } }
         viewModelScope.launch { prefs.stremioSyncEnabled.collect { _stremioSyncEnabled.value = it } }
+        viewModelScope.launch { prefs.stremioSyncAddons.collect { _stremioSyncAddons.value = it } }
+        viewModelScope.launch { prefs.stremioSyncLibrary.collect { _stremioSyncLibrary.value = it } }
+        viewModelScope.launch { prefs.stremioSyncHistory.collect { _stremioSyncHistory.value = it } }
         viewModelScope.launch { prefs.stremioLastSyncTimestamp.collect { _stremioLastSyncTimestamp.value = it } }
+
+        viewModelScope.launch {
+            try {
+                val db = com.catflix.data.local.AppDatabase.getInstance(application)
+                val watchlistDao = db.watchlistDao()
+                val historyDao = db.playbackHistoryDao()
+                val wlCount = watchlistDao.getAllWatchlist().size
+                val histCount = historyDao.getAllHistory().size
+                _simklItemCount.value = wlCount + histCount
+                _traktItemCount.value = wlCount + histCount
+            } catch (_: Exception) {}
+        }
     }
 
     fun triggerSyncNow() {
@@ -246,6 +276,21 @@ class IntegrationsSettingsViewModel(application: Application) : AndroidViewModel
                 syncManager.syncStremioNow()
             }
         }
+    }
+
+    fun setStremioSyncAddons(enabled: Boolean) {
+        _stremioSyncAddons.value = enabled
+        viewModelScope.launch { prefs.setStremioSyncAddons(enabled) }
+    }
+
+    fun setStremioSyncLibrary(enabled: Boolean) {
+        _stremioSyncLibrary.value = enabled
+        viewModelScope.launch { prefs.setStremioSyncLibrary(enabled) }
+    }
+
+    fun setStremioSyncHistory(enabled: Boolean) {
+        _stremioSyncHistory.value = enabled
+        viewModelScope.launch { prefs.setStremioSyncHistory(enabled) }
     }
 
     fun disconnectStremio() {

@@ -81,6 +81,11 @@ dependencies {
     implementation(libs.okhttp.logging)
     implementation(libs.jsoup)
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin:2.16.1")
+    // kxml2 só é necessário no compilador e nos testes de JVM: o Android já
+    // traz `org.kxml2.io.KXmlParser` no framework. Empacotar de novo duplica
+    // `org.xmlpull.v1` e quebra o R8 no release.
+    compileOnly("net.sf.kxml:kxml2:2.3.0")
+    testImplementation("net.sf.kxml:kxml2:2.3.0")
     implementation("com.dylibso.chicory:runtime:1.0.0")
     compileOnly(platform(libs.androidx.compose.bom))
     compileOnly("androidx.compose.runtime:runtime")

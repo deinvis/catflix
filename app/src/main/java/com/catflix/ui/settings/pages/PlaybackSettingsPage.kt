@@ -61,6 +61,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.catflix.ui.components.EuthopiarGlassDialog
 import com.catflix.ui.settings.components.*
+import com.catflix.ui.settings.plugins.PluginsGlassInputField
+import com.catflix.ui.settings.plugins.PluginsWhitePillButton
 import com.catflix.ui.theme.AppFontFamily
 import com.catflix.ui.theme.AppGlassTypography
 import com.catflix.ui.theme.AppTypography
@@ -115,11 +117,33 @@ fun PlaybackSettingsPage(
     val audioPassthrough by viewModel.audioPassthrough.collectAsState()
     val audioDecoderMode by viewModel.audioDecoderMode.collectAsState()
     val preferredAudioLanguage by viewModel.preferredAudioLanguage.collectAsState()
+    val preferredAudioMode by viewModel.preferredAudioMode.collectAsState()
     val preferredSubtitleLanguage by viewModel.preferredSubtitleLanguage.collectAsState()
+    val dubbedSourcePriority by viewModel.dubbedSourcePriority.collectAsState()
+    val subtitledSourcePriority by viewModel.subtitledSourcePriority.collectAsState()
+    val userSourceClassifications by viewModel.userSourceClassifications.collectAsState()
     val p2pStreamsEnabled by viewModel.p2pStreamsEnabled.collectAsState()
 
     var showResetDialog by remember { mutableStateOf(false) }
+    var showCustomClassificationDialog by remember { mutableStateOf(false) }
+    var tempCustomClassificationInput by remember { mutableStateOf(userSourceClassifications) }
     var captionReplayKey by remember { mutableIntStateOf(0) }
+
+    val dubbedPriorityOptions = remember {
+        listOf(
+            PopoverOption("froststream,torrent,direct", "FrostStream → Torrents → Direct", "Prioriza FrostStream, depois Torrents e Direct"),
+            PopoverOption("torrent,froststream,direct", "Torrents → FrostStream → Direct", "Prioriza Torrents, depois FrostStream e Direct"),
+            PopoverOption("direct,froststream,torrent", "Direct → FrostStream → Torrents", "Prioriza Direct, depois FrostStream e Torrents")
+        )
+    }
+
+    val subtitledPriorityOptions = remember {
+        listOf(
+            PopoverOption("remux,webdl,torrent,direct", "REMUX → WEB-DL → Torrents", "Prioriza REMUX, depois WEB-DL e Torrents"),
+            PopoverOption("webdl,remux,torrent,direct", "WEB-DL → REMUX → Torrents", "Prioriza WEB-DL, depois REMUX e Torrents"),
+            PopoverOption("torrent,remux,webdl,direct", "Torrents → REMUX → WEB-DL", "Prioriza Torrents, depois REMUX e WEB-DL")
+        )
+    }
 
     val qualityOptions = remember {
         listOf(
@@ -136,6 +160,14 @@ fun PlaybackSettingsPage(
         com.catflix.ui.player.PlaybackLanguageOptions.audioLanguages.map { (code, label) ->
             PopoverOption(code, label, if (code == "auto") "Use stream default track" else "Prefer $label audio when available")
         }
+    }
+
+    val preferredAudioModeOptions = remember {
+        listOf(
+            PopoverOption("dubbed", "Dublado (PT-BR)", "Prioriza FrostStream e fontes dubladas no topo"),
+            PopoverOption("original", "Legendado / Áudio Original", "Prioriza áudio original e legendas"),
+            PopoverOption("auto", "Automático", "Ordem padrão de fontes")
+        )
     }
 
     val preferredSubtitleOptions = remember {
@@ -381,6 +413,66 @@ fun PlaybackSettingsPage(
                     onSelected = { viewModel.setPreferredAudioLanguage(it) },
                     hazeState = hazeState,
                     popoverWidth = 240.dp
+                )
+            }
+        )
+
+        // 5d. Preferred Audio Content Mode (Dubbed vs Original)
+        OpenSettingsRow(
+            title = "Preferência de Áudio / Conteúdo",
+            subtitle = "Exibir FrostStream e fontes dubladas no topo quando dublado",
+            trailingContent = {
+                FrostedGlassDropdown(
+                    options = preferredAudioModeOptions,
+                    selected = preferredAudioMode,
+                    onSelected = { viewModel.setPreferredAudioMode(it) },
+                    hazeState = hazeState,
+                    popoverWidth = 260.dp
+                )
+            }
+        )
+
+        // 5e. Dubbed Sources Priority Order
+        OpenSettingsRow(
+            title = "Prioridade de Fontes Dubladas",
+            subtitle = "Ordem de preferência entre fontes dubladas e FrostStream",
+            trailingContent = {
+                FrostedGlassDropdown(
+                    options = dubbedPriorityOptions,
+                    selected = dubbedSourcePriority,
+                    onSelected = { viewModel.setDubbedSourcePriority(it) },
+                    hazeState = hazeState,
+                    popoverWidth = 280.dp
+                )
+            }
+        )
+
+        // 5f. Subtitled Sources Priority Order
+        OpenSettingsRow(
+            title = "Prioridade de Fontes Legendadas",
+            subtitle = "Ordem de preferência entre REMUX, WEB-DL e Torrents",
+            trailingContent = {
+                FrostedGlassDropdown(
+                    options = subtitledPriorityOptions,
+                    selected = subtitledSourcePriority,
+                    onSelected = { viewModel.setSubtitledSourcePriority(it) },
+                    hazeState = hazeState,
+                    popoverWidth = 280.dp
+                )
+            }
+        )
+
+        // 5g. User Custom Source Classifications
+        OpenSettingsRow(
+            title = "Classificação Personalizada de Fontes",
+            subtitle = if (userSourceClassifications.isBlank()) "Nenhuma regra personalizada configurada" else userSourceClassifications,
+            trailingContent = {
+                PluginsWhitePillButton(
+                    text = "Editar Regras",
+                    onClick = {
+                        tempCustomClassificationInput = userSourceClassifications
+                        showCustomClassificationDialog = true
+                    }
                 )
             }
         )
@@ -845,6 +937,29 @@ fun PlaybackSettingsPage(
                     showResetDialog = false
                 },
                 onDismiss = { showResetDialog = false }
+            )
+        }
+
+        if (showCustomClassificationDialog) {
+            EuthopiarGlassDialog(
+                title = "Classificação Personalizada",
+                message = "Insira regras no formato palavra-chave:categoria (ex: myaddon:dubbed,otherkeyword:subtitled), separadas por vírgula.",
+                confirmText = "Salvar",
+                dismissText = "Cancelar",
+                onConfirm = {
+                    try { haptic.performHapticFeedback(HapticFeedbackType.LongPress) } catch (_: Exception) {}
+                    viewModel.setUserSourceClassifications(tempCustomClassificationInput)
+                    showCustomClassificationDialog = false
+                },
+                onDismiss = { showCustomClassificationDialog = false },
+                itemPreview = {
+                    PluginsGlassInputField(
+                        value = tempCustomClassificationInput,
+                        onValueChange = { tempCustomClassificationInput = it },
+                        placeholder = "ex: froststream:dubbed, special:subtitled",
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             )
         }
     }

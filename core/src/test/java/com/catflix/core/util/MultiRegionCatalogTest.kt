@@ -35,7 +35,7 @@ class MultiRegionCatalogTest {
     @Test
     fun allPresetsHaveUniqueIdsAndValidShortCodes() {
         val entries = ContentRegionPreset.entries
-        assertEquals(24, entries.size)
+        assertEquals(21, entries.size)
         assertEquals(entries.size, entries.map { it.id }.distinct().size)
         entries.forEach { preset ->
             assertTrue("Blank displayName for ${preset.id}", preset.displayName.isNotBlank())

@@ -297,6 +297,7 @@
     <!-- Bottom Navigation -->
     <string name="nav_home">Home</string>
     <string name="nav_search">Search</string>
+    <string name="nav_live">Live</string>
     <string name="nav_library">Library</string>
     <string name="nav_profile">Profile</string>
 
@@ -322,7 +323,7 @@
     <string name="settings_page_playback_subtitle">Quality, auto-skip, buffer and captions</string>
     <string name="settings_page_appearance_subtitle">Card scale, top 10 look, long-press sheets</string>
     <string name="settings_page_integrations_title">Integrations</string>
-    <string name="settings_page_integrations_subtitle">Trakt, Simkl</string>
+    <string name="settings_page_integrations_subtitle">Trakt, Simkl, Stremio</string>
     <string name="settings_page_plugins_title">Plugins &amp; Scrapers</string>
     <string name="settings_page_plugins_subtitle">Repositories, sources, live tester</string>
     <string name="settings_page_tv_title">CATFLIX TV</string>

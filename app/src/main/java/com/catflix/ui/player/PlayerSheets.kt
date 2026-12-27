@@ -99,25 +99,28 @@ enum class SourceSortOption(val label: String) {
     LATENCY("Latency")
 }
 
-enum class StreamCategoryFilter(val label: String) {
-    ALL("All"),
+enum class StreamTypeFilter(val label: String) {
+    ALL("All Types"),
     P2P("P2P"),
+    DIRECT("Direct / Web")
+}
+
+enum class StreamResolutionFilter(val label: String) {
+    ALL("All Res"),
     Q_4K("4K"),
     Q_1080P("1080p"),
-    Q_720P("720p")
+    Q_720P("720p"),
+    Q_480P("480p")
 }
 
 enum class StreamLanguageFilter(val label: String) {
     ALL("All Languages"),
+    PT("Portuguese / Dub"),
     EN("English"),
     ES("Spanish"),
     FR("French"),
     DE("German"),
-    PT("Portuguese"),
     IT("Italian"),
-    AR("Arabic"),
-    RU("Russian"),
-    ZH("Chinese"),
     JA("Japanese")
 }
 
@@ -178,9 +181,9 @@ fun formatResolutionBadge(server: ServerSourceOption): String? {
     }
 }
 
-fun matchesCategory(
+fun matchesType(
     server: ServerSourceOption,
-    filter: StreamCategoryFilter
+    filter: StreamTypeFilter
 ): Boolean {
     val isTorrentStream = server.isTorrent ||
             server.streamSource.infoHash != null ||
@@ -191,35 +194,36 @@ fun matchesCategory(
             com.catflix.core.p2p.extractP2pStreamRequest(server.streamSource.url, server.streamSource.infoHash) != null
 
     return when (filter) {
-        StreamCategoryFilter.ALL -> true
-        StreamCategoryFilter.P2P -> isTorrentStream
-        StreamCategoryFilter.Q_4K -> {
-            val r = server.resolutionLabel.lowercase(Locale.US)
-            val s = server.serverName.lowercase(Locale.US)
-            val q = server.streamSource.quality.lowercase(Locale.US)
-            r.contains("4k") || s.contains("4k") || q.contains("4k") ||
-            r.contains("2160") || s.contains("2160") || q.contains("2160") ||
-            r.contains("uhd") || s.contains("uhd") || q.contains("uhd")
-        }
-        StreamCategoryFilter.Q_1080P -> {
-            val r = server.resolutionLabel.lowercase(Locale.US)
-            val s = server.serverName.lowercase(Locale.US)
-            val q = server.streamSource.quality.lowercase(Locale.US)
-            r.contains("1080") || s.contains("1080") || q.contains("1080") ||
-            r.contains("fhd") || s.contains("fhd") || q.contains("fhd")
-        }
-        StreamCategoryFilter.Q_720P -> {
-            val r = server.resolutionLabel.lowercase(Locale.US)
-            val s = server.serverName.lowercase(Locale.US)
-            val q = server.streamSource.quality.lowercase(Locale.US)
-            (r.contains("720") || s.contains("720") || q.contains("720")) ||
-            ((r.contains("hd") || s.contains("hd") || q.contains("hd")) &&
-             !r.contains("fhd") && !s.contains("fhd") && !q.contains("fhd") &&
-             !r.contains("uhd") && !s.contains("uhd") && !q.contains("uhd") &&
-             !r.contains("1080") && !s.contains("1080") && !q.contains("1080") &&
-             !r.contains("4k") && !s.contains("4k") && !q.contains("4k"))
-        }
-        else -> true
+        StreamTypeFilter.ALL -> true
+        StreamTypeFilter.P2P -> isTorrentStream
+        StreamTypeFilter.DIRECT -> !isTorrentStream
+    }
+}
+
+fun matchesResolution(
+    server: ServerSourceOption,
+    filter: StreamResolutionFilter
+): Boolean {
+    val r = server.resolutionLabel.lowercase(Locale.US)
+    val s = server.serverName.lowercase(Locale.US)
+    val q = server.streamSource.quality.lowercase(Locale.US)
+    val desc = server.description?.lowercase(Locale.US) ?: ""
+
+    return when (filter) {
+        StreamResolutionFilter.ALL -> true
+        StreamResolutionFilter.Q_4K -> r.contains("4k") || s.contains("4k") || q.contains("4k") || desc.contains("4k") ||
+            r.contains("2160") || s.contains("2160") || q.contains("2160") || desc.contains("2160") ||
+            r.contains("uhd") || s.contains("uhd") || q.contains("uhd") || desc.contains("uhd")
+        StreamResolutionFilter.Q_1080P -> r.contains("1080") || s.contains("1080") || q.contains("1080") || desc.contains("1080") ||
+            r.contains("fhd") || s.contains("fhd") || q.contains("fhd") || desc.contains("fhd")
+        StreamResolutionFilter.Q_720P -> (r.contains("720") || s.contains("720") || q.contains("720") || desc.contains("720")) ||
+            ((r.contains("hd") || s.contains("hd") || q.contains("hd") || desc.contains("hd")) &&
+             !r.contains("fhd") && !s.contains("fhd") && !q.contains("fhd") && !desc.contains("fhd") &&
+             !r.contains("uhd") && !s.contains("uhd") && !q.contains("uhd") && !desc.contains("uhd") &&
+             !r.contains("1080") && !s.contains("1080") && !q.contains("1080") && !desc.contains("1080") &&
+             !r.contains("4k") && !s.contains("4k") && !q.contains("4k") && !desc.contains("4k"))
+        StreamResolutionFilter.Q_480P -> r.contains("480") || s.contains("480") || q.contains("480") || desc.contains("480") ||
+            r.contains("sd") || s.contains("sd") || q.contains("sd") || desc.contains("sd")
     }
 }
 
@@ -227,29 +231,31 @@ fun matchesLanguage(
     server: ServerSourceOption,
     filter: StreamLanguageFilter
 ): Boolean {
+    val serverLangText = "${server.languageBadge} ${server.audioBadge} ${server.serverName} ${server.description} ${server.addonNames.joinToString(" ")}".lowercase(Locale.US)
     return when (filter) {
         StreamLanguageFilter.ALL -> true
+        StreamLanguageFilter.PT -> serverLangText.contains("pt") || serverLangText.contains("por") || serverLangText.contains("dub") ||
+            serverLangText.contains("dublado") || serverLangText.contains("portugues") || serverLangText.contains("português") ||
+            serverLangText.contains("dual") || serverLangText.contains("multi") ||
+            server.addonNames.any { it.contains("froststream", ignoreCase = true) }
         else -> {
-            val serverLang = server.languageBadge?.takeIf { it.isNotBlank() }
-                ?: server.audioBadge.orEmpty()
             val filterCode = when (filter) {
                 StreamLanguageFilter.EN -> "en"
                 StreamLanguageFilter.ES -> "es"
                 StreamLanguageFilter.FR -> "fr"
                 StreamLanguageFilter.DE -> "de"
-                StreamLanguageFilter.PT -> "pt"
                 StreamLanguageFilter.IT -> "it"
-                StreamLanguageFilter.AR -> "ar"
-                StreamLanguageFilter.RU -> "ru"
-                StreamLanguageFilter.ZH -> "zh"
                 StreamLanguageFilter.JA -> "ja"
                 else -> ""
             }
-            filterCode.isNotEmpty() && (serverLang.contains(filterCode, ignoreCase = true) ||
-                serverLang.equals(filterCode, ignoreCase = true))
+            filterCode.isNotEmpty() && serverLangText.contains(filterCode, ignoreCase = true)
         }
     }
 }
+
+
+
+
 
 @Composable
 fun StreamBadgePill(
@@ -293,6 +299,10 @@ fun StreamBadgePill(
         }
     }
 }
+
+
+
+
 
 @Composable
 fun SourceSortDropdown(
@@ -422,6 +432,10 @@ fun SourceSortDropdown(
         }
     }
 }
+
+
+
+
 
 /**
  * Hero Card for the highest-ranked stream recommendation.
@@ -646,6 +660,10 @@ private fun StreamSourceBadgeGroup(
     }
 }
 
+
+
+
+
 /**
  * Single Source Item Row.
  * Unboxed, discrete badges, solid white check circle on active, TV focusable.
@@ -760,6 +778,10 @@ fun SourceItemRow(
     }
 }
 
+
+
+
+
 /**
  * Tiered Sources List Content with Category Filter Pills, Sort Dropdown, and Hero Card.
  */
@@ -772,13 +794,20 @@ fun SourcesListContent(
     onSelectServer: (ServerSourceOption) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var selectedCategory by remember { mutableStateOf(StreamCategoryFilter.ALL) }
+    var selectedType by remember { mutableStateOf(StreamTypeFilter.ALL) }
+    var selectedResolution by remember { mutableStateOf(StreamResolutionFilter.ALL) }
     var selectedLanguage by remember { mutableStateOf(StreamLanguageFilter.ALL) }
     var selectedSort by remember { mutableStateOf(SourceSortOption.BEST_MATCH) }
 
-    val categoryCounts = remember(servers) {
-        StreamCategoryFilter.values().associateWith { filter ->
-            servers.count { matchesCategory(it, filter) }
+    val typeCounts = remember(servers) {
+        StreamTypeFilter.values().associateWith { filter ->
+            servers.count { matchesType(it, filter) }
+        }
+    }
+
+    val resolutionCounts = remember(servers) {
+        StreamResolutionFilter.values().associateWith { filter ->
+            servers.count { matchesResolution(it, filter) }
         }
     }
 
@@ -788,15 +817,11 @@ fun SourcesListContent(
         }
     }
 
-    val filteredServers = remember(servers, selectedCategory, selectedLanguage) {
-        if (selectedCategory == StreamCategoryFilter.ALL && selectedLanguage == StreamLanguageFilter.ALL) {
-            servers
-        } else if (selectedCategory == StreamCategoryFilter.ALL) {
-            servers.filter { matchesLanguage(it, selectedLanguage) }
-        } else if (selectedLanguage == StreamLanguageFilter.ALL) {
-            servers.filter { matchesCategory(it, selectedCategory) }
-        } else {
-            servers.filter { matchesCategory(it, selectedCategory) && matchesLanguage(it, selectedLanguage) }
+    val filteredServers = remember(servers, selectedType, selectedResolution, selectedLanguage) {
+        servers.filter { server ->
+            matchesType(server, selectedType) &&
+            matchesResolution(server, selectedResolution) &&
+            matchesLanguage(server, selectedLanguage)
         }
     }
 
@@ -834,24 +859,24 @@ fun SourcesListContent(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Dimens.spacing4)
     ) {
-        // Category Pills (All, P2P, 4K, 1080p, 720p) with live counts
-        item(key = "category_filter_row") {
+        // 1. Type Filter Row (All, P2P, Direct)
+        item(key = "type_filter_row") {
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = Dimens.spacing12, vertical = Dimens.spacing4),
                 horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
             ) {
-                items(StreamCategoryFilter.values()) { filter ->
-                    val isSelected = filter == selectedCategory
-                    val count = categoryCounts[filter] ?: 0
+                items(StreamTypeFilter.values()) { filter ->
+                    val isSelected = filter == selectedType
+                    val count = typeCounts[filter] ?: 0
                     Box(
                         modifier = Modifier
                             .heightIn(min = Dimens.minTouchTarget)
                             .tvFocusable(shape = PlayerTokens.RadiusPill)
                             .playerPressable(
                                 isWhiteElement = isSelected,
-                                onClick = { selectedCategory = filter }
+                                onClick = { selectedType = filter }
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -877,7 +902,50 @@ fun SourcesListContent(
             }
         }
 
-        // Language Pills (All, English, Spanish, French, etc.) with live counts
+        // 2. Resolution Filter Row (All, 4K, 1080p, 720p, 480p)
+        item(key = "resolution_filter_row") {
+            LazyRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Dimens.spacing12, vertical = Dimens.spacing4),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+            ) {
+                items(StreamResolutionFilter.values()) { filter ->
+                    val isSelected = filter == selectedResolution
+                    val count = resolutionCounts[filter] ?: 0
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = Dimens.minTouchTarget)
+                            .tvFocusable(shape = PlayerTokens.RadiusPill)
+                            .playerPressable(
+                                isWhiteElement = isSelected,
+                                onClick = { selectedResolution = filter }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .height(Dimens.chipHeight)
+                                .clip(PlayerTokens.RadiusPill)
+                                .background(if (isSelected) Color.White else PlayerTokens.VideoOverlayGlassBase)
+                                .border(HairlineWidth, if (isSelected) Color.White else PlayerTokens.VideoOverlayGlassBorder, PlayerTokens.RadiusPill)
+                                .padding(horizontal = Dimens.spacing12),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "${filter.label} ($count)",
+                                style = PlayerTokens.PillText,
+                                color = if (isSelected) PlayerTokens.LabelDark else Color.White,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Language Filter Row
         item(key = "language_filter_row") {
             LazyRow(
                 modifier = Modifier
@@ -956,7 +1024,7 @@ fun SourcesListContent(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No sources found for ${selectedCategory.label}",
+                        text = "No sources found matching selected filters",
                         style = PlayerTokens.SheetSubtitle,
                         color = EuthopiarColors.TextWhite72
                     )
@@ -1006,6 +1074,8 @@ fun SourcesListContent(
         }
     }
 }
+
+
 
 
 /**
@@ -1125,3 +1195,7 @@ internal fun PlayerGlassModalSheet(
         }
     }
 }
+
+
+
+

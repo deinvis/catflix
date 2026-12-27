@@ -1,3 +1,49 @@
+## Catflix v1.1.46
+
+- **TV ao vivo (nova aba):** Adicionada a aba **Ao vivo** no menu entre Busca e Biblioteca, com lista de canais, categorias, busca por canal ou programa, e "agora / em seguida" na própria lista. O catálogo e a grade de programação são baixados em segundo plano e guardados localmente, então a lista abre mesmo sem internet.
+- **Mini player e tela cheia:** Tocar num canal abre um mini player sobre a lista; tocar de novo expande o vídeo em tela cheia, em paisagem, com seletor de canais, troca de fonte, volume e play/pause. Sem comercial, sem seek: é transmissão ao vivo.
+- **Buffer de arranque de 10 s:** O canal só começa a tocar depois de ~10 s já carregados, e a folga continua na frente do que está tocando. Travadas curtas do stream deixam de aparecer na tela.
+- **Failover entre fontes:** Quando um endereço do canal falha, o player tenta o próximo automaticamente antes de mostrar erro.
+- **Canais sem grade:** Canais cujo guia não publica programação aparecem normalmente, marcados como "Sem guia", em vez de pegar emprestada a grade de outra afiliada.
+- **Identidade de canais:** Qualidade (HD/SD/4K) não separa canais; regiões explicitamente diferentes (`GLOBO RJ` × `GLOBO SP`) continuam separadas; a grafia sem região é agrupada quando só existe uma variante regional.
+- **Traduções:** `nav_live` em português, inglês, espanhol e francês.
+- **Version Bump:** versionCode `78` → `79`, versionName `"1.0.46"` → `"1.1.46"`.
+
+---
+
+## Catflix v1.0.46
+
+- **Séries — Botão Marcar como Assistido:** Refatorado o comportamento do botão de status em séries na tela de detalhes para suportar 3 estados intuitivos (Não assistido, Assistindo e Assistido). Ao marcar, apenas episódios lançados (excluindo especiais/temporada 0) são marcados; desmarcar um único episódio altera para "Assistindo", e re-clicar desmarca todos com suporte a Undo via Snackbar.
+- **Version Bump:** versionCode `77` → `78`, versionName `"1.0.45"` → `"1.0.46"`.
+
+---
+
+## Catflix v1.0.45
+
+- **Avatares:** Adicionado o novo avatar `sarah_1` (`sarah_1.jpg`) e removidos os avatares anteriores (Rutz, Nath, Bagi, Lipe) da lista de seleção de perfis.
+- **Version Bump:** versionCode `76` → `77`, versionName `"1.0.44"` → `"1.0.45"`.
+
+---
+
+## Catflix v1.0.44
+
+- **Classificação Avançada de Idiomas de Fontes:** Melhorada a detecção e o mapeamento de áudios e legendas (dubladas, legendadas, PT-BR, originais).
+- **Classificação Personalizada pelo Usuário:** Permitido que o usuário defina regras e sobrescritas manuais de classificação para fontes e addons específicos.
+- **Ordem de Prioridade Customizada por Categoria:** Adicionada seleção de ordem de prioridade separada tanto entre as fontes legendadas quanto entre as dubladas nas configurações de reprodução.
+- **Sincronização em Nuvem:** Classificações de fontes e ordens de prioridade são salvas automaticamente na nuvem via Supabase para sincronização entre dispositivos.
+- **Version Bump:** versionCode `75` → `76`, versionName `"1.0.43"` → `"1.0.44"`.
+
+---
+
+## Catflix v1.0.43
+
+- **Filtros de fontes no player:** Separados os conceitos de tipo (P2P vs Direct), resolução (4K, 1080p, 720p, 480p) e idioma/áudio em barras de filtros independentes.
+- **Detecção de fontes e áudio:** Melhorada a detecção de resoluções, áudio PT-BR/dublado e fontes FrostStream.
+- **Preferência de Conteúdo Dublado no Topo:** Adicionada config de preferência de áudio/conteúdo nas configurações de reprodução; quando configurado para dublado, fontes do FrostStream e outras dubladas em PT-BR aparecem no topo das opções.
+- **Version Bump:** versionCode `74` → `75`, versionName `"1.0.42"` → `"1.0.43"`.
+
+---
+
 ## Catflix v1.0.42
 
 - **Favoritos (Biblioteca → Listas):** A lista passa a ser montada pela união dos favoritos salvos com a watchlist, o histórico e os metadados do TMDB, mantendo **todos** os títulos favoritados na ordem original. Títulos ainda sem metadados aparecem como linha skeleton (sem toque) e são preenchidos quando o TMDB responde — a consulta acontece apenas ao abrir a lista, nunca em segundo plano.

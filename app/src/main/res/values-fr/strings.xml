@@ -256,6 +256,7 @@
     <string name="settings_preview_trending_movies_upper">FILMS TENDANCES</string>
     <string name="nav_home">Accueil</string>
     <string name="nav_search">Recherche</string>
+    <string name="nav_live">Direct</string>
     <string name="nav_library">Ma liste</string>
     <string name="nav_profile">Profil</string>
     <string name="settings_search_placeholder">Rechercher dans les paramètres</string>
@@ -279,7 +280,7 @@
     <string name="settings_page_playback_subtitle">Qualité, saut auto, tampon et sous-titres</string>
     <string name="settings_page_appearance_subtitle">Affiches, Top 10 et menus contextuels</string>
     <string name="settings_page_integrations_title">Intégrations</string>
-    <string name="settings_page_integrations_subtitle">Trakt, Simkl</string>
+    <string name="settings_page_integrations_subtitle">Trakt, Simkl, Stremio</string>
     <string name="settings_page_plugins_title">Extensions et sources</string>
     <string name="settings_page_plugins_subtitle">Dépôts, sources et test en direct</string>
     <string name="settings_page_tv_title">CATFLIX TV</string>

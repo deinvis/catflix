@@ -80,8 +80,20 @@ class PlaybackSettingsViewModel(application: Application) : AndroidViewModel(app
     private val _preferredAudioLanguage = MutableStateFlow("en")
     val preferredAudioLanguage: StateFlow<String> = _preferredAudioLanguage.asStateFlow()
 
+    private val _preferredAudioMode = MutableStateFlow("dubbed")
+    val preferredAudioMode: StateFlow<String> = _preferredAudioMode.asStateFlow()
+
     private val _preferredSubtitleLanguage = MutableStateFlow("en")
     val preferredSubtitleLanguage: StateFlow<String> = _preferredSubtitleLanguage.asStateFlow()
+
+    private val _userSourceClassifications = MutableStateFlow("")
+    val userSourceClassifications: StateFlow<String> = _userSourceClassifications.asStateFlow()
+
+    private val _dubbedSourcePriority = MutableStateFlow("froststream,torrent,direct")
+    val dubbedSourcePriority: StateFlow<String> = _dubbedSourcePriority.asStateFlow()
+
+    private val _subtitledSourcePriority = MutableStateFlow("remux,webdl,torrent,direct")
+    val subtitledSourcePriority: StateFlow<String> = _subtitledSourcePriority.asStateFlow()
 
     private val _p2pStreamsEnabled = MutableStateFlow(com.catflix.core.p2p.P2pSettingsRepository.isP2pEnabled())
     val p2pStreamsEnabled: StateFlow<Boolean> = _p2pStreamsEnabled.asStateFlow()
@@ -114,8 +126,27 @@ class PlaybackSettingsViewModel(application: Application) : AndroidViewModel(app
             }
         }
         viewModelScope.launch { prefs.preferredAudioLanguage.collect { _preferredAudioLanguage.value = it } }
+        viewModelScope.launch { prefs.preferredAudioMode.collect { _preferredAudioMode.value = it } }
         viewModelScope.launch { prefs.preferredSubtitleLanguage.collect { _preferredSubtitleLanguage.value = it } }
+        viewModelScope.launch { prefs.userSourceClassifications.collect { _userSourceClassifications.value = it } }
+        viewModelScope.launch { prefs.dubbedSourcePriority.collect { _dubbedSourcePriority.value = it } }
+        viewModelScope.launch { prefs.subtitledSourcePriority.collect { _subtitledSourcePriority.value = it } }
         viewModelScope.launch { prefs.p2pStreamsEnabled.collect { _p2pStreamsEnabled.value = it } }
+    }
+
+    fun setUserSourceClassifications(value: String) {
+        _userSourceClassifications.value = value
+        viewModelScope.launch { prefs.setUserSourceClassifications(value) }
+    }
+
+    fun setDubbedSourcePriority(value: String) {
+        _dubbedSourcePriority.value = value
+        viewModelScope.launch { prefs.setDubbedSourcePriority(value) }
+    }
+
+    fun setSubtitledSourcePriority(value: String) {
+        _subtitledSourcePriority.value = value
+        viewModelScope.launch { prefs.setSubtitledSourcePriority(value) }
     }
 
     fun setDefaultQuality(quality: String) {
@@ -284,6 +315,12 @@ class PlaybackSettingsViewModel(application: Application) : AndroidViewModel(app
         val clean = code.trim().lowercase().ifBlank { "en" }
         _preferredAudioLanguage.value = clean
         viewModelScope.launch { prefs.setPreferredAudioLanguage(clean) }
+    }
+
+    fun setPreferredAudioMode(mode: String) {
+        val clean = mode.trim().lowercase().ifBlank { "dubbed" }
+        _preferredAudioMode.value = clean
+        viewModelScope.launch { prefs.setPreferredAudioMode(clean) }
     }
 
     fun setPreferredSubtitleLanguage(code: String) {

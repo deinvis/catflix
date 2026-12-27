@@ -153,6 +153,7 @@ enum class NavTab(
 ) {
     HOME("home", R.string.nav_home, EuthopiarIcons.Home),
     SEARCH("search", R.string.nav_search, EuthopiarIcons.Search),
+    LIVE("live", R.string.nav_live, EuthopiarIcons.Live),
     LIBRARY("library", R.string.nav_library, EuthopiarIcons.Library),
     PROFILE("profile", R.string.nav_profile, EuthopiarIcons.Profile);
 
@@ -163,6 +164,7 @@ enum class NavTab(
 val PRIMARY_PILL_TABS: List<NavTab> = listOf(
     NavTab.HOME,
     NavTab.SEARCH,
+    NavTab.LIVE,
     NavTab.LIBRARY
 )
 
@@ -177,6 +179,7 @@ fun normalizeNavTabRoute(route: String?): String {
         base == "settings" || base.startsWith("settings/") || base == "profile" || base.startsWith("profile/") -> NavTab.PROFILE.route
         base == "downloads" || base.startsWith("downloads/") || base == "library" || base.startsWith("library/") -> NavTab.LIBRARY.route
         base == "search" || base.startsWith("search/") -> NavTab.SEARCH.route
+        base == "live" || base.startsWith("live/") -> NavTab.LIVE.route
         base == "home" || base.startsWith("home/") -> NavTab.HOME.route
         else -> base
     }

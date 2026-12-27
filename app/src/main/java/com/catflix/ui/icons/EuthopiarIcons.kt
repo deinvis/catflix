@@ -32,6 +32,7 @@ object EuthopiarIcons {
 
     val Home: NavIconSet by lazy { NavIconSet(homeOutlined, homeFilled) }
     val Search: NavIconSet by lazy { NavIconSet(searchOutlined, searchFilled) }
+    val Live: NavIconSet by lazy { NavIconSet(liveOutlined, liveFilled) }
     val Discover: NavIconSet by lazy { NavIconSet(discoverOutlined, discoverFilled) }
     val Library: NavIconSet by lazy { NavIconSet(libraryOutlined, libraryFilled) }
     val Profile: NavIconSet by lazy { NavIconSet(profileOutlined, profileFilled) }
@@ -85,6 +86,54 @@ object EuthopiarIcons {
                 lensPath()
                 moveTo(15.4f, 15.4f)
                 lineTo(20f, 20f)
+            }
+        }
+    }
+
+    // ----------------------------------------------------------------- Live
+    // TV screen with an antenna, the universal "ao vivo" mark.
+
+    private fun PathBuilder.screenPath() {
+        moveTo(4.5f, 9f)
+        horizontalLineTo(19.5f)
+        arcTo(1.6f, 1.6f, 0f, false, true, 21.1f, 10.6f)
+        verticalLineTo(18.4f)
+        arcTo(1.6f, 1.6f, 0f, false, true, 19.5f, 20f)
+        horizontalLineTo(4.5f)
+        arcTo(1.6f, 1.6f, 0f, false, true, 2.9f, 18.4f)
+        verticalLineTo(10.6f)
+        arcTo(1.6f, 1.6f, 0f, false, true, 4.5f, 9f)
+        close()
+    }
+
+    private fun PathBuilder.antennaPath() {
+        moveTo(8.2f, 3.4f)
+        lineTo(12f, 9f)
+        moveTo(15.8f, 3.4f)
+        lineTo(12f, 9f)
+    }
+
+    private fun PathBuilder.liveDotPath() = circle(12f, 14.5f, 2.4f)
+
+    private val liveOutlined by lazy {
+        icon("LiveOutlined") {
+            stroked {
+                screenPath()
+                antennaPath()
+                liveDotPath()
+            }
+        }
+    }
+
+    private val liveFilled by lazy {
+        icon("LiveFilled") {
+            stroked(width = 2f) { antennaPath() }
+            path(
+                fill = SolidColor(Color.Black),
+                pathFillType = PathFillType.EvenOdd,
+            ) {
+                screenPath()
+                liveDotPath()
             }
         }
     }
@@ -263,6 +312,7 @@ private fun EuthopiarIconsPreview() {
         EuthopiarIcons.Discover,
         EuthopiarIcons.Library,
         EuthopiarIcons.Profile,
+        EuthopiarIcons.Live,
     )
     Row {
         sets.forEach { Icon(it.outlined, null, Modifier.padding(Dimens.spacing12), tint = TextSecondary) }

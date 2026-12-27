@@ -80,10 +80,26 @@ object AudioLanguageDiscovery {
      */
     fun parseAudioLanguagesFromMetadata(
         text: String,
-        originalLanguage: String? = null
+        originalLanguage: String? = null,
+        userCustomRules: String? = null
     ): List<String> {
         if (text.isBlank()) return emptyList()
         val found = linkedSetOf<String>()
+
+        // 0. User custom rules override / injection
+        if (!userCustomRules.isNullOrBlank()) {
+            val rules = userCustomRules.split(',')
+            for (rule in rules) {
+                val parts = rule.split(':')
+                if (parts.size == 2) {
+                    val kw = parts[0].trim().lowercase()
+                    val lang = parts[1].trim().uppercase()
+                    if (kw.isNotBlank() && lang.isNotBlank() && text.contains(kw, ignoreCase = true)) {
+                        found.add(lang)
+                    }
+                }
+            }
+        }
 
         // 1. Unicode Regional Flag Emojis
         flagEmojiMap.forEach { (emoji, lang) ->

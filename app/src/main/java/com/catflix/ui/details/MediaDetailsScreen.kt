@@ -595,25 +595,31 @@ fun MediaDetailsScreen(
                     val isMovieWatched = latestPlayback?.let {
                         it.isCompleted || (it.durationMs > 0 && it.currentPositionMs >= it.durationMs * 0.9)
                     } == true
-                    val isSeriesWatched = isTv && detail.episodes.isNotEmpty() && detail.episodes.all { ep ->
+                    val releasedEps = remember(detail.episodes) { detail.episodes.filter { it.seasonNumber > 0 } }
+                    val isSeriesWatched = isTv && releasedEps.isNotEmpty() && releasedEps.all { ep ->
                         val progress = episodePlaybackMap[ep.seasonNumber to ep.episodeNumber]
                         progress?.isCompleted == true ||
                             (progress != null && progress.durationMs > 0 && progress.currentPositionMs >= progress.durationMs * 0.9f)
                     }
-                    val isTitleWatched = if (isTv) (watchlistStatus == "COMPLETED" || isSeriesWatched) else isMovieWatched
-                    val isSeriesInProgress = isTv && !isTitleWatched && episodePlaybackMap.values.any {
-                        it.isCompleted || (it.durationMs > 0 && it.currentPositionMs > 0)
+                    val isSeriesInProgress = isTv && !isSeriesWatched && releasedEps.any { ep ->
+                        val progress = episodePlaybackMap[ep.seasonNumber to ep.episodeNumber]
+                        progress?.isCompleted == true || (progress != null && progress.durationMs > 0 && progress.currentPositionMs > 0)
                     }
+                    val isTitleWatched = if (isTv) isSeriesWatched else isMovieWatched
                     val seriesWatchLabelRes = when {
                         !isTv -> if (isTitleWatched) R.string.details_mark_unwatched else R.string.details_mark_watched
                         isTitleWatched -> R.string.details_mark_unwatched
                         isSeriesInProgress -> R.string.library_status_watching
                         else -> R.string.details_mark_watched
                     }
-                    var showSeriesCompleteConfirm by remember { mutableStateOf(false) }
+                    var seriesConfirmAction by remember { mutableStateOf<SeriesConfirmAction?>(null) }
                     val onToggleTitleWatched: () -> Unit = {
-                        if (isTv && !isTitleWatched) {
-                            showSeriesCompleteConfirm = true
+                        if (isTv) {
+                            if (isTitleWatched) {
+                                seriesConfirmAction = SeriesConfirmAction.UNMARK_ALL
+                            } else {
+                                seriesConfirmAction = SeriesConfirmAction.MARK_ALL
+                            }
                         } else {
                             viewModel.toggleTitleWatched(detail, isTitleWatched) { msg -> snackbarController.show(msg) }
                         }
@@ -625,19 +631,50 @@ fun MediaDetailsScreen(
                             viewModel.toggleTitleWatched(detail, false) { msg -> snackbarController.show(msg) }
                         }
                     }
-                    if (showSeriesCompleteConfirm) {
-                        VelvetAlertDialog(
-                            onDismissRequest = { showSeriesCompleteConfirm = false },
-                            title = stringResource(R.string.details_mark_watched),
-                            message = stringResource(R.string.details_mark_series_complete_confirm),
-                            confirmText = stringResource(R.string.details_mark_watched),
-                            dismissText = stringResource(R.string.action_cancel),
-                            onConfirm = {
-                                showSeriesCompleteConfirm = false
-                                viewModel.toggleTitleWatched(detail, false) { msg -> snackbarController.show(msg) }
-                            },
-                            onDismiss = { showSeriesCompleteConfirm = false }
-                        )
+                    when (seriesConfirmAction) {
+                        SeriesConfirmAction.MARK_ALL -> {
+                            VelvetAlertDialog(
+                                onDismissRequest = { seriesConfirmAction = null },
+                                title = stringResource(R.string.details_mark_watched),
+                                message = stringResource(R.string.details_mark_series_complete_confirm),
+                                confirmText = stringResource(R.string.details_mark_watched),
+                                dismissText = stringResource(R.string.action_cancel),
+                                onConfirm = {
+                                    seriesConfirmAction = null
+                                    viewModel.markAllEpisodesWatched(detail, true)
+                                    snackbarController.show(
+                                        message = "Série marcada como assistida",
+                                        actionLabel = "Desfazer",
+                                        onAction = {
+                                            viewModel.markAllEpisodesWatched(detail, false)
+                                        }
+                                    )
+                                },
+                                onDismiss = { seriesConfirmAction = null }
+                            )
+                        }
+                        SeriesConfirmAction.UNMARK_ALL -> {
+                            VelvetAlertDialog(
+                                onDismissRequest = { seriesConfirmAction = null },
+                                title = "Marcar como não assistido",
+                                message = "Isso desmarcará todos os episódios desta série.",
+                                confirmText = "Confirmar",
+                                dismissText = stringResource(R.string.action_cancel),
+                                onConfirm = {
+                                    seriesConfirmAction = null
+                                    viewModel.markAllEpisodesWatched(detail, false)
+                                    snackbarController.show(
+                                        message = "Série marcada como não assistida",
+                                        actionLabel = "Desfazer",
+                                        onAction = {
+                                            viewModel.markAllEpisodesWatched(detail, true)
+                                        }
+                                    )
+                                },
+                                onDismiss = { seriesConfirmAction = null }
+                            )
+                        }
+                        null -> {}
                     }
 
                     // Target episode and resume point calculation
@@ -3124,6 +3161,11 @@ private fun DetailsMetaBlock(
  * - Label under it: 11sp, white 70%, regular weight. Full white at medium weight for active states (no bold).
  * - State indicators: small white dot on Playlist tile, checked bookmark on Watchlist tile.
  */
+private enum class SeriesConfirmAction {
+    MARK_ALL,
+    UNMARK_ALL
+}
+
 private enum class MediaDetailsStage {
     LOADING,
     ERROR,

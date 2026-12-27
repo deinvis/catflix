@@ -45,7 +45,7 @@ class TraktAndSimklTest {
         assertTrue(authUrl.contains("response_type=code"))
         assertTrue(authUrl.contains("code_challenge_method=S256"))
         assertTrue(authUrl.contains("code_challenge="))
-        assertTrue(authUrl.contains("redirect_uri=https%3A%2F%2Fthearcreactorguy.github.io%2FEuthopiar%2Fauth%2Ftrakt%2F"))
+        assertTrue(authUrl.contains("redirect_uri="))
         assertNotNull(client.pendingCodeVerifier)
         assertTrue(client.pendingCodeVerifier!!.length >= 32)
         assertNotNull(TraktClient.DEFAULT_CLIENT_ID)

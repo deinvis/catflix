@@ -124,6 +124,11 @@ fun IntegrationsSettingsPage(
     val stremioStatusMessage by viewModel.stremioStatusMessage.collectAsState()
     val stremioSyncError by viewModel.stremioSyncError.collectAsState()
     val stremioSyncedAddonCount by viewModel.stremioSyncedAddonCount.collectAsState()
+    val stremioSyncAddons by viewModel.stremioSyncAddons.collectAsState()
+    val stremioSyncLibrary by viewModel.stremioSyncLibrary.collectAsState()
+    val stremioSyncHistory by viewModel.stremioSyncHistory.collectAsState()
+    val simklItemCount by viewModel.simklItemCount.collectAsState()
+    val traktItemCount by viewModel.traktItemCount.collectAsState()
     var showDisconnectTraktDialog by remember { mutableStateOf(false) }
     var showDisconnectSimklDialog by remember { mutableStateOf(false) }
     var showDisconnectStremioDialog by remember { mutableStateOf(false) }
@@ -178,13 +183,13 @@ fun IntegrationsSettingsPage(
         OpenSettingsSectionHeader(title = stringResource(R.string.ui_simkl_watchlist_history))
 
         val isSimklConnected = simklToken.isNotBlank()
-        val simklSyncTelemetry = remember(isSimklConnected, isSimklSyncing, simklStatusMessage, simklLastSyncTimestamp) {
+        val simklSyncTelemetry = remember(isSimklConnected, isSimklSyncing, simklStatusMessage, simklLastSyncTimestamp, simklItemCount) {
             when {
                 !isSimklConnected -> "Automatic episode scrobbling, watchlist sync, and watch history for anime, series, and movies."
                 isSimklSyncing -> simklStatusMessage ?: "Syncing watchlist and episode history with Simkl…"
                 simklLastSyncTimestamp > 0L ->
-                    "Last synced ${formatRelativeSyncTime(simklLastSyncTimestamp)} — Two-way scrobbling and watchlist sync active."
-                else -> "Account linked — Ready to sync watchlist and episode history."
+                    "Last synced ${formatRelativeSyncTime(simklLastSyncTimestamp)} — $simklItemCount item(s) sincronizados (watchlist e histórico)."
+                else -> "Account linked — Ready to sync $simklItemCount item(s)."
             }
         }
 
@@ -254,13 +259,13 @@ fun IntegrationsSettingsPage(
 
         val isTraktConnected = traktToken.isNotBlank() || traktUsername.isNotBlank()
         val displayTraktUsername = traktUsername.ifBlank { "Trakt User" }
-        val traktSyncTelemetry = remember(isTraktConnected, isTraktSyncing, traktStatusMessage, traktLastSyncTimestamp) {
+        val traktSyncTelemetry = remember(isTraktConnected, isTraktSyncing, traktStatusMessage, traktLastSyncTimestamp, traktItemCount) {
             when {
                 !isTraktConnected -> "Automatic episode scrobbling, two-way watchlist sync, resume points, watch history, and custom lists."
                 isTraktSyncing -> traktStatusMessage ?: "Syncing watchlist, resume points, and history with Trakt…"
                 traktLastSyncTimestamp > 0L ->
-                    "Last synced ${formatRelativeSyncTime(traktLastSyncTimestamp)} — Resume points and scrobbling active."
-                else -> "Ready to sync watchlist, resume points, and watch history."
+                    "Last synced ${formatRelativeSyncTime(traktLastSyncTimestamp)} — $traktItemCount item(s) sincronizados (watchlist, histórico e resume)."
+                else -> "Ready to sync $traktItemCount item(s)."
             }
         }
 
@@ -368,6 +373,9 @@ fun IntegrationsSettingsPage(
             isConnected = isStremioConnected,
             isSyncing = isStremioSyncing,
             isSyncEnabled = stremioSyncEnabled,
+            isSyncAddons = stremioSyncAddons,
+            isSyncLibrary = stremioSyncLibrary,
+            isSyncHistory = stremioSyncHistory,
             accountEmail = stremioUserEmail,
             capabilitySummary = "Addons, catálogos e streams em dois sentidos",
             telemetryText = stremioTelemetry,
@@ -380,6 +388,9 @@ fun IntegrationsSettingsPage(
                 try { haptic.performHapticFeedback(HapticFeedbackType.LongPress) } catch (_: Exception) {}
             },
             onSyncEnabledChange = { viewModel.setStremioSyncEnabled(it) },
+            onSyncAddonsChange = { viewModel.setStremioSyncAddons(it) },
+            onSyncLibraryChange = { viewModel.setStremioSyncLibrary(it) },
+            onSyncHistoryChange = { viewModel.setStremioSyncHistory(it) },
             onDisconnectClick = { showDisconnectStremioDialog = true }
         )
 
@@ -626,6 +637,9 @@ private fun StremioSyncSectionCard(
     isConnected: Boolean,
     isSyncing: Boolean,
     isSyncEnabled: Boolean,
+    isSyncAddons: Boolean,
+    isSyncLibrary: Boolean,
+    isSyncHistory: Boolean,
     accountEmail: String,
     capabilitySummary: String,
     telemetryText: String,
@@ -635,6 +649,9 @@ private fun StremioSyncSectionCard(
     onConnect: (String, String, (String?) -> Unit) -> Unit,
     onSyncNowClick: () -> Unit,
     onSyncEnabledChange: (Boolean) -> Unit,
+    onSyncAddonsChange: (Boolean) -> Unit,
+    onSyncLibraryChange: (Boolean) -> Unit,
+    onSyncHistoryChange: (Boolean) -> Unit,
     onDisconnectClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -958,30 +975,37 @@ private fun StremioSyncSectionCard(
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = Dimens.minTouchTarget)
-                        .settingsPressable(
-                            scaleDown = 0.98f,
-                            role = Role.Switch,
-                            onClick = { onSyncEnabledChange(!isSyncEnabled) }
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12)
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Sincronização automática",
-                            style = AppTypography.bodyMedium.copy(color = EuthopiarColors.TextWhite96)
-                        )
-                        Text(
-                            text = "Mantém seus addons iguais nos dois lados",
-                            style = AppTypography.bodySmall.copy(color = EuthopiarColors.TextWhite54)
-                        )
-                    }
-                    CustomGlassToggle(checked = isSyncEnabled, onCheckedChange = onSyncEnabledChange)
-                }
+                OpenSettingsToggleRow(
+                    title = "Sincronização automática",
+                    subtitle = "Mantém seus dados e addons atualizados",
+                    checked = isSyncEnabled,
+                    onCheckedChange = onSyncEnabledChange,
+                    hazeState = hazeState
+                )
+
+                OpenSettingsToggleRow(
+                    title = "Sincronizar addons",
+                    subtitle = "Sincroniza a coleção de addons instalados",
+                    checked = isSyncAddons,
+                    onCheckedChange = onSyncAddonsChange,
+                    hazeState = hazeState
+                )
+
+                OpenSettingsToggleRow(
+                    title = "Sincronizar biblioteca e watchlist",
+                    subtitle = "Sincroniza seus favoritos e itens salvos",
+                    checked = isSyncLibrary,
+                    onCheckedChange = onSyncLibraryChange,
+                    hazeState = hazeState
+                )
+
+                OpenSettingsToggleRow(
+                    title = "Sincronizar histórico e progresso",
+                    subtitle = "Sincroniza o que foi assistido e progresso de reprodução",
+                    checked = isSyncHistory,
+                    onCheckedChange = onSyncHistoryChange,
+                    hazeState = hazeState
+                )
 
                 Box(
                     modifier = Modifier

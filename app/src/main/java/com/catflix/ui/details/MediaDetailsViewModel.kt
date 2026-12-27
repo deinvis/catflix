@@ -592,7 +592,8 @@ class MediaDetailsViewModel(
                 libraryRepository.unmarkAllEpisodesWatched(detail, currentProvider)
                 return@launch
             }
-            for (ep in detail.episodes) {
+            val episodes = detail.episodes.filter { it.seasonNumber > 0 }
+            for (ep in episodes) {
                 val key = ep.seasonNumber to ep.episodeNumber
                 val current = _episodePlaybackMap.value[key]
                 val duration = if (current != null && current.durationMs > 0) current.durationMs else 1800_000L
