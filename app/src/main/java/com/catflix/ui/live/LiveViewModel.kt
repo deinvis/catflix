@@ -204,6 +204,10 @@ class LiveViewModel(application: Application) : AndroidViewModel(application) {
             .setHandleAudioBecomingNoisy(true)
             .build()
 
+        // O player do ao vivo vive enquanto a aba existir e troca só a mídia,
+        // então o upscaling é aplicado uma vez aqui (vale para todos os canais).
+        com.catflix.core.player.upscale.applyUpscaleToPlayer(appContext, exo)
+
         exo.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 _playback.value = _playback.value.copy(

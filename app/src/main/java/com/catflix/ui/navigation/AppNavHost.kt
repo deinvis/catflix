@@ -778,6 +778,7 @@ fun AppNavHost(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(navbarHazeModifier),
+                    onOpenTvSheet = { showGlobalTvRemoteSheet = true },
                     onMediaClick = { item: MediaItem ->
                         navController.navigateSafely(
                             buildDetailsRoute(

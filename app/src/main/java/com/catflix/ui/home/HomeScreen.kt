@@ -79,6 +79,10 @@ import com.catflix.ui.longpress.SheetActions
 import com.catflix.ui.longpress.UserReaction
 import com.catflix.ui.longpress.toSheetItem
 import com.catflix.ui.components.TopHeaderBar
+import com.catflix.ui.components.HeaderGlassActionButton
+import com.catflix.ui.icons.LucideIcons
+import androidx.compose.material3.Icon
+import com.catflix.ui.theme.liquidButtonIconMotion
 import com.catflix.ui.components.TopTenRow
 import com.catflix.ui.components.HomeUpdateBanner
 import com.catflix.ui.components.UpdateInfoDialog
@@ -108,6 +112,8 @@ fun HomeScreen(
     onContinueWatchingClick: ((com.catflix.data.local.PlaybackHistoryEntity) -> Unit)? = null,
     onPlayHero: ((MediaItem, com.catflix.data.local.PlaybackHistoryEntity?) -> Unit)? = null,
     onNavigateToPluginManager: (() -> Unit)? = null,
+    // Abre o sheet global de TV (pareamento + controle remoto), hospedado pelo AppNavHost.
+    onOpenTvSheet: (() -> Unit)? = null,
     viewModel: HomeViewModel = viewModel(),
     registry: PluginRegistry = PluginRegistry.Default,
     liquidBackdropController: LiquidBackdropController? = null,
@@ -842,7 +848,34 @@ fun HomeScreen(
                 hazeState = if (isPreviewActive) null else homeHazeState,
                 hasUpdateAvailable = updateState is UpdateCheckState.UpdateAvailable,
                 onUpdateBadgeClick = { showUpdateDialog = true },
-                liquidBackdropController = if (isPreviewActive) null else liquidBackdropController
+                liquidBackdropController = if (isPreviewActive) null else liquidBackdropController,
+                trailingActions = if (onOpenTvSheet != null) {
+                    {
+                        HeaderGlassActionButton(
+                            onClickLabel = stringResource(R.string.ui_play_on_tv),
+                            onClick = { onOpenTvSheet.invoke() },
+                            floatingOverArtwork = false,
+                            hazeState = if (isPreviewActive) null else homeHazeState,
+                            isAmoled = isAmoled,
+                            reduceMotion = isReducedMotion
+                        ) { pressProgress ->
+                            Icon(
+                                imageVector = LucideIcons.Cast,
+                                contentDescription = stringResource(R.string.ui_play_on_tv),
+                                tint = Color.White,
+                                modifier = Modifier
+                                    .size(Dimens.iconS)
+                                    .liquidButtonIconMotion(
+                                        pressProgress = pressProgress,
+                                        scaleBoost = 0.16f,
+                                        reduceMotion = isReducedMotion
+                                    )
+                            )
+                        }
+                    }
+                } else {
+                    null
+                }
             )
             Box(modifier = Modifier.adaptiveHorizontalSafePadding()) {
                 OfflineBanner()

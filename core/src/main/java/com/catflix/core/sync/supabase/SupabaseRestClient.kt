@@ -453,6 +453,117 @@ class SupabaseRestClient(
         }
     }
 
+    suspend fun upsertMediaArtBatch(items: List<CloudMediaArt>): Result<Unit> = withContext(Dispatchers.IO) {
+        if (items.isEmpty()) return@withContext Result.success(Unit)
+        try {
+            val deduped = items
+                .groupBy { "${it.userId}::${it.profileId}::${it.mediaId}" }
+                .mapValues { (_, group) -> group.maxByOrNull { it.clientUpdatedAtMs }!! }
+                .values
+                .toList()
+            val body = encodeUniformPostgrestBatchString(deduped, CloudMediaArt.serializer())
+            val request = buildAuthorizedRequest(
+                Request.Builder()
+                    .url("$supabaseUrl/rest/v1/user_media_art?on_conflict=user_id,profile_id,media_id")
+                    .header("Content-Type", "application/json")
+                    .header("Prefer", "resolution=merge-duplicates")
+                    .post(body.toRequestBody(jsonMediaType))
+            ).build()
+
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    val err = response.body?.string() ?: ""
+                    android.util.Log.e("SupabaseRestClient", "Upsert media art batch failed [${response.code}]: $err")
+                    return@withContext Result.failure(IOException("Upsert media art batch failed [${response.code}]: $err"))
+                }
+                Result.success(Unit)
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("SupabaseRestClient", "Upsert media art batch exception", e)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun pullMediaArtDelta(
+        userId: String,
+        sinceWatermark: String? = null
+    ): Result<List<CloudMediaArt>> = withContext(Dispatchers.IO) {
+        try {
+            val allResults = mutableListOf<CloudMediaArt>()
+            var currentWatermark = sinceWatermark
+            val pageSize = 300
+            var pageCount = 0
+            val encodedUserId = URLEncoder.encode(userId, Charsets.UTF_8.name())
+            val selectProjection = "user_id,profile_id,media_id,media_type,poster_url,backdrop_url,is_deleted,client_updated_at_ms,updated_at"
+
+            while (pageCount < 10) {
+                pageCount++
+                var url = "$supabaseUrl/rest/v1/user_media_art?user_id=eq.$encodedUserId&select=$selectProjection"
+                if (!currentWatermark.isNullOrBlank()) {
+                    val encodedWatermark = URLEncoder.encode(currentWatermark, Charsets.UTF_8.name())
+                    url += "&updated_at=gt.$encodedWatermark"
+                }
+                url += "&order=updated_at.asc&limit=$pageSize"
+
+                val request = buildAuthorizedRequest(
+                    Request.Builder().url(url).get()
+                ).build()
+
+                val pageList = httpClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        val err = response.body?.string() ?: ""
+                        android.util.Log.e("SupabaseRestClient", "Pull media art failed [${response.code}]: $err")
+                        return@withContext Result.failure(IOException("Pull media art failed [${response.code}]: $err"))
+                    }
+                    val raw = response.body?.string() ?: "[]"
+                    json.decodeFromString<List<CloudMediaArt>>(raw)
+                }
+
+                allResults.addAll(pageList)
+                val nextWatermark = pageList.lastOrNull()?.updatedAt
+                if (pageList.size < pageSize || nextWatermark.isNullOrBlank() || nextWatermark == currentWatermark) {
+                    break
+                }
+                currentWatermark = nextWatermark
+            }
+
+            Result.success(allResults)
+        } catch (e: Exception) {
+            android.util.Log.e("SupabaseRestClient", "Pull media art exception", e)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun pullMediaArtForItem(
+        userId: String,
+        profileId: String,
+        mediaId: String
+    ): Result<CloudMediaArt?> = withContext(Dispatchers.IO) {
+        try {
+            val encodedUserId = URLEncoder.encode(userId, Charsets.UTF_8.name())
+            val encodedProfileId = URLEncoder.encode(profileId, Charsets.UTF_8.name())
+            val encodedMediaId = URLEncoder.encode(mediaId, Charsets.UTF_8.name())
+            val selectProjection = "user_id,profile_id,media_id,media_type,poster_url,backdrop_url,is_deleted,client_updated_at_ms,updated_at"
+            val url = "$supabaseUrl/rest/v1/user_media_art?user_id=eq.$encodedUserId" +
+                "&profile_id=eq.$encodedProfileId&media_id=eq.$encodedMediaId&select=$selectProjection&limit=1"
+
+            val request = buildAuthorizedRequest(Request.Builder().url(url).get()).build()
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    val err = response.body?.string() ?: ""
+                    android.util.Log.e("SupabaseRestClient", "Pull media art item failed [${response.code}]: $err")
+                    return@withContext Result.failure(IOException("Pull media art item failed [${response.code}]: $err"))
+                }
+                val raw = response.body?.string() ?: "[]"
+                val parsed = json.decodeFromString<List<CloudMediaArt>>(raw)
+                Result.success(parsed.firstOrNull())
+            }
+        } catch (e: Exception) {
+            android.util.Log.e("SupabaseRestClient", "Pull media art item exception", e)
+            Result.failure(e)
+        }
+    }
+
     suspend fun upsertPlaylistsBatch(items: List<CloudPlaylist>): Result<Unit> = withContext(Dispatchers.IO) {
         if (items.isEmpty()) return@withContext Result.success(Unit)
         try {

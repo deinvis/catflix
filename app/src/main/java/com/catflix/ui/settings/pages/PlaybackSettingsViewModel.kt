@@ -68,6 +68,17 @@ class PlaybackSettingsViewModel(application: Application) : AndroidViewModel(app
     private val _hardwareAcceleration = MutableStateFlow(true)
     val hardwareAcceleration: StateFlow<Boolean> = _hardwareAcceleration.asStateFlow()
 
+    private val _upscaleMode = MutableStateFlow(com.catflix.core.player.upscale.UpscaleMode.OFF)
+    val upscaleMode: StateFlow<com.catflix.core.player.upscale.UpscaleMode> = _upscaleMode.asStateFlow()
+
+    /** Maior resolução física que a tela suporta, só para exibir na legenda. */
+    val displayTargetLabel: String by lazy {
+        runCatching {
+            val size = com.catflix.core.player.upscale.physicalDisplaySize(getApplication())
+            "${size.height}p"
+        }.getOrDefault("nativa")
+    }
+
     private val _smartFailover = MutableStateFlow(false)
     val smartFailover: StateFlow<Boolean> = _smartFailover.asStateFlow()
 
@@ -118,6 +129,11 @@ class PlaybackSettingsViewModel(application: Application) : AndroidViewModel(app
         viewModelScope.launch { prefs.externalSubtitlesEnabled.collect { _externalSubtitlesEnabled.value = it } }
         viewModelScope.launch { prefs.playbackBufferSizeMb.collect { _bufferSizeMb.value = it } }
         viewModelScope.launch { prefs.hardwareAccelerationEnabled.collect { _hardwareAcceleration.value = it } }
+        viewModelScope.launch {
+            prefs.videoUpscaleMode.collect {
+                _upscaleMode.value = com.catflix.core.player.upscale.UpscaleMode.fromPreference(it)
+            }
+        }
         viewModelScope.launch { prefs.smartFailoverEnabled.collect { _smartFailover.value = it } }
         viewModelScope.launch { prefs.audioPassthroughEnabled.collect { _audioPassthrough.value = it } }
         viewModelScope.launch {
@@ -137,6 +153,11 @@ class PlaybackSettingsViewModel(application: Application) : AndroidViewModel(app
     fun setUserSourceClassifications(value: String) {
         _userSourceClassifications.value = value
         viewModelScope.launch { prefs.setUserSourceClassifications(value) }
+    }
+
+    fun setUpscaleMode(mode: com.catflix.core.player.upscale.UpscaleMode) {
+        _upscaleMode.value = mode
+        viewModelScope.launch { prefs.setVideoUpscaleMode(mode.prefValue) }
     }
 
     fun setDubbedSourcePriority(value: String) {

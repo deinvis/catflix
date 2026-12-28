@@ -53,3 +53,10 @@
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
 -dontwarn javax.annotation.**
+
+# kXML2 / XmlPull are provided by the Android framework at runtime (used by the EPG guide).
+# R8 cannot see them on the compile classpath, so keep + suppress the missing-class warnings.
+-keep class org.kxml2.** { *; }
+-keep class org.xmlpull.** { *; }
+-dontwarn org.kxml2.**
+-dontwarn org.xmlpull.**

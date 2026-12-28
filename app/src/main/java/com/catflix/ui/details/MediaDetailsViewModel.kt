@@ -122,7 +122,107 @@ class MediaDetailsViewModel(
     private var castRequestSeq: Long = 0L
 
     private val batchCoordinator = BatchDownloadCoordinator.getInstance(application)
+    private val mediaArtRepository = com.catflix.data.repository.MediaArtRepository.getInstance(application)
     private val observedMediaIds = MutableStateFlow<Pair<String?, String?>>(null to null)
+
+    private val _artworkOverride = MutableStateFlow<com.catflix.data.local.MediaArtOverrideEntity?>(null)
+    val artworkOverride: StateFlow<com.catflix.data.local.MediaArtOverrideEntity?> = _artworkOverride.asStateFlow()
+
+    private val _artworkPosterOptions = MutableStateFlow<List<com.catflix.core.util.TmdbImageItem>>(emptyList())
+    val artworkPosterOptions: StateFlow<List<com.catflix.core.util.TmdbImageItem>> = _artworkPosterOptions.asStateFlow()
+
+    private val _artworkBackdropOptions = MutableStateFlow<List<com.catflix.core.util.TmdbImageItem>>(emptyList())
+    val artworkBackdropOptions: StateFlow<List<com.catflix.core.util.TmdbImageItem>> = _artworkBackdropOptions.asStateFlow()
+
+    private val _isArtworkLoading = MutableStateFlow(false)
+    val isArtworkLoading: StateFlow<Boolean> = _isArtworkLoading.asStateFlow()
+
+    private var artworkObserveJob: Job? = null
+    private var artworkFetchJob: Job? = null
+
+    private fun observeArtworkOverride(mediaId: String, type: MediaType) {
+        artworkObserveJob?.cancel()
+        _artworkOverride.value = null
+        _artworkPosterOptions.value = emptyList()
+        _artworkBackdropOptions.value = emptyList()
+        val isTv = type == MediaType.TV_SERIES || type == MediaType.ANIME
+        artworkObserveJob = viewModelScope.launch {
+            launch {
+                mediaArtRepository.observeOverride(mediaId).collect { entity ->
+                    applyArtworkOverride(entity)
+                }
+            }
+            // Supabase-first: pull any cloud override for this item before falling back to API art.
+            launch(Dispatchers.IO) {
+                runCatching { mediaArtRepository.refreshFromCloud(mediaId, type.name) }
+            }
+        }
+    }
+
+    fun loadArtworkImages() {
+        val detail = (_uiState.value as? MediaDetailsUiState.Success)?.detail ?: return
+        if (_artworkPosterOptions.value.isNotEmpty() || _isArtworkLoading.value) return
+        val isTv = detail.type == MediaType.TV_SERIES || detail.type == MediaType.ANIME
+        artworkFetchJob?.cancel()
+        artworkFetchJob = viewModelScope.launch(Dispatchers.IO) {
+            _isArtworkLoading.value = true
+            try {
+                val images = com.catflix.core.util.TmdbImageService.fetchAllImages(detail.id, isTv)
+                if (images != null) {
+                    _artworkPosterOptions.value = images.posters
+                    _artworkBackdropOptions.value = images.backdrops
+                }
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+            } finally {
+                _isArtworkLoading.value = false
+            }
+        }
+    }
+
+    fun setArtworkPoster(url: String) = saveArtwork(posterUrl = url, backdropUrl = null)
+
+    fun setArtworkBackdrop(url: String) = saveArtwork(posterUrl = null, backdropUrl = url)
+
+    private fun saveArtwork(posterUrl: String?, backdropUrl: String?) {
+        val detail = (_uiState.value as? MediaDetailsUiState.Success)?.detail ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            val saved = mediaArtRepository.saveOverride(
+                mediaId = detail.id,
+                mediaType = detail.type.name,
+                posterUrl = posterUrl,
+                backdropUrl = backdropUrl
+            )
+            applyArtworkOverride(saved)
+        }
+    }
+
+    fun clearArtworkOverride() {
+        val detail = (_uiState.value as? MediaDetailsUiState.Success)?.detail ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            mediaArtRepository.clearOverride(detail.id, detail.type.name)
+            applyArtworkOverride(null)
+        }
+    }
+
+    private fun applyArtworkOverride(entity: com.catflix.data.local.MediaArtOverrideEntity?) {
+        _artworkOverride.value = entity?.takeUnless { it.isDeleted }
+        val current = (_uiState.value as? MediaDetailsUiState.Success) ?: return
+        val detail = current.detail
+        if (entity == null || entity.isDeleted) return
+        // Re-resolve against the pristine API values so clearing restores the original art.
+        val pristine = artworkPristine.value ?: run {
+            artworkPristine.value = detail.posterUrl to detail.backdropUrl
+            detail.posterUrl to detail.backdropUrl
+        }
+        val newPoster = entity.posterUrl ?: pristine.first
+        val newBackdrop = entity.backdropUrl ?: pristine.second
+        if (detail.posterUrl != newPoster || detail.backdropUrl != newBackdrop) {
+            _uiState.value = current.copy(detail = detail.copy(posterUrl = newPoster, backdropUrl = newBackdrop))
+        }
+    }
+
+    private val artworkPristine = MutableStateFlow<Pair<String?, String?>?>(null)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val batchDownloadState: StateFlow<BatchDownloadState> = observedMediaIds
@@ -292,7 +392,12 @@ class MediaDetailsViewModel(
                 _trailers.value = initialTrailers
                 enrichTrailerTitlesIfNeeded(detail.id, initialTrailers)
                 observedMediaIds.value = mediaId to detail.id
+                artworkPristine.value = detail.posterUrl to detail.backdropUrl
                 _uiState.value = MediaDetailsUiState.Success(detail)
+                observeArtworkOverride(mediaId, detail.type)
+                if (detail.type == MediaType.TV_SERIES || detail.type == MediaType.ANIME) {
+                    launch { libraryRepository.reconcileTvSeriesWatchingStatus(detail.id) }
+                }
 
                 if ((detail.type == MediaType.TV_SERIES || detail.type == MediaType.ANIME) &&
                     detail.episodes.isNotEmpty()
@@ -716,6 +821,21 @@ class MediaDetailsViewModel(
                 CastDialogState.Unavailable(member)
             }
         }
+    }
+
+    /**
+     * Abre o dialog de uma pessoa da equipe (direção/criação) pelo nome.
+     *
+     * Reaproveita o mesmo fluxo do elenco: se a pessoa já estiver em
+     * [detail.cast] usamos o id do TMDB dela; caso contrário o
+     * `fetchPersonProfile` resolve o id buscando pelo nome.
+     */
+    fun openCrewMember(name: String) {
+        val clean = name.trim()
+        if (clean.isBlank()) return
+        val detail = (_uiState.value as? MediaDetailsUiState.Success)?.detail
+        val known = detail?.cast?.firstOrNull { it.name.equals(clean, ignoreCase = true) }
+        openCastMember(known ?: CastMember(id = clean, name = clean))
     }
 
     fun retryCastMember() {

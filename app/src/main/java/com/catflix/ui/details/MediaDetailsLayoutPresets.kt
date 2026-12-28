@@ -68,11 +68,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -1187,7 +1192,8 @@ fun RedesignedInformationSection(
     hazeState: HazeState?,
     style: MediaDetailsLayoutStyle = MediaDetailsLayoutStyle.CLASSIC,
     branding: MediaProviderBranding? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onCrewClick: ((String) -> Unit)? = null
 ) {
     val isLiveTv = isLiveTvDetail(detail)
     val isTv = !isLiveTv && (detail.type == MediaType.TV_SERIES || detail.type == MediaType.ANIME)
@@ -1208,7 +1214,8 @@ fun RedesignedInformationSection(
         !detail.duration.isNullOrBlank() -> detail.duration
         else -> null
     }
-    val creatorOrDirector = if (isLiveTv) null else detail.directors.take(2).joinToString(", ").takeIf { it.isNotBlank() }
+    val leadNames = if (isLiveTv) emptyList() else detail.directors.distinct()
+    val creatorOrDirector = leadNames.joinToString(", ").takeIf { it.isNotBlank() }
     val yearLabel = stringResource(if (isTv) R.string.details_info_first_aired else R.string.details_info_release)
     val formatLabel = stringResource(if (isTv) R.string.details_info_format else R.string.details_info_runtime)
     val leadLabel = stringResource(if (isTv) R.string.details_info_creator else R.string.details_info_director)
@@ -1298,7 +1305,9 @@ fun RedesignedInformationSection(
                     HorizontalDivider(thickness = 0.5.dp, color = Color.White.copy(alpha = 0.14f))
                 }
                 val creditPairs = buildList<Pair<String, @Composable () -> Unit>> {
-                    creatorOrDirector?.let { add(leadLabel to { SpecValueText(it) }) }
+                    creatorOrDirector?.let {
+                        add(leadLabel to { SpecValueText(it, names = leadNames, onNameClick = onCrewClick) })
+                    }
                     if (hasScores) {
                         add(stringResource(R.string.details_info_audience_score) to {
                             ImdbInlineScore(rawRating = detail.rating, rtScore = detail.rottenTomatoesRating)
@@ -1332,7 +1341,9 @@ fun RedesignedInformationSection(
             MediaDetailsLayoutStyle.SCREENING_ROOM -> {
                 // Single-column hairline ledger: zero truncation on long directors or formats
                 val rows = buildList<Pair<String, @Composable () -> Unit>> {
-                    creatorOrDirector?.let { add(leadLabel to { SpecValueText(it, TextAlign.End) }) }
+                    creatorOrDirector?.let {
+                        add(leadLabel to { SpecValueText(it, TextAlign.End, onNameClick = onCrewClick, names = leadNames) })
+                    }
                     releaseYear?.let { add(yearLabel to { SpecValueText(it.toString(), TextAlign.End) }) }
                     formatText?.let { add(formatLabel to { SpecValueText(it, TextAlign.End) }) }
                     detail.contentRating?.takeIf { it.isNotBlank() }?.let {
@@ -1376,7 +1387,9 @@ fun RedesignedInformationSection(
 
             else -> {
                 val specs = buildList<Pair<String, @Composable () -> Unit>> {
-                    creatorOrDirector?.let { add(leadLabel to { SpecValueText(it) }) }
+                    creatorOrDirector?.let {
+                        add(leadLabel to { SpecValueText(it, names = leadNames, onNameClick = onCrewClick) })
+                    }
                     releaseYear?.let { add(yearLabel to { SpecValueText(it.toString()) }) }
                     formatText?.let { add(formatLabel to { SpecValueText(it) }) }
                     detail.contentRating?.takeIf { it.isNotBlank() }?.let {
@@ -1709,8 +1722,14 @@ private fun OttPlatformRow(
 @Composable
 private fun SpecValueText(
     value: String,
-    textAlign: TextAlign = TextAlign.Start
+    textAlign: TextAlign = TextAlign.Start,
+    onNameClick: ((String) -> Unit)? = null,
+    names: List<String> = emptyList()
 ) {
+    if (onNameClick != null && names.isNotEmpty()) {
+        CrewNameRow(names = names, onClick = onNameClick, textAlign = textAlign)
+        return
+    }
     Text(
         text = value,
         style = AppTypography.bodyMedium.copy(
@@ -1722,4 +1741,61 @@ private fun SpecValueText(
         maxLines = 2,
         overflow = TextOverflow.Ellipsis
     )
+}
+
+/**
+ * Nomes da equipe clicáveis, separados por vírgula, com sublinhado sutil no
+ * toque. Abre o mesmo dialog do elenco (`openCrewMember`).
+ */
+@Composable
+private fun CrewNameRow(
+    names: List<String>,
+    onClick: (String) -> Unit,
+    textAlign: TextAlign = TextAlign.Start
+) {
+    val displayed = names
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.Start),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        displayed.forEachIndexed { index, name ->
+            val isPerson = true
+            val interaction = remember { MutableInteractionSource() }
+            val pressed by interaction.collectIsPressedAsState()
+            val color by animateColorAsState(
+                targetValue = when {
+                    !isPerson -> EuthopiarColors.TextWhite96
+                    pressed -> Color.White
+                    else -> EuthopiarColors.TextWhite96
+                },
+                animationSpec = tween(Motion.DurationFast),
+                label = "crewNameColor"
+            )
+            Text(
+                text = name + if (index < displayed.lastIndex) "," else "",
+                style = AppTypography.bodyMedium.copy(
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    textDecoration = if (isPerson) TextDecoration.Underline else TextDecoration.None
+                ).tabularNumbers(),
+                color = color,
+                textAlign = textAlign,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = if (isPerson) {
+                    Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .pressable(
+                            onClick = { onClick(names[index]) },
+                            role = Role.Button,
+                            onClickLabel = name,
+                            interactionSource = interaction
+                        )
+                } else {
+                    Modifier
+                }
+            )
+        }
+    }
 }

@@ -502,23 +502,26 @@ private fun SourceEditorDialog(
                     LiveSourceKind.GUIDE -> Unit
                 }
 
-                EditorField(
-                    label = if (draft.kind == LiveSourceKind.GUIDE) "Guia" else "Guia (opcional)",
-                    value = draft.guideUrl,
-                    placeholder = "https://…/epg.xml.gz",
-                    hint = "Sem guia, os canais aparecem como \"sem guia\".",
-                    keyboard = KeyboardType.Uri,
-                    onValueChange = { value ->
-                        draft = draft.copy(
-                            guideUrl = value,
-                            guideFormat = if (draft.guideUrl.isBlank() && value.isNotBlank()) {
-                                GuideFormat.infer(value)
-                            } else {
-                                draft.guideFormat
-                            }
-                        )
-                    }
-                )
+                // Campo de guia só aparece quando o tipo é GUIDE.
+                if (draft.kind == LiveSourceKind.GUIDE) {
+                    EditorField(
+                        label = "Guia",
+                        value = draft.guideUrl,
+                        placeholder = "https://…/epg.xml.gz",
+                        hint = "Sem guia, os canais aparecem como \"sem guia\".",
+                        keyboard = KeyboardType.Uri,
+                        onValueChange = { value ->
+                            draft = draft.copy(
+                                guideUrl = value,
+                                guideFormat = if (draft.guideUrl.isBlank() && value.isNotBlank()) {
+                                    GuideFormat.infer(value)
+                                } else {
+                                    draft.guideFormat
+                                }
+                            )
+                        }
+                    )
+                }
 
                 if (draft.kind == LiveSourceKind.GUIDE || draft.guideUrl.isNotBlank()) {
                     FormatSelector(

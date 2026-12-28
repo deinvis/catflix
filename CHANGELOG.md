@@ -1,5 +1,60 @@
 # Changelog
 
+## 0.1.9
+
+- **Direção e criação clicáveis na tela de detalhes:** os nomes de direção (filmes) e criação (séries) agora abrem o mesmo diálogo do elenco, com foto, biografia e os outros trabalhos da pessoa. O toque é indicado por um sublinhado sutil no nome.
+- **Equipe técnica com foto no elenco:** diretores, roteiristas, produtores e diretores de fotografia aparecem na galeria de elenco com o cargo e passam a abrir o diálogo de detalhes da pessoa.
+
+## 0.1.8
+
+- **Sinopse completa na página de detalhes:** A sinopse dos conteúdos na tela de detalhes agora é exibida por completo por padrão, sem limite de 3 linhas nem botão de expandir/recolher.
+
+## 0.1.7
+
+- **Fotos e Créditos de Diretores e Roteiristas na Tela de Detalhes:** Diretores, roteiristas e criadores agora aparecem na galeria de elenco com foto e cargo. Ao clicar em qualquer membro da equipe técnica ou do elenco, o diálogo de detalhes exibe os outros trabalhos separados por categoria (Atuação, Direção, Roteiro, etc.).
+
+## 0.1.6
+
+- **Imagens personalizadas (capa e banner):** novo botão de pincel no topo da tela de detalhes permite escolher uma capa (poster) ou um banner (fundo) entre as imagens do TMDB ou remover a personalização. A escolha é salva no Supabase (tabela `user_media_art`) e aplicada antes das imagens da API/TMDB, valendo em qualquer aparelho após o login; há cache local para uso offline.
+- **Botão de transmissão no topo do Home:** o ícone de cast passou da tela de detalhes para o cabeçalho do Home, ao lado do logotipo CATFLIX, e abre o painel de TV para pareamento e controle remoto.
+- **Sinopse sempre expandida:** a descrição na tela de detalhes não exige mais toque para abrir por completo.
+
+## 0.1.5
+
+- **Upscaling de Vídeo para Resolução Nativa da Tela:** Adicionada a opção de upscaling em **Configurações → Reprodução**, permitindo redimensionar conteúdos antigos (ex.: 480p) para a resolução nativa da tela (1080p/4K) utilizando algoritmos clássicos de alta qualidade (Bilinear, Nearest, Bicúbico, Lanczos-2, Mitchell, Lanczos-3, Spline16, Spline36, CAS, CAS SaimoTV e FSR 1.0).
+
+## 0.1.4
+
+- **Correção: Suporte a fontes embed (VidSrc e similares):** Fontes embed agora são resolvidas automaticamente antes da reprodução usando o resolvedor headless. O player captura o stream real (m3u8/mpd/mp4) a partir da página embed, permitindo reprodução de fontes que antes apareciam na lista mas não rodavam.
+
+## 0.1.3
+
+- **Correção: Player agora respeita preferência de áudio dublado (PT-BR):** Quando o usuário marca "Dublado" nas configurações de reprodução, o player agora prioriza fontes com áudio dublado e evita abrir fontes apenas legendadas sem tentar primeiro as fontes dubladas configuradas.
+- **Correção: Filtro de idioma na tela de seleção de fontes:** O filtro "Português" agora usa correspondência de tokens completos em vez de substring, reduzindo a aparição de conteúdo em inglês ao selecionar Português.
+- **Melhoria: Pontuação de áudio na inicialização:** Fontes com áudio dublado recebem bônus de 260 pontos no ranqueamento inicial quando a preferência está ativada, garantindo que o vídeo abra dublado quando possível.
+
+## 0.1.2
+
+- **Opções de marcação no long-press de séries e temporadas:** Quando uma série ou temporada possui episódios assistidos e não assistidos (estado misto), o menu de long-press agora oferece simultaneamente as opções para marcar todos os episódios como assistidos e desmarcar todos os episódios como assistidos.
+
+## 0.1.1
+
+- **Priorização e filtro de fontes dubladas (PT-BR):** A busca por fontes agora prioriza automaticamente conteúdos dublados (PT-BR) para todos os provedores (tanto addons Stremio quanto scrapers de plugins JavaScript) quando a preferência de áudio está em "Dublado". Adicionado suporte completo a marcação de dublagem em scrapers de plugins.
+- **Filtro por fontes e tela expandida:** A tela de seleção de fontes (player e downloads) agora possui um filtro rápido por fontes/add-ons/scrapers e teve sua altura máxima expandida para exibir mais informações simultaneamente.
+
+## 0.1.0
+
+- **Nuvio Plugin Library na loja de addons:** nova aba **Nuvio Plugins** na loja, com o catálogo comunitário de https://nuvio-plugin-library.vercel.app/ (repositórios de provedores JavaScript). Cada provedor mostra autor, quantidade de scrapers e tags de idioma vindas da tabela comunitária e de `contentLanguage` dos manifests; os filtros por idioma (incluindo **PT-BR**) permitem encontrar repositórios em português ou multilíngues com suporte a PT-BR. Instalação/remoção do repositório em um toque, com atalho para escolher scrapers individualmente.
+
+## 0.0.8
+
+- **Abertura de detalhes pelo hero banner:** clicar no poster/fundo do hero banner agora abre diretamente a página de detalhes do conteúdo.
+- **Classificação correta de addons:** a detecção automática de conteúdo dublado (PT-BR) agora é restrita exclusivamente a addons de stream (removendo falsos positivos em addons de legenda e catálogos na loja e nos instalados).
+
+## 0.0.7
+
+- **Correção do build de release:** o R8 falhava ao gerar o APK com `Missing class org.kxml2.io.KXmlParser` (usado pelo guia EPG). Adicionadas regras de ProGuard para `org.kxml2` e `org.xmlpull`, que no Android já vêm do framework. O APK de release volta a ser gerado e publicado.
+
 ## 0.0.6
 
 - **Conteúdo dublado (PT-BR) automático:** cada addon agora pode ser marcado como fornecedor de conteúdo dublado. O Catflix detecta automaticamente pelo nome/descrição (dublado, dublagem, brasil, brasileiro, nacional, português, pt-br, froststream) e você pode corrigir com um toque — na aba **Plugins → Addons** e no selo **DUB** do carrossel, grade, lista e detalhes da loja. Com a preferência de áudio em "Dublado", as fontes desses addons vão para o topo e o vídeo já abre dublado, sem escolha manual.

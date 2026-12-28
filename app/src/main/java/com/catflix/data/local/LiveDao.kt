@@ -53,6 +53,9 @@ interface LiveDao {
     @Query("SELECT * FROM live_stream WHERE channelId = :channelId ORDER BY sortOrder")
     suspend fun streamsOf(channelId: String): List<LiveStreamEntity>
 
+    @Query("SELECT * FROM live_program WHERE stopMillis > :from")
+    suspend fun allSchedules(from: Long): List<EpgProgramEntity>
+
     @Query(
         """
         SELECT * FROM live_program

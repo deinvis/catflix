@@ -260,6 +260,8 @@ class PreferencesRepository private constructor(private val context: Context) {
         val SUPABASE_WATCHLIST_WATERMARK = stringPreferencesKey("supabase_watchlist_watermark")
         val SUPABASE_PLAYLISTS_WATERMARK = stringPreferencesKey("supabase_playlists_watermark")
         val SUPABASE_ADDONS_WATERMARK = stringPreferencesKey("supabase_addons_watermark")
+        val SUPABASE_MEDIA_ART_WATERMARK = stringPreferencesKey("supabase_media_art_watermark")
+        val VIDEO_UPSCALE_MODE = stringPreferencesKey("video_upscale_mode")
         val SUPABASE_SYNC_ADDONS = booleanPreferencesKey("supabase_sync_addons")
         val SUPABASE_PENDING_DELETED_ADDON_URLS = stringSetPreferencesKey("supabase_pending_deleted_addon_urls")
         val SUPABASE_CLOUD_SYNC_ENABLED = booleanPreferencesKey("supabase_cloud_sync_enabled")
@@ -1555,6 +1557,25 @@ class PreferencesRepository private constructor(private val context: Context) {
         }
     }
 
+    /**
+     * Modo de upscaling (0.1.6+). Guardado como string para permitir adicionar
+     * algoritmos novos sem migração; valores desconhecidos caem em "off".
+     */
+    val videoUpscaleMode: Flow<String> = context.preferencesDataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences()) else throw exception
+        }
+        .map { preferences ->
+            preferences[PreferencesKeys.VIDEO_UPSCALE_MODE] ?: "off"
+        }
+        .distinctUntilChanged()
+
+    suspend fun setVideoUpscaleMode(mode: String) {
+        context.preferencesDataStore.edit { preferences ->
+            preferences[PreferencesKeys.VIDEO_UPSCALE_MODE] = mode
+        }
+    }
+
     val playerDecoderMode: Flow<String> = context.preferencesDataStore.data
         .catch { exception ->
             if (exception is IOException) emit(emptyPreferences()) else throw exception
@@ -2201,6 +2222,21 @@ class PreferencesRepository private constructor(private val context: Context) {
     suspend fun setSupabaseAddonsWatermark(watermark: String?) {
         context.preferencesDataStore.edit { preferences ->
             if (watermark != null) preferences[PreferencesKeys.SUPABASE_ADDONS_WATERMARK] = watermark else preferences.remove(PreferencesKeys.SUPABASE_ADDONS_WATERMARK)
+        }
+    }
+
+    val supabaseMediaArtWatermark: Flow<String?> = context.preferencesDataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences()) else throw exception
+        }
+        .map { preferences ->
+            preferences[PreferencesKeys.SUPABASE_MEDIA_ART_WATERMARK]
+        }
+        .distinctUntilChanged()
+
+    suspend fun setSupabaseMediaArtWatermark(watermark: String?) {
+        context.preferencesDataStore.edit { preferences ->
+            if (watermark != null) preferences[PreferencesKeys.SUPABASE_MEDIA_ART_WATERMARK] = watermark else preferences.remove(PreferencesKeys.SUPABASE_MEDIA_ART_WATERMARK)
         }
     }
 

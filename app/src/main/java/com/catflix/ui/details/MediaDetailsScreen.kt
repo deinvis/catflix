@@ -119,6 +119,8 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Cast
 import androidx.compose.material.icons.outlined.CastConnected
+import androidx.compose.material.icons.outlined.Image
+import com.catflix.ui.details.sheets.ArtworkOverrideSheet
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.MoreVert
 import com.catflix.download.DownloadItem
@@ -378,6 +380,7 @@ fun MediaDetailsScreen(
     val batchDownloadState by viewModel.batchDownloadState.collectAsState()
     val selectedAudioType by viewModel.selectedAudioType.collectAsState()
     val isInPlaylist by viewModel.isInPlaylist.collectAsState()
+    var showArtworkSheet by remember { mutableStateOf(false) }
     val snackbarController = LocalSnackbarController.current
     LaunchedEffect(viewModel, snackbarController) {
         viewModel.batchNotices.collect { msg ->
@@ -1039,7 +1042,8 @@ fun MediaDetailsScreen(
                                             detail = detail,
                                             hazeState = null,
                                             style = activeStyle,
-                                            branding = providerBranding
+                                            branding = providerBranding,
+                                            onCrewClick = { viewModel.openCrewMember(it) }
                                         )
                                     }
 
@@ -1101,9 +1105,12 @@ fun MediaDetailsScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     MediaDetailsGlassIconButton(
-                                        icon = if (isTvConnected) Icons.Outlined.CastConnected else Icons.Outlined.Cast,
-                                        contentDescription = stringResource(if (isTvConnected) R.string.details_on_tv else R.string.details_tv),
-                                        onClick = handlePlayOnTv,
+                                        icon = Icons.Outlined.Image,
+                                        contentDescription = "Personalizar capa e banner",
+                                        onClick = {
+                                            viewModel.loadArtworkImages()
+                                            showArtworkSheet = true
+                                        },
                                         size = 40.dp,
                                         radius = 14.dp,
                                         iconSize = 20.dp,
@@ -1612,7 +1619,8 @@ fun MediaDetailsScreen(
                                                 detail = detail,
                                                 hazeState = null,
                                                 style = activeStyle,
-                                                branding = providerBranding
+                                                branding = providerBranding,
+                                                onCrewClick = { viewModel.openCrewMember(it) }
                                             )
                                         }
                                     }
@@ -1805,9 +1813,12 @@ fun MediaDetailsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 MediaDetailsGlassIconButton(
-                                        icon = if (isTvConnected) Icons.Outlined.CastConnected else Icons.Outlined.Cast,
-                                        contentDescription = stringResource(if (isTvConnected) R.string.details_on_tv else R.string.details_tv),
-                                        onClick = handlePlayOnTv,
+                                        icon = Icons.Outlined.Image,
+                                        contentDescription = "Personalizar capa e banner",
+                                        onClick = {
+                                            viewModel.loadArtworkImages()
+                                            showArtworkSheet = true
+                                        },
                                         size = 40.dp,
                                         radius = 20.dp,
                                         iconSize = 20.dp,
@@ -2108,6 +2119,26 @@ fun MediaDetailsScreen(
         )
 
         // Full Trailer Interactive In-Window Overlay
+        if (showArtworkSheet && successDetail != null) {
+            val posterOpts by viewModel.artworkPosterOptions.collectAsState()
+            val backdropOpts by viewModel.artworkBackdropOptions.collectAsState()
+            val artOverride by viewModel.artworkOverride.collectAsState()
+            val isArtLoading by viewModel.isArtworkLoading.collectAsState()
+
+            ArtworkOverrideSheet(
+                posterOptions = posterOpts,
+                backdropOptions = backdropOpts,
+                currentPosterUrl = successDetail.posterUrl,
+                currentBackdropUrl = successDetail.backdropUrl,
+                override = artOverride,
+                isLoading = isArtLoading,
+                onSelectPoster = { url -> viewModel.setArtworkPoster(url) },
+                onSelectBackdrop = { url -> viewModel.setArtworkBackdrop(url) },
+                onClear = { viewModel.clearArtworkOverride() },
+                onDismiss = { showArtworkSheet = false }
+            )
+        }
+
         AnimatedVisibility(
             visible = showTrailerDialog && successDetail != null,
             enter = if (rootReduceMotion) {
@@ -3816,42 +3847,12 @@ private fun ActionButtonItem(
 @Composable
 private fun ExpandableOverview(overview: String?) {
     if (overview.isNullOrBlank()) return
-    val reduceMotion = LocalReduceMotion.current
-    var expanded by remember(overview) { mutableStateOf(false) }
-    var canExpand by remember(overview) { mutableStateOf(false) }
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = overview,
-            style = AppTypography.bodyLarge,
-            color = TextWhite72,
-            maxLines = if (expanded) Int.MAX_VALUE else 3,
-            overflow = TextOverflow.Ellipsis,
-            onTextLayout = { textLayoutResult ->
-                if (!expanded) {
-                    canExpand = textLayoutResult.hasVisualOverflow || textLayoutResult.lineCount > 3
-                }
-            },
-            modifier = Modifier.animateContentSize(
-                animationSpec = if (reduceMotion) snap() else EuthopiarMotionTokens.SpringAccordionSize
-            )
-        )
-        if (canExpand) {
-            Box(
-                modifier = Modifier
-                    .heightIn(min = Dimens.minTouchTarget)
-                    .pressable { expanded = !expanded },
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Text(
-                    text = stringResource(if (expanded) R.string.details_less else R.string.details_more),
-                    style = AppTypography.labelLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = TextPrimary
-                )
-            }
-        }
-    }
+    Text(
+        text = overview,
+        style = AppTypography.bodyLarge,
+        color = TextWhite72,
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 /**

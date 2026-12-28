@@ -16,9 +16,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         LiveChannelEntity::class,
         LiveStreamEntity::class,
         EpgProgramEntity::class,
-        LiveSourceEntity::class
+        LiveSourceEntity::class,
+        MediaArtOverrideEntity::class
     ],
-    version = 10,
+    version = 12,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -28,6 +29,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun downloadAuthContextDao(): DownloadAuthContextDao
     abstract fun liveDao(): LiveDao
     abstract fun liveSourceDao(): LiveSourceDao
+    abstract fun mediaArtOverrideDao(): MediaArtOverrideDao
 
     companion object {
         @Volatile
@@ -156,6 +158,88 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `media_art_override` (
+                        `mediaId` TEXT NOT NULL,
+                        `profileId` TEXT NOT NULL,
+                        `mediaType` TEXT NOT NULL,
+                        `posterUrl` TEXT,
+                        `backdropUrl` TEXT,
+                        `isDeleted` INTEGER NOT NULL DEFAULT 0,
+                        `isDirty` INTEGER NOT NULL DEFAULT 1,
+                        `clientUpdatedAtMs` INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(`mediaId`, `profileId`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_media_art_override_profileId_clientUpdatedAtMs` ON `media_art_override` (`profileId`, `clientUpdatedAtMs`)")
+            }
+        }
+
+        val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val now = System.currentTimeMillis()
+                val guideOpenEpg = "https://www.open-epg.com/files/brazil.xml.gz"
+
+                // Ramys / Iptv-Brasil-2027 Playlists
+                val ramysPlaylists = listOf(
+                    "ramys-canais" to ("Ramys - Canais" to "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/Canais.m3u8"),
+                    "ramys-br01" to ("Ramys - Canais BR 01" to "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/CanaisBR01.m3u8"),
+                    "ramys-br02" to ("Ramys - Canais BR 02" to "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/CanaisBR02.m3u8"),
+                    "ramys-br03" to ("Ramys - Canais BR 03" to "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/CanaisBR03.m3u8"),
+                    "ramys-br04" to ("Ramys - Canais BR 04" to "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/CanaisBR04.m3u8"),
+                    "ramys-so-canais" to ("Ramys - Só Canais" to "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/S%C3%B3-Canais.m3u8"),
+                    "ramys-so-canais-2" to ("Ramys - Só Canais 2" to "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/S%C3%B3-Canais%20(2).m3u8"),
+                    "ramys-filmes-series" to ("Ramys - Filmes & Séries" to "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/Filmes-Series.m3u8"),
+                    "ramys-filmes-series-2" to ("Ramys - Filmes & Séries 2" to "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/Filmes-Series-2.m3u8")
+                )
+
+                var order = 2
+                for ((id, pair) in ramysPlaylists) {
+                    val (name, url) = pair
+                    db.execSQL(
+                        """
+                        INSERT OR IGNORE INTO `live_source`
+                            (`id`, `name`, `kind`, `playlistUrl`, `guideUrl`, `guideFormat`,
+                             `enabled`, `sortOrder`, `lastRefreshAt`)
+                        VALUES
+                            ('$id', '$name', 'M3U', '$url', '$guideOpenEpg', 'XMLTV', 1, $order, $now)
+                        """.trimIndent()
+                    )
+                    order++
+                }
+
+                db.execSQL(
+                    """
+                    INSERT OR IGNORE INTO `live_source`
+                        (`id`, `name`, `kind`, `playlistUrl`, `guideUrl`, `guideFormat`,
+                         `enabled`, `sortOrder`, `lastRefreshAt`)
+                    VALUES
+                        ('free-epg-de', 'Free-EPG DE Brasil', 'M3U',
+                         'https://free-epg.de/api/playlists/br.m3u',
+                         'https://free-epg.de/api/epg/br.xml.gz',
+                         'XMLTV', 1, $order, $now)
+                    """.trimIndent()
+                )
+                order++
+
+                db.execSQL(
+                    """
+                    INSERT OR IGNORE INTO `live_source`
+                        (`id`, `name`, `kind`, `guideUrl`, `guideFormat`,
+                         `enabled`, `sortOrder`, `lastRefreshAt`)
+                    VALUES
+                        ('iptv-epg-org', 'IPTV-EPG Org Brasil', 'GUIDE',
+                         'https://iptv-epg.org/files/epg-br.xml',
+                         'XMLTV', 1, $order, $now)
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -163,7 +247,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "euthopiar_database"
                 )
-                .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+                .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
                 .fallbackToDestructiveMigrationFrom(1, 2, 3, 4, 5, 6)
                 .build()
                 .also { instance = it }

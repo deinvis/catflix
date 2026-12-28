@@ -878,6 +878,92 @@ fun <T> MonochromeSegmentedPillRow(
 }
 
 /**
+ * Variante do [MonochromeSegmentedPillRow] que quebra em várias linhas
+ * ([FlowRow]) e dimensiona cada pill pelo conteúdo. Usada quando as opções têm
+ * rótulos de tamanhos muito diferentes (ex.: modos de upscaling).
+ */
+@Composable
+fun <T> MonochromeWrappedPillRow(
+    options: List<T>,
+    selected: T,
+    onSelected: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    @Suppress("UNUSED_PARAMETER") hazeState: HazeState? = null,
+    labelProvider: (T) -> String = { it.toString() }
+) {
+    val haptic = LocalHapticFeedback.current
+    val reduceMotion = LocalReduceMotion.current
+    val isAmoled = LocalAmoledMode.current
+    val colorSpec = if (reduceMotion) snap<Color>() else tween<Color>(Motion.DurationPopoverExit, easing = Motion.EaseOutQuint)
+
+    FlowRow(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = Dimens.spacing12),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8),
+        verticalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+    ) {
+        options.forEach { option ->
+            val isCurrentSelected = option == selected
+
+            val bgColor by animateColorAsState(
+                targetValue = when {
+                    isCurrentSelected -> Color.White
+                    isAmoled -> SettingsTokens.GlassFillAmoled
+                    else -> SettingsTokens.GlassFillLcd
+                },
+                animationSpec = colorSpec,
+                label = "wrapSegBg"
+            )
+
+            val borderColor by animateColorAsState(
+                targetValue = if (isCurrentSelected) Color.White else SettingsTokens.HairlineBorder,
+                animationSpec = colorSpec,
+                label = "wrapSegBorder"
+            )
+
+            val textColor by animateColorAsState(
+                targetValue = if (isCurrentSelected) SettingsTokens.TextDark else SettingsTokens.TextWhite72,
+                animationSpec = colorSpec,
+                label = "wrapSegText"
+            )
+
+            Box(
+                modifier = Modifier
+                    .defaultMinSize(minHeight = Dimens.minTouchTarget)
+                    .settingsPressable(
+                        role = Role.RadioButton,
+                        onClick = {
+                            if (!isCurrentSelected) {
+                                try { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) } catch (_: Exception) {}
+                                onSelected(option)
+                            }
+                        }
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .height(Dimens.chipHeight)
+                        .clip(ShapeM)
+                        .background(bgColor, ShapeM)
+                        .border(SettingsTokens.HairlineWidth, borderColor, ShapeM)
+                        .padding(horizontal = Dimens.spacing16),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = labelProvider(option),
+                        style = AppTypography.labelMedium.copy(color = textColor),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
  * Option item model for the Frosted Glass Floating Popover Menu.
  */
 data class PopoverOption<T>(

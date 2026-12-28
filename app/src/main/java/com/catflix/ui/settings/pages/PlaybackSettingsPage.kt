@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import com.catflix.R
+import com.catflix.core.player.upscale.UpscaleMode
 import com.catflix.ui.player.subtitles.AnimatedCaptionCue
 import com.catflix.ui.player.subtitles.CaptionAnimationStyle
 import com.catflix.ui.player.subtitles.CaptionBackgroundStyle
@@ -113,6 +114,8 @@ fun PlaybackSettingsPage(
     val externalSubtitlesEnabled by viewModel.externalSubtitlesEnabled.collectAsState()
     val bufferSizeMb by viewModel.bufferSizeMb.collectAsState()
     val hardwareAccel by viewModel.hardwareAcceleration.collectAsState()
+    val upscaleMode by viewModel.upscaleMode.collectAsState()
+    val upscaleTargetLabel = remember { viewModel.displayTargetLabel }
     val smartFailover by viewModel.smartFailover.collectAsState()
     val audioPassthrough by viewModel.audioPassthrough.collectAsState()
     val audioDecoderMode by viewModel.audioDecoderMode.collectAsState()
@@ -230,6 +233,26 @@ fun PlaybackSettingsPage(
 
     val bufferOptions = remember { listOf(25, 50, 75, 100) }
 
+    val upscaleModeOptions = remember { UpscaleMode.entries }
+    val upscaleModeLabels = remember {
+        mapOf(
+            UpscaleMode.OFF to "Desligado",
+            UpscaleMode.BICUBIC to "Bicúbico",
+            UpscaleMode.LANCZOS3 to "Lanczos-3",
+            UpscaleMode.SPLINE36 to "Spline36",
+            UpscaleMode.CAS_SAIMO to "CAS Saimo",
+            UpscaleMode.FSR to "FSR 1.0"
+        )
+    }
+    val upscaleModeDescription = when (upscaleMode) {
+        UpscaleMode.OFF -> "Vídeo reproduzido na resolução original da fonte."
+        UpscaleMode.BICUBIC -> "Ampliação suave com mais definição que o bilinear padrão."
+        UpscaleMode.LANCZOS3 -> "Máxima nitidez em bordas e detalhes finos (6x6 taps)."
+        UpscaleMode.SPLINE36 -> "Qualidade próxima do Lanczos com menos artefatos."
+        UpscaleMode.CAS_SAIMO -> "Nitidez adaptativa com proteção contra halos — ideal para IPTV."
+        UpscaleMode.FSR -> "FidelityFX Super Resolution 1.0 (EASU + RCAS)."
+    }
+
     SettingsScaffold(
         title = "Playback",
         onBack = onBack,
@@ -339,6 +362,79 @@ fun PlaybackSettingsPage(
             onCheckedChange = { viewModel.setHardwareAcceleration(it) },
             hazeState = hazeState
         )
+
+        // 3b. Video Upscaling Row — reamostra o frame até a resolução nativa.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    drawLine(
+                        color = SettingsTokens.HairlineDivider,
+                        start = Offset(0f, size.height),
+                        end = Offset(size.width, size.height),
+                        strokeWidth = SettingsTokens.HairlineWidth.toPx()
+                    )
+                }
+                .padding(vertical = 15.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                    Text(
+                        text = "Upscaling de vídeo",
+                        style = TextStyle(
+                            fontFamily = AppFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 15.sp,
+                            lineHeight = 19.sp,
+                            color = SettingsTokens.TextWhite96
+                        )
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = upscaleModeDescription,
+                        style = TextStyle(
+                            fontFamily = AppFontFamily,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            color = SettingsTokens.TextWhite54
+                        )
+                    )
+                }
+
+                SettingsMetadataChip(
+                    text = if (upscaleMode.isEnabled) "até $upscaleTargetLabel" else "nativo",
+                    hazeState = hazeState
+                )
+            }
+
+            MonochromeWrappedPillRow(
+                options = upscaleModeOptions,
+                selected = upscaleMode,
+                onSelected = { viewModel.setUpscaleMode(it) },
+                hazeState = hazeState,
+                labelProvider = { upscaleModeLabels[it] ?: it.name }
+            )
+
+            if (upscaleMode.isEnabled) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "Aplica-se a partir da próxima reprodução. Em telas 4K com saída " +
+                        "1080p o ganho é menor — o alvo é sempre a resolução física do display.",
+                    style = TextStyle(
+                        fontFamily = AppFontFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 11.sp,
+                        lineHeight = 16.sp,
+                        color = SettingsTokens.TextWhite40
+                    )
+                )
+            }
+        }
 
         // 4. Smart Stream Failover Row
         OpenSettingsToggleRow(

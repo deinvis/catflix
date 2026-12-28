@@ -663,6 +663,9 @@ class PlayerViewModel(
             }
         }
 
+        // Upscaling para a resolução nativa: aplicado abaixo, logo após criar o
+        // player (mudanças nas Configurações valem a partir da próxima reprodução).
+
         // Clamp buffer size based on user setting and device memory to prevent OOM on lower-RAM devices
         val actManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val memInfo = ActivityManager.MemoryInfo()
@@ -920,6 +923,7 @@ class PlayerViewModel(
             .setSeekForwardIncrementMs(seekSeconds * 1000L)
             .build()
         player.setSeekParameters(SeekParameters.DEFAULT)
+        com.catflix.core.player.upscale.applyUpscaleToPlayer(context, player)
         val initSessionId = player.audioSessionId
         if (initSessionId != C.AUDIO_SESSION_ID_UNSET && initSessionId > 0) {
             audioDspManager.setAudioSessionId(initSessionId)

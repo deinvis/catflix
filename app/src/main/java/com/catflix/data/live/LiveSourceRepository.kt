@@ -39,7 +39,37 @@ class LiveSourceRepository private constructor(context: Context) {
 
     fun observe(): Flow<List<LiveSourceEntity>> = dao.observeSources()
 
-    suspend fun all(): List<LiveSourceEntity> = withContext(Dispatchers.IO) { dao.enabledSources() }
+    suspend fun all(): List<LiveSourceEntity> = withContext(Dispatchers.IO) {
+        ensureDefaultSourcesExist()
+        dao.enabledSources()
+    }
+
+    suspend fun ensureDefaultSourcesExist() = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val guideOpenEpg = "https://www.open-epg.com/files/brazil.xml.gz"
+
+        val defaultSources = listOf(
+            LiveSourceEntity("saimo", "Saimo", LiveSourceKind.SAIMO.storage, catalogUrl = "https://canais-saimo.pages.dev/catalogo.txt", tablesUrl = "https://canais-saimo.pages.dev/guia.txt", guideUrl = "https://canais-saimo.pages.dev/epg.json", guideFormat = "JSON", enabled = true, sortOrder = 0, lastRefreshAt = now),
+            LiveSourceEntity("iptv-brasil", "IPTV Brasil", LiveSourceKind.M3U.storage, playlistUrl = "https://github.com/iptv-com/iptv/raw/refs/heads/main/lists/brazil.m3u", guideUrl = "https://iptv-epg.org/files/epg-br.xml.gz", guideFormat = "XMLTV", enabled = true, sortOrder = 1, lastRefreshAt = now),
+            LiveSourceEntity("ramys-canais", "Ramys - Canais", LiveSourceKind.M3U.storage, playlistUrl = "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/Canais.m3u8", guideUrl = guideOpenEpg, guideFormat = "XMLTV", enabled = true, sortOrder = 2, lastRefreshAt = now),
+            LiveSourceEntity("ramys-br01", "Ramys - Canais BR 01", LiveSourceKind.M3U.storage, playlistUrl = "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/CanaisBR01.m3u8", guideUrl = guideOpenEpg, guideFormat = "XMLTV", enabled = true, sortOrder = 3, lastRefreshAt = now),
+            LiveSourceEntity("ramys-br02", "Ramys - Canais BR 02", LiveSourceKind.M3U.storage, playlistUrl = "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/CanaisBR02.m3u8", guideUrl = guideOpenEpg, guideFormat = "XMLTV", enabled = true, sortOrder = 4, lastRefreshAt = now),
+            LiveSourceEntity("ramys-br03", "Ramys - Canais BR 03", LiveSourceKind.M3U.storage, playlistUrl = "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/CanaisBR03.m3u8", guideUrl = guideOpenEpg, guideFormat = "XMLTV", enabled = true, sortOrder = 5, lastRefreshAt = now),
+            LiveSourceEntity("ramys-br04", "Ramys - Canais BR 04", LiveSourceKind.M3U.storage, playlistUrl = "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/CanaisBR04.m3u8", guideUrl = guideOpenEpg, guideFormat = "XMLTV", enabled = true, sortOrder = 6, lastRefreshAt = now),
+            LiveSourceEntity("ramys-so-canais", "Ramys - Só Canais", LiveSourceKind.M3U.storage, playlistUrl = "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/S%C3%B3-Canais.m3u8", guideUrl = guideOpenEpg, guideFormat = "XMLTV", enabled = true, sortOrder = 7, lastRefreshAt = now),
+            LiveSourceEntity("ramys-so-canais-2", "Ramys - Só Canais 2", LiveSourceKind.M3U.storage, playlistUrl = "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/S%C3%B3-Canais%20(2).m3u8", guideUrl = guideOpenEpg, guideFormat = "XMLTV", enabled = true, sortOrder = 8, lastRefreshAt = now),
+            LiveSourceEntity("ramys-filmes-series", "Ramys - Filmes & Séries", LiveSourceKind.M3U.storage, playlistUrl = "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/Filmes-Series.m3u8", guideUrl = guideOpenEpg, guideFormat = "XMLTV", enabled = true, sortOrder = 9, lastRefreshAt = now),
+            LiveSourceEntity("ramys-filmes-series-2", "Ramys - Filmes & Séries 2", LiveSourceKind.M3U.storage, playlistUrl = "https://raw.githubusercontent.com/Ramys/Iptv-Brasil-2027/main/Filmes-Series-2.m3u8", guideUrl = guideOpenEpg, guideFormat = "XMLTV", enabled = true, sortOrder = 10, lastRefreshAt = now),
+            LiveSourceEntity("free-epg-de", "Free-EPG DE Brasil", LiveSourceKind.M3U.storage, playlistUrl = "https://free-epg.de/api/playlists/br.m3u", guideUrl = "https://free-epg.de/api/epg/br.xml.gz", guideFormat = "XMLTV", enabled = true, sortOrder = 11, lastRefreshAt = now),
+            LiveSourceEntity("iptv-epg-org", "IPTV-EPG Org Brasil", LiveSourceKind.GUIDE.storage, guideUrl = "https://iptv-epg.org/files/epg-br.xml", guideFormat = "XMLTV", enabled = true, sortOrder = 12, lastRefreshAt = now)
+        )
+
+        for (source in defaultSources) {
+            if (dao.source(source.id) == null) {
+                dao.insert(source)
+            }
+        }
+    }
 
     /**
      * Salva a fonte: cria quando [id] é nulo, atualiza quando existe.

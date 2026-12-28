@@ -20,8 +20,8 @@ import kotlinx.coroutines.launch
 /**
  * Rascunho de uma fonte no editor.
  *
- * Enquanto o usuário digita, nada toca no banco: só [LiveSourcesViewModel.save]
- * grava. É o que permite testar a conexão antes de aceitar a fonte.
+ * Enquanto o usuÃ¡rio digita, nada toca no banco: sÃ³ [LiveSourcesViewModel.save]
+ * grava. Ã‰ o que permite testar a conexÃ£o antes de aceitar a fonte.
  */
 data class LiveSourceDraft(
     val id: String? = null,
@@ -33,11 +33,11 @@ data class LiveSourceDraft(
     val guideUrl: String = "",
     val guideFormat: GuideFormat = GuideFormat.XMLTV
 ) {
-    /** A fonte tem o mínimo para ser salva. */
+    /** A fonte tem o mÃ­nimo para ser salva. */
     val canSave: Boolean
         get() = when (kind) {
             LiveSourceKind.SAIMO -> catalogUrl.isNotBlank()
-            LiveSourceKind.M3U -> playlistUrl.isNotBlank()
+            LiveSourceKind.M3U -> playlistUrl.isNotBlank() && guideUrl.isBlank()
             LiveSourceKind.GUIDE -> guideUrl.isNotBlank()
         }
 
@@ -58,7 +58,7 @@ data class LiveSourceDraft(
     }
 }
 
-/** Resultado do botão "Testar". */
+/** Resultado do botÃ£o "Testar". */
 sealed interface SourceProbeState {
     data object Idle : SourceProbeState
     data object Running : SourceProbeState
@@ -75,6 +75,12 @@ class LiveSourcesViewModel(application: Application) : AndroidViewModel(applicat
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val status: StateFlow<LiveStatus> = importer.status
+
+    init {
+        viewModelScope.launch {
+            repository.ensureDefaultSourcesExist()
+        }
+    }
 
     private val _probe = MutableStateFlow<SourceProbeState>(SourceProbeState.Idle)
     val probe: StateFlow<SourceProbeState> = _probe.asStateFlow()

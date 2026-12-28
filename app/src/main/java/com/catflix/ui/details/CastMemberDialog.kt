@@ -470,35 +470,81 @@ fun CastMemberDialog(
                                     }
                                 }
 
-                                if (bodyState.profile.knownFor.isNotEmpty()) {
-                                    Spacer(modifier = Modifier.height(20.dp))
-                                    Text(
-                                        text = stringResource(R.string.details_cast_known_for),
-                                        style = AppTypography.titleSmall.copy(
-                                            fontSize = 14.5.sp,
-                                            fontWeight = FontWeight.SemiBold
-                                        ),
-                                        color = TextPrimary,
-                                        modifier = Modifier
-                                            .padding(horizontal = 22.dp)
-                                            .semantics { heading() }
-                                    )
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    LazyRow(
-                                        contentPadding = PaddingValues(horizontal = 22.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        items(
-                                            items = bodyState.profile.knownFor,
-                                            key = { "${it.type.name}_${it.id}" }
-                                        ) { credit ->
-                                            CastCreditPosterCard(
-                                                item = credit,
-                                                onClick = {
-                                                    dismissWithMotion { onSelectTitle(credit) }
-                                                }
-                                            )
+                                if (bodyState.profile.actedIn.isNotEmpty() || bodyState.profile.directed.isNotEmpty() || bodyState.profile.wrote.isNotEmpty() || bodyState.profile.knownFor.isNotEmpty()) {
+                                    if (bodyState.profile.actedIn.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(20.dp))
+                                        Text(
+                                            text = "Atuação",
+                                            style = AppTypography.titleSmall.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
+                                            color = TextPrimary,
+                                            modifier = Modifier.padding(horizontal = 22.dp).semantics { heading() }
+                                        )
+                                        Spacer(modifier = Modifier.height(10.dp))
+                                        LazyRow(
+                                            contentPadding = PaddingValues(horizontal = 22.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            items(items = bodyState.profile.actedIn, key = { "acted_${it.type.name}_${it.id}" }) { credit ->
+                                                CastCreditPosterCard(item = credit, onClick = { dismissWithMotion { onSelectTitle(credit) } })
+                                            }
+                                        }
+                                    }
+                                    if (bodyState.profile.directed.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(20.dp))
+                                        Text(
+                                            text = "Direção",
+                                            style = AppTypography.titleSmall.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
+                                            color = TextPrimary,
+                                            modifier = Modifier.padding(horizontal = 22.dp).semantics { heading() }
+                                        )
+                                        Spacer(modifier = Modifier.height(10.dp))
+                                        LazyRow(
+                                            contentPadding = PaddingValues(horizontal = 22.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            items(items = bodyState.profile.directed, key = { "dir_${it.type.name}_${it.id}" }) { credit ->
+                                                CastCreditPosterCard(item = credit, onClick = { dismissWithMotion { onSelectTitle(credit) } })
+                                            }
+                                        }
+                                    }
+                                    if (bodyState.profile.wrote.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(20.dp))
+                                        Text(
+                                            text = "Roteiro",
+                                            style = AppTypography.titleSmall.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
+                                            color = TextPrimary,
+                                            modifier = Modifier.padding(horizontal = 22.dp).semantics { heading() }
+                                        )
+                                        Spacer(modifier = Modifier.height(10.dp))
+                                        LazyRow(
+                                            contentPadding = PaddingValues(horizontal = 22.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            items(items = bodyState.profile.wrote, key = { "wrote_${it.type.name}_${it.id}" }) { credit ->
+                                                CastCreditPosterCard(item = credit, onClick = { dismissWithMotion { onSelectTitle(credit) } })
+                                            }
+                                        }
+                                    }
+                                    if (bodyState.profile.actedIn.isEmpty() && bodyState.profile.directed.isEmpty() && bodyState.profile.wrote.isEmpty() && bodyState.profile.knownFor.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(20.dp))
+                                        Text(
+                                            text = stringResource(R.string.details_cast_known_for),
+                                            style = AppTypography.titleSmall.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
+                                            color = TextPrimary,
+                                            modifier = Modifier.padding(horizontal = 22.dp).semantics { heading() }
+                                        )
+                                        Spacer(modifier = Modifier.height(10.dp))
+                                        LazyRow(
+                                            contentPadding = PaddingValues(horizontal = 22.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            items(items = bodyState.profile.knownFor, key = { "${it.type.name}_${it.id}" }) { credit ->
+                                                CastCreditPosterCard(item = credit, onClick = { dismissWithMotion { onSelectTitle(credit) } })
+                                            }
                                         }
                                     }
                                 }

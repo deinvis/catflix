@@ -182,6 +182,19 @@ data class CloudUserAddon(
 )
 
 @Serializable
+data class CloudMediaArt(
+    @SerialName("user_id") val userId: String,
+    @SerialName("profile_id") val profileId: String = "default_user",
+    @SerialName("media_id") val mediaId: String,
+    @SerialName("media_type") val mediaType: String = "MOVIE",
+    @SerialName("poster_url") val posterUrl: String? = null,
+    @SerialName("backdrop_url") val backdropUrl: String? = null,
+    @SerialName("is_deleted") val isDeleted: Boolean = false,
+    @SerialName("client_updated_at_ms") val clientUpdatedAtMs: Long = System.currentTimeMillis(),
+    @SerialName("updated_at") val updatedAt: String? = null
+)
+
+@Serializable
 data class CloudSyncBundle(
     val profiles: List<CloudUserProfile> = emptyList(),
     val settings: CloudUserSettings? = null,

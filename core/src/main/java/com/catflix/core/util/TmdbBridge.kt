@@ -2397,18 +2397,43 @@ object TmdbBridge {
                     castList.add(CastMember(id = personId, name = name, character = character, profileUrl = profileUrl))
                 }
 
-                // Directors / Creators
+                // Direção e demais funções de equipe entram no elenco com o
+                // papel e o id do TMDB, então o dialog do elenco abre para elas.
                 val directorsList = mutableListOf<String>()
                 creditsObj?.get("crew")?.jsonArray?.forEach { cElem ->
                     val cObj = cElem.jsonObject
                     val job = cObj["job"]?.jsonPrimitive?.contentOrNull ?: ""
-                    if (job.equals("Director", ignoreCase = true)) {
-                        cObj["name"]?.jsonPrimitive?.contentOrNull?.let { directorsList.add(it) }
+                    val department = cObj["department"]?.jsonPrimitive?.contentOrNull ?: ""
+                    val name = cObj["name"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+                    val profilePath = cObj["profile_path"]?.jsonPrimitive?.contentOrNull
+                    val profileUrl = profilePath?.let { "https://image.tmdb.org/t/p/w185$it" }
+                    val personId = cObj["id"]?.jsonPrimitive?.contentOrNull ?: name
+
+                    val role = when {
+                        job.equals("Director", ignoreCase = true) || department.equals("Directing", ignoreCase = true) -> "Diretor"
+                        job.equals("Writer", ignoreCase = true) || job.equals("Screenplay", ignoreCase = true) ||
+                            job.equals("Story", ignoreCase = true) || department.equals("Writing", ignoreCase = true) -> "Roteirista"
+                        job.equals("Producer", ignoreCase = true) || job.equals("Executive Producer", ignoreCase = true) -> "Produtor"
+                        job.equals("Director of Photography", ignoreCase = true) || department.equals("Camera", ignoreCase = true) -> "Fotografia"
+                        else -> null
+                    } ?: return@forEach
+
+                    if (role == "Diretor") directorsList.add(name)
+                    if (castList.none { it.name.equals(name, ignoreCase = true) }) {
+                        castList.add(CastMember(id = personId, name = name, character = role, profileUrl = profileUrl))
                     }
                 }
                 if (isTv && directorsList.isEmpty()) {
                     root["created_by"]?.jsonArray?.forEach { crElem ->
-                        crElem.jsonObject["name"]?.jsonPrimitive?.contentOrNull?.let { directorsList.add(it) }
+                        val crObj = crElem.jsonObject
+                        val name = crObj["name"]?.jsonPrimitive?.contentOrNull ?: return@forEach
+                        val profilePath = crObj["profile_path"]?.jsonPrimitive?.contentOrNull
+                        val profileUrl = profilePath?.let { "https://image.tmdb.org/t/p/w185$it" }
+                        val personId = crObj["id"]?.jsonPrimitive?.contentOrNull ?: name
+                        directorsList.add(name)
+                        if (castList.none { it.name.equals(name, ignoreCase = true) }) {
+                            castList.add(CastMember(id = personId, name = name, character = "Criador", profileUrl = profileUrl))
+                        }
                     }
                 }
 

@@ -18,6 +18,7 @@ App Android para descobrir e assistir **filmes, séries e anime**, com visual es
 - 🎞️ Detalhes ricos: notas IMDb/Rotten Tomatoes, elenco, trailers
 - 🔌 Plugins Nuvio e addons Stremio configuráveis pelo usuário
 - 📦 Integração Harbor Community & Addons.net: suporte a addons de conteúdo direto do app, incluindo repositórios do Harbor Community e Addons.net. Os addons são sincronizados com a conta do usuário quando logado.
+- 🧩 Nuvio Plugin Library na loja de addons: aba **Nuvio Plugins** com o catálogo comunitário de provedores JavaScript de https://nuvio-plugin-library.vercel.app/, filtrável por tags de idioma (incluindo PT-BR) e com instalação de repositórios ou scrapers individuais.
 - ☁️ Login com Google e sincronização (histórico, listas e configurações), além de Trakt/Simkl
 - 📥 Downloads para assistir offline
 - 🌍 Interface em português (BR), inglês, espanhol e francês — com português (BR) como padrão

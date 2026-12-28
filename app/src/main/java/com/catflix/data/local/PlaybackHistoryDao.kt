@@ -131,6 +131,15 @@ interface PlaybackHistoryDao {
     """)
     suspend fun getAllForMedia(mediaId: String, profileId: String = "default_user"): List<PlaybackHistoryEntity>
 
+    @Query("""
+        SELECT COUNT(*) FROM playback_history
+        WHERE profileId = :profileId
+          AND mediaId = :mediaId
+          AND isDeleted = 0
+          AND (isCompleted = 1 OR currentPositionMs > 5000)
+    """)
+    suspend fun countWatchedEpisodesForMedia(mediaId: String, profileId: String = "default_user"): Int
+
     @Query("SELECT * FROM playback_history WHERE isDirty = 1")
     suspend fun getDirtyRows(): List<PlaybackHistoryEntity>
 

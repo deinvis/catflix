@@ -40,7 +40,10 @@ data class PersonProfile(
     val birthday: String?,
     val deathday: String?,
     val placeOfBirth: String?,
-    val knownFor: List<MediaItem>
+    val knownFor: List<MediaItem>,
+    val actedIn: List<MediaItem> = emptyList(),
+    val directed: List<MediaItem> = emptyList(),
+    val wrote: List<MediaItem> = emptyList()
 )
 
 @Immutable
@@ -748,6 +751,16 @@ object TmdbMediaExtrasClient {
         val credits = root["combined_credits"] as? JsonObject
         val castCredits = (credits?.get("cast") as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty()
         val crewCredits = (credits?.get("crew") as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty()
+        val actedIn = rankKnownForCredits(castCredits, limit = 12)
+        val directed = rankKnownForCredits(crewCredits.filter {
+            val job = it.nonBlankString("job") ?: ""
+            job.equals("Director", ignoreCase = true)
+        }, limit = 12)
+        val wrote = rankKnownForCredits(crewCredits.filter {
+            val job = it.nonBlankString("job") ?: ""
+            job.equals("Writer", ignoreCase = true) || job.equals("Screenplay", ignoreCase = true) || job.equals("Story", ignoreCase = true)
+        }, limit = 12)
+
         val primaryPool = if (
             castCredits.size >= 4 ||
             (!department.equals("Directing", ignoreCase = true) && !department.equals("Writing", ignoreCase = true))
@@ -767,7 +780,10 @@ object TmdbMediaExtrasClient {
             birthday = birthday,
             deathday = deathday,
             placeOfBirth = placeOfBirth,
-            knownFor = knownFor
+            knownFor = knownFor,
+            actedIn = actedIn,
+            directed = directed,
+            wrote = wrote
         )
     }.getOrNull()
 

@@ -541,21 +541,24 @@ class LibraryRepository(
             )
         }
 
-        // Internal "WATCHING" state is driven only by real, unfinished playback.
-        // Manual watchlist status ("TO_BE_WATCHED") is never turned into COMPLETED or removed
-        // by watched/completed playback, so "Minha lista" stays untouched when marking as watched.
+        // Internal "WATCHING" state is driven by playback and series progress.
+        // For TV series: if at least 1 episode is started or completed, status is set/kept as "WATCHING".
         val now = System.currentTimeMillis()
         val existingWatch = watchlistDao.getWatchlistItem(mediaId, profileId)
         if (existingWatch != null) {
-            when {
-                !isCompleted && currentPositionMs > 5_000L && existingWatch.status != "WATCHING" ->
+            if (isTv) {
+                if (existingWatch.status == "TO_BE_WATCHED") {
                     watchlistDao.updateStatus(mediaId, "WATCHING", profileId, now)
-                isCompleted && existingWatch.status == "WATCHING" ->
-                    watchlistDao.updateStatus(mediaId, "TO_BE_WATCHED", profileId, now)
+                }
+            } else {
+                when {
+                    !isCompleted && currentPositionMs > 5_000L && existingWatch.status != "WATCHING" ->
+                        watchlistDao.updateStatus(mediaId, "WATCHING", profileId, now)
+                    isCompleted && existingWatch.status == "WATCHING" ->
+                        watchlistDao.updateStatus(mediaId, "TO_BE_WATCHED", profileId, now)
+                }
             }
         } else if (isTv) {
-            // Watching an episode of a series that was never saved must still surface it in
-            // "Minha lista" as "Assistindo" — this is the only automatic insertion we allow.
             val ts = nextWatchlistTs(mediaId, profileId, now)
             val entity = WatchlistEntity(
                 mediaId = mediaId,
@@ -566,27 +569,43 @@ class LibraryRepository(
                 mediaType = mediaType ?: "TV_SERIES",
                 rating = null,
                 year = null,
-                status = if (isCompleted) "TO_BE_WATCHED" else "WATCHING",
+                status = "WATCHING",
                 addedTimestamp = now,
                 isDirty = true,
                 isDeleted = false,
                 clientUpdatedAtMs = ts
             )
             watchlistDao.insert(entity)
-            if (!isCompleted) {
-                syncManagerProvider?.invoke()?.notifyWatchlistAdded(
-                    MediaItem(
-                        id = mediaId,
-                        title = title,
-                        url = "",
-                        posterUrl = resolvedPoster,
-                        backdropUrl = resolvedBackdrop,
-                        type = if (mediaType?.contains("ANIME", ignoreCase = true) == true) {
-                            MediaType.ANIME
-                        } else {
-                            MediaType.TV_SERIES
-                        }
-                    )
+            syncManagerProvider?.invoke()?.notifyWatchlistAdded(
+                MediaItem(
+                    id = mediaId,
+                    title = title,
+                    url = "",
+                    posterUrl = resolvedPoster,
+                    backdropUrl = resolvedBackdrop,
+                    type = if (mediaType?.contains("ANIME", ignoreCase = true) == true) {
+                        MediaType.ANIME
+                    } else {
+                        MediaType.TV_SERIES
+                    }
+                ),
+                status = "WATCHING"
+            )
+        }
+    }
+
+    suspend fun reconcileTvSeriesWatchingStatus(mediaId: String, profileId: String = currentProfileId()) {
+        val watchedCount = playbackHistoryDao.countWatchedEpisodesForMedia(mediaId, profileId)
+        if (watchedCount > 0) {
+            val item = watchlistDao.getWatchlistItem(mediaId, profileId)
+            if (item != null && item.status == "TO_BE_WATCHED") {
+                val now = System.currentTimeMillis()
+                watchlistDao.updateStatus(mediaId, "WATCHING", profileId, now)
+                syncManagerProvider?.invoke()?.notifySimklStatusMoved(
+                    mediaId = mediaId,
+                    title = item.title,
+                    isTv = true,
+                    status = "WATCHING"
                 )
             }
         }

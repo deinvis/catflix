@@ -1,0 +1,93 @@
+package com.catflix.data.repository
+
+import android.content.Context
+import com.catflix.data.local.AppDatabase
+import com.catflix.data.local.MediaArtOverrideEntity
+import com.catflix.data.profile.ProfileManager
+import com.catflix.data.sync.supabase.SupabaseSyncManager
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+class MediaArtRepository private constructor(context: Context) {
+    private val appContext = context.applicationContext
+    private val dao = AppDatabase.getInstance(appContext).mediaArtOverrideDao()
+    private val profileManager = ProfileManager.getInstance(appContext)
+
+    private fun profileId(): String = profileManager.activeProfile.value.id.ifBlank { "default_user" }
+
+    fun observeOverride(mediaId: String): Flow<MediaArtOverrideEntity?> {
+        val pid = profileId()
+        return dao.observe(mediaId, pid).map { row -> row?.takeUnless { it.isDeleted } }
+    }
+
+    suspend fun getOverride(mediaId: String): MediaArtOverrideEntity? {
+        val row = dao.get(mediaId, profileId())
+        return row?.takeUnless { it.isDeleted }
+    }
+
+    suspend fun saveOverride(mediaId: String, mediaType: String, posterUrl: String?, backdropUrl: String?): MediaArtOverrideEntity {
+        val now = System.currentTimeMillis()
+        val existing = dao.get(mediaId, profileId())
+        val entity = MediaArtOverrideEntity(
+            mediaId = mediaId,
+            profileId = profileId(),
+            mediaType = mediaType,
+            posterUrl = posterUrl ?: existing?.posterUrl,
+            backdropUrl = backdropUrl ?: existing?.backdropUrl,
+            isDeleted = false,
+            isDirty = true,
+            clientUpdatedAtMs = maxOf(now, (existing?.clientUpdatedAtMs ?: 0L) + 1L)
+        )
+        dao.upsert(entity)
+        SupabaseSyncManager.getInstance(appContext).scheduleSync()
+        return entity
+    }
+
+    suspend fun clearOverride(mediaId: String, mediaType: String) {
+        val now = System.currentTimeMillis()
+        val existing = dao.get(mediaId, profileId())
+        dao.upsert(
+            MediaArtOverrideEntity(
+                mediaId = mediaId,
+                profileId = profileId(),
+                mediaType = mediaType,
+                posterUrl = null,
+                backdropUrl = null,
+                isDeleted = true,
+                isDirty = true,
+                clientUpdatedAtMs = maxOf(now, (existing?.clientUpdatedAtMs ?: 0L) + 1L)
+            )
+        )
+        SupabaseSyncManager.getInstance(appContext).scheduleSync()
+    }
+
+    suspend fun refreshFromCloud(mediaId: String, mediaTypeHint: String? = null): MediaArtOverrideEntity? {
+        val supabase = SupabaseSyncManager.getInstance(appContext)
+        val session = supabase.sessionFlow.first() ?: return getOverride(mediaId)
+        val remote = supabase.restClient.pullMediaArtForItem(session.userId, profileId(), mediaId).getOrNull() ?: return getOverride(mediaId)
+        val local = dao.get(mediaId, profileId())
+        val shouldApply = local == null || !local.isDirty || remote.clientUpdatedAtMs >= local.clientUpdatedAtMs
+        if (shouldApply) {
+            val merged = MediaArtOverrideEntity(
+                mediaId = mediaId,
+                profileId = profileId(),
+                mediaType = remote.mediaType.ifBlank { mediaTypeHint ?: local?.mediaType ?: "MOVIE" },
+                posterUrl = remote.posterUrl ?: local?.posterUrl,
+                backdropUrl = remote.backdropUrl ?: local?.backdropUrl,
+                isDeleted = remote.isDeleted,
+                isDirty = false,
+                clientUpdatedAtMs = remote.clientUpdatedAtMs
+            )
+            dao.upsert(merged)
+        }
+        return getOverride(mediaId)
+    }
+
+    companion object {
+        @Volatile private var instance: MediaArtRepository? = null
+        fun getInstance(context: Context): MediaArtRepository = instance ?: synchronized(this) {
+            instance ?: MediaArtRepository(context).also { instance = it }
+        }
+    }
+}

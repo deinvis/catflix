@@ -29,6 +29,7 @@ import com.catflix.core.sync.google.GoogleIdTokenVerifier
 import com.catflix.core.sync.google.GoogleIdentity
 import com.catflix.core.sync.supabase.*
 import com.catflix.data.local.AppDatabase
+import com.catflix.data.local.MediaArtOverrideEntity
 import com.catflix.data.local.PlaybackHistoryEntity
 import com.catflix.data.local.WatchlistEntity
 import com.catflix.data.preferences.PreferencesRepository
@@ -935,6 +936,65 @@ class SupabaseSyncManager private constructor(
         return Result.success(Unit)
     }
 
+    private suspend fun pushDirtyMediaArtBatch(userId: String): Result<Unit> {
+        val dao = db.mediaArtOverrideDao()
+        val dirty = dao.getDirtyRows().sortedByDescending { it.clientUpdatedAtMs }
+        if (dirty.isEmpty()) return Result.success(Unit)
+        for (chunk in dirty.chunked(100)) {
+            val cloud = chunk.map { entity ->
+                CloudMediaArt(
+                    userId = userId,
+                    profileId = normalizeProfileId(entity.profileId),
+                    mediaId = entity.mediaId,
+                    mediaType = entity.mediaType,
+                    posterUrl = sanitizeCloudUrl(entity.posterUrl),
+                    backdropUrl = sanitizeCloudUrl(entity.backdropUrl),
+                    isDeleted = entity.isDeleted,
+                    clientUpdatedAtMs = entity.clientUpdatedAtMs
+                )
+            }
+            val pushRes = restClient.upsertMediaArtBatch(cloud)
+            if (pushRes.isFailure) {
+                return Result.failure(pushRes.exceptionOrNull() ?: IOException("Push media art failed"))
+            }
+            for (row in chunk) {
+                dao.markCleanExact(row.mediaId, row.profileId, row.clientUpdatedAtMs)
+            }
+        }
+        return Result.success(Unit)
+    }
+
+    private suspend fun applyRemoteMediaArt(
+        remoteItems: List<CloudMediaArt>,
+        initialWatermark: String?
+    ) {
+        if (remoteItems.isEmpty()) return
+        val dao = db.mediaArtOverrideDao()
+        var maxWatermark = initialWatermark
+        for (remote in remoteItems) {
+            val remoteWm = remote.updatedAt
+            if (remoteWm != null && (maxWatermark == null || remoteWm > maxWatermark)) maxWatermark = remoteWm
+            val local = dao.get(remote.mediaId, normalizeProfileId(remote.profileId))
+            val shouldApply = local == null || !local.isDirty || remote.clientUpdatedAtMs >= local.clientUpdatedAtMs
+            if (!shouldApply) continue
+            dao.upsert(
+                MediaArtOverrideEntity(
+                    mediaId = remote.mediaId,
+                    profileId = normalizeProfileId(remote.profileId),
+                    mediaType = remote.mediaType,
+                    posterUrl = remote.posterUrl ?: local?.posterUrl,
+                    backdropUrl = remote.backdropUrl ?: local?.backdropUrl,
+                    isDeleted = remote.isDeleted,
+                    isDirty = false,
+                    clientUpdatedAtMs = remote.clientUpdatedAtMs
+                )
+            )
+        }
+        if (maxWatermark != null) {
+            preferencesRepository.setSupabaseMediaArtWatermark(maxWatermark)
+        }
+    }
+
     private fun buildLocalCloudProfiles(session: SupabaseSession, now: Long): Pair<List<CloudUserProfile>, Set<String>> {
         val localProfiles = profileManager.profiles.value
         val activeList = if (localProfiles.isNotEmpty()) {
@@ -1213,6 +1273,13 @@ class SupabaseSyncManager private constructor(
                                 }
                             }
 
+                            val mediaArtWatermark = if (resetWatermarks) null
+                            else preferencesRepository.supabaseMediaArtWatermark.first()
+                            runCatching {
+                                val artRes = restClient.pullMediaArtDelta(userId, mediaArtWatermark)
+                                if (artRes.isSuccess) applyRemoteMediaArt(artRes.getOrThrow(), mediaArtWatermark)
+                            }
+
                             if (syncPlaylists) {
                                 val pullPlaylistsRes = restClient.pullPlaylistsDelta(userId, playlistsWatermark)
                                 if (pullPlaylistsRes.isSuccess) {
@@ -1284,6 +1351,9 @@ class SupabaseSyncManager private constructor(
                         recordFailure(pushWatchlistRes.exceptionOrNull())
                     }
                 }
+
+                runCatching { pushDirtyMediaArtBatch(userId) }
+                    .onFailure { Log.w(TAG, "Media art push skipped: ${it.message}") }
 
                 if (syncPlaylists) {
                     val pushPlaylistsRes = syncPlaylistsUpstreamIfDirty(userId)
