@@ -268,8 +268,8 @@ object EuthopiarLiquidGlassTokens {
             hardwarePreBlurRadius = 2.2.dp,
             dispersion = 0.16f,
             depthEffect = 0.16f,
-            strokeWidth = 0.85.dp,
-            strokeBlurRadius = 0.34.dp
+            strokeWidth = 0.dp,
+            strokeBlurRadius = 0.dp
         )
     }
 }
@@ -287,8 +287,8 @@ object EuthopiarHeaderLiquidTokens {
     val BackdropBaseAmoled: Color = Color(0xFF06070B)
     val RimColor: Color = Color(0xFFB4BCCB)
     val BottomSheenColor: Color = Color(0xFF9EA6B6).copy(alpha = 0.05f)
-    const val BottomRimAlphaDark: Float = 0.38f
-    const val BottomRimAlphaAmoled: Float = 0.32f
+    const val BottomRimAlphaDark: Float = 0.0f
+    const val BottomRimAlphaAmoled: Float = 0.0f
     const val BottomRimFalloff: Float = 1.65f
 
     /** Calibration for optical meniscus appear/disappear motion in Liquid Glass headers. */

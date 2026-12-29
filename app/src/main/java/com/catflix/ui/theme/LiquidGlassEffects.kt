@@ -1190,28 +1190,32 @@ fun Modifier.headerBottomEdgeIllumination(
     val w = size.width
     val h = size.height
     if (w < 2f || h < 2f) return@drawBehind
-    val glowH = glowHeight.toPx().coerceAtMost(h * 0.55f).coerceAtLeast(1f)
-    drawRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(
-                Color.Transparent,
-                glowColor.copy(alpha = glowAlpha * 0.40f),
-                glowColor.copy(alpha = glowAlpha)
+    if (glowHeight > 0.dp && glowAlpha > 0f) {
+        val glowH = glowHeight.toPx().coerceAtMost(h * 0.55f).coerceAtLeast(1f)
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    glowColor.copy(alpha = glowAlpha * 0.40f),
+                    glowColor.copy(alpha = glowAlpha)
+                ),
+                startY = (h - glowH).coerceAtLeast(0f),
+                endY = h
             ),
-            startY = (h - glowH).coerceAtLeast(0f),
-            endY = h
-        ),
-        topLeft = Offset(0f, (h - glowH).coerceAtLeast(0f)),
-        size = Size(w, glowH)
-    )
+            topLeft = Offset(0f, (h - glowH).coerceAtLeast(0f)),
+            size = Size(w, glowH)
+        )
+    }
     val strokeW = rimWidth.toPx()
-    val lineY = (h - strokeW * 0.5f).coerceAtLeast(0f)
-    drawLine(
-        brush = rimBrush,
-        start = Offset(0f, lineY),
-        end = Offset(w, lineY),
-        strokeWidth = strokeW
-    )
+    if (strokeW > 0f) {
+        val lineY = (h - strokeW * 0.5f).coerceAtLeast(0f)
+        drawLine(
+            brush = rimBrush,
+            start = Offset(0f, lineY),
+            end = Offset(w, lineY),
+            strokeWidth = strokeW
+        )
+    }
 }
 
 /**

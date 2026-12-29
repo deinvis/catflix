@@ -2,7 +2,7 @@
 
 App Android para descobrir e assistir **filmes, séries e anime**, com visual escuro estilo vidro (Obsidian Glass), catálogos ricos e player próprio.
 
-> Versão do código-fonte: **0.3.16** (versionCode 37)
+> Versão do código-fonte: **0.3.17** (versionCode 38)
 
 > O Catflix é um fork/derivado do [Euthopiar](https://github.com/TheARCreactorGUY/Euthopiar), de TheARCreactorGUY, rebatizado e mantido por [@deinvis](https://github.com/deinvis). Todo o crédito do projeto original é do autor dele.
 

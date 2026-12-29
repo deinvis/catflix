@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.17] - 2026-12-30
+
+### Corrigido e melhorado
+- Removida a linha e o brilho da borda inferior da barra de cabeçalho (topbar) ao rolar ou arrastar para baixo na tela inicial (Home) e demais telas.
+
 ## [0.3.16] - 2026-12-30
 
 ### Corrigido e melhorado

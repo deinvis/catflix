@@ -325,9 +325,9 @@ fun ApplyWindowBlurEffect(
 object EuthopiarHeaderHazeTokens {
     val BlurRadius: Dp = EuthopiarGlassTokens.AppleFrostBlurRadius
     const val NoiseFactor: Float = EuthopiarGlassTokens.AppleFrostNoiseFactor
-    val BottomGlowHeight: Dp = 6.dp
-    val BottomRimWidth: Dp = 0.75.dp
-    const val BottomGlowAlpha: Float = 0.08f
+    val BottomGlowHeight: Dp = 0.dp
+    val BottomRimWidth: Dp = 0.dp
+    const val BottomGlowAlpha: Float = 0.0f
     val BottomGlowColor: Color = Color(0xFF9BA2B2)
     const val ProgressiveFeatherStartIntensity: Float = 1.0f
     const val ProgressiveFeatherEndIntensity: Float = 0.12f
