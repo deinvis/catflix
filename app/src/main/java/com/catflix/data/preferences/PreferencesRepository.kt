@@ -152,6 +152,7 @@ class PreferencesRepository private constructor(private val context: Context) {
         val SUBTITLE_VERTICAL_POSITION = stringPreferencesKey("subtitle_vertical_position")
         val SUBTITLE_HORIZONTAL_ALIGN = stringPreferencesKey("subtitle_horizontal_align")
         val SUBTITLE_VERTICAL_OFFSET_PCT = intPreferencesKey("subtitle_vertical_offset_pct")
+        val SUBTITLE_SYNC_MODE = stringPreferencesKey("subtitle_sync_mode")
         val WIFI_ONLY_DOWNLOADS = booleanPreferencesKey("wifi_only_downloads")
         val CUSTOM_DOWNLOAD_DIR = stringPreferencesKey("custom_download_dir")
         val FIRST_DOWNLOAD_ALERT_DISMISSED = booleanPreferencesKey("first_download_alert_dismissed")
@@ -1573,6 +1574,22 @@ class PreferencesRepository private constructor(private val context: Context) {
     suspend fun setVideoUpscaleMode(mode: String) {
         context.preferencesDataStore.edit { preferences ->
             preferences[PreferencesKeys.VIDEO_UPSCALE_MODE] = mode
+        }
+    }
+
+    /** Modo de sincronização de legendas por áudio ("automatic" ou "manual"). */
+    val subtitleSyncMode: Flow<String> = context.preferencesDataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences()) else throw exception
+        }
+        .map { preferences ->
+            preferences[PreferencesKeys.SUBTITLE_SYNC_MODE] ?: "automatic"
+        }
+        .distinctUntilChanged()
+
+    suspend fun setSubtitleSyncMode(mode: String) {
+        context.preferencesDataStore.edit { preferences ->
+            preferences[PreferencesKeys.SUBTITLE_SYNC_MODE] = mode
         }
     }
 

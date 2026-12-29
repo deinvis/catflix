@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -141,7 +142,8 @@ private val HorizFooterMetaRowHeight = 16.dp
 private val HorizSummaryGap = 4.dp
 private val HorizSummaryLineHeight = 17.dp
 private val HorizSummaryToggleHeight = 18.dp
-private const val HorizSummaryCollapsedLines = 2
+private const val HorizSummaryCollapsedLines = 3
+private const val HorizSummaryExpandedLines = 8
 
 // Chrome do rodapé (título + meta + sinopse + botão "Ler mais"), sem as linhas de sinopse.
 private val HorizFooterChromeHeight =
@@ -151,7 +153,7 @@ private val HorizCardBaseHeight = HorizThumbHeight + HorizFooterGap + HorizFoote
 
 /**
  * Altura total do card horizontal para um número de linhas de sinopse.
- * Colapsado = 2 linhas ([HorizSummaryCollapsedLines]); expandido cresce livremente.
+ * Colapsado = 3 linhas ([HorizSummaryCollapsedLines]); expandido fixo pela maior sinopse.
  */
 private fun episodeCardHeight(summaryLines: Int): androidx.compose.ui.unit.Dp =
     HorizThumbHeight + HorizFooterGap + HorizFooterChromeHeight +
@@ -301,7 +303,6 @@ fun EpisodeShelfSection(
 
     // Optimistic local copy so Layout Toggle fires synchronously on Frame 0 (zero DataStore lag)
     var localLayoutStyle by remember(detail.id, selectedSeason) { mutableStateOf(episodeLayoutStyle) }
-    var isSeeAllExpanded by remember(detail.id, selectedSeason) { mutableStateOf(false) }
     var hasInitialShelfScroll by remember(detail.id, selectedSeason) { mutableStateOf(false) }
     var manualChunkOverride by remember(detail.id, selectedSeason) { mutableStateOf(false) }
     var activeMorph by remember(detail.id, selectedSeason) { mutableStateOf<MorphSnapshot?>(null) }
@@ -316,7 +317,7 @@ fun EpisodeShelfSection(
     var pendingShelfRestore by remember(detail.id, selectedSeason) { mutableStateOf<Pair<Int, Int>?>(null) }
     var pendingChunkIndex by remember(detail.id, selectedSeason) { mutableStateOf<Int?>(null) }
 
-    val showVertical = (localLayoutStyle == EpisodeLayoutStyle.VERTICAL) || isSeeAllExpanded
+    val showVertical = localLayoutStyle == EpisodeLayoutStyle.VERTICAL
     val isMorphing = activeMorph != null
 
     val seasonPosterUrl = detail.seasonPosters[selectedSeason] ?: detail.posterUrl ?: detail.backdropUrl
@@ -472,10 +473,7 @@ fun EpisodeShelfSection(
             if (episodeLayoutStyle != localLayoutStyle) {
                 val prevVert = showVertical
                 localLayoutStyle = episodeLayoutStyle
-                if (episodeLayoutStyle == EpisodeLayoutStyle.HORIZONTAL) {
-                    isSeeAllExpanded = false
-                }
-                val nextVert = (episodeLayoutStyle == EpisodeLayoutStyle.VERTICAL) || isSeeAllExpanded
+                val nextVert = episodeLayoutStyle == EpisodeLayoutStyle.VERTICAL
                 if (nextVert != prevVert) {
                     triggerMorph(nextVertical = nextVert, style = EpisodeMorphStyle.RIBBON_FAN)
                 }
@@ -483,11 +481,6 @@ fun EpisodeShelfSection(
         }
     }
 
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (isSeeAllExpanded) 180f else 0f,
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.68f, stiffness = 250f),
-        label = "seeAllChevron"
-    )
     val layoutIconRotation by animateFloatAsState(
         targetValue = if (localLayoutStyle == EpisodeLayoutStyle.VERTICAL) 180f else 0f,
         animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.72f, stiffness = 290f),
@@ -499,9 +492,7 @@ fun EpisodeShelfSection(
             selectedSeason = selectedSeason,
             episodeCount = seasonEpisodes.size,
             localLayoutStyle = localLayoutStyle,
-            isSeeAllExpanded = isSeeAllExpanded,
             reduceMotion = reduceMotion,
-            chevronRotation = chevronRotation,
             layoutIconRotation = layoutIconRotation,
             onSelectSeason = {
                 try {
@@ -520,23 +511,18 @@ fun EpisodeShelfSection(
                     EpisodeLayoutStyle.HORIZONTAL
                 }
                 localLayoutStyle = nextStyle
-                if (nextStyle == EpisodeLayoutStyle.HORIZONTAL) {
-                    isSeeAllExpanded = false
-                }
-                val nextVert = (nextStyle == EpisodeLayoutStyle.VERTICAL) || isSeeAllExpanded
+                val nextVert = nextStyle == EpisodeLayoutStyle.VERTICAL
                 if (nextVert != prevVert) {
                     triggerMorph(nextVertical = nextVert, style = EpisodeMorphStyle.RIBBON_FAN)
                 }
                 onToggleEpisodeLayout()
             },
-            onToggleSeeAll = {
+            onOpenBatchDownload = {
                 try {
                     haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                 } catch (_: Throwable) {}
-                val nextExpanded = !isSeeAllExpanded
-                isSeeAllExpanded = nextExpanded
-                triggerMorph(nextVertical = nextExpanded, style = EpisodeMorphStyle.WATERFALL_JELLY)
-            },
+                onOpenBatchDownload()
+            }
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -582,13 +568,16 @@ fun EpisodeShelfSection(
                 .onSizeChanged { containerWidthPx = it.width.toFloat() }
         ) {
             if (!showVertical && !isMorphing) {
+                val hasExpanded = expandedDescEpId != null
+                val shelfHeight = if (hasExpanded) episodeCardHeight(HorizSummaryExpandedLines) else HorizCardBaseHeight
+
                 LazyRow(
                     state = listState,
                     contentPadding = PaddingValues(horizontal = Dimens.spacing16),
                     horizontalArrangement = Arrangement.spacedBy(HorizCardGap),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(HorizCardBaseHeight)
+                        .height(shelfHeight)
                 ) {
                     itemsIndexed(
                         items = shelfEpisodes,
@@ -613,6 +602,11 @@ fun EpisodeShelfSection(
                             isWatched = isWatched,
                             isCurrent = isCurrent,
                             downloadItem = epDownload,
+                            isExpanded = expandedDescEpId == episode.id,
+                            onToggleExpand = {
+                                expandedDescEpId = if (expandedDescEpId == episode.id) null else episode.id
+                            },
+                            cardHeight = shelfHeight,
                             onPlay = { onPlayEpisode(episode) },
                             onDownload = { onDownloadEpisode(episode) },
                             onToggleWatched = { onToggleWatched(episode) },
@@ -670,11 +664,6 @@ fun EpisodeShelfSection(
             }
         }
 
-        EpisodeShelfBatchFooterRow(
-            seasonEpisodes = seasonEpisodes,
-            episodeDownloadMap = episodeDownloadMap,
-            onOpenBatchDownload = onOpenBatchDownload,
-        )
     }
 }
 
@@ -683,13 +672,11 @@ private fun EpisodeShelfHeaderRow(
     selectedSeason: Int,
     episodeCount: Int,
     localLayoutStyle: EpisodeLayoutStyle,
-    isSeeAllExpanded: Boolean,
     reduceMotion: Boolean,
-    chevronRotation: Float,
     layoutIconRotation: Float,
     onSelectSeason: () -> Unit,
     onToggleLayout: () -> Unit,
-    onToggleSeeAll: () -> Unit,
+    onOpenBatchDownload: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -792,62 +779,35 @@ private fun EpisodeShelfHeaderRow(
                         },
                         contentDescription = stringResource(R.string.details_episodes_layout_title),
                         tint = TextPrimary.copy(alpha = 0.78f),
-                        modifier = Modifier.size(21.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
 
-            if (localLayoutStyle == EpisodeLayoutStyle.HORIZONTAL && episodeCount > 0) {
-                Box(
-                    modifier = Modifier
-                        .width(0.5.dp)
-                        .height(16.dp)
-                        .background(Color.White.copy(alpha = 0.16f))
+            Box(
+                modifier = Modifier
+                    .width(0.5.dp)
+                    .height(16.dp)
+                    .background(Color.White.copy(alpha = 0.16f))
+            )
+
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .pressable(
+                        scaleDown = 0.92f,
+                        role = Role.Button,
+                        onClickLabel = stringResource(R.string.details_download_episodes),
+                        onClick = onOpenBatchDownload
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.DownloadForOffline,
+                    contentDescription = stringResource(R.string.details_download_episodes),
+                    tint = TextPrimary.copy(alpha = 0.78f),
+                    modifier = Modifier.size(24.dp)
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    modifier = Modifier
-                        .defaultMinSize(minHeight = 48.dp)
-                        .pressable(
-                            scaleDown = 0.94f,
-                            role = Role.Button,
-                            onClickLabel = stringResource(
-                                if (isSeeAllExpanded) R.string.details_show_less else R.string.details_see_all
-                            ),
-                            onClick = onToggleSeeAll
-                        )
-                        .padding(start = 12.dp, end = 2.dp, top = 6.dp, bottom = 6.dp)
-                ) {
-                    AnimatedContent(
-                        targetState = isSeeAllExpanded,
-                        transitionSpec = {
-                            if (reduceMotion) fadeIn(snap()) togetherWith fadeOut(snap())
-                            else fadeIn(tween(140)) togetherWith fadeOut(tween(100))
-                        },
-                        label = "seeAllLabel"
-                    ) { expanded ->
-                        Text(
-                            text = stringResource(if (expanded) R.string.details_show_less else R.string.details_see_all),
-                            style = AppTypography.labelLarge.copy(
-                                fontSize = 13.5.sp,
-                                letterSpacing = 0.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = TextPrimary.copy(alpha = 0.92f)
-                            ),
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Outlined.KeyboardArrowDown,
-                        contentDescription = null,
-                        tint = TextPrimary.copy(alpha = 0.80f),
-                        modifier = Modifier
-                            .size(17.dp)
-                            .graphicsLayer { rotationZ = chevronRotation }
-                    )
-                }
             }
         }
     }
@@ -1154,100 +1114,6 @@ private fun EpisodeShelfMorphOrVerticalStage(
     }
 }
 
-@Composable
-private fun EpisodeShelfBatchFooterRow(
-    seasonEpisodes: List<EpisodeItem>,
-    episodeDownloadMap: Pair<Map<String, DownloadItem>, Map<Pair<Int, Int>, DownloadItem>>,
-    onOpenBatchDownload: () -> Unit,
-) {
-    val seasonStats = remember(seasonEpisodes, episodeDownloadMap) {
-        var offline = 0
-        var active = 0
-        seasonEpisodes.forEach { ep ->
-            val item = episodeDownloadMap.first[ep.id] ?: episodeDownloadMap.second[ep.seasonNumber to ep.episodeNumber]
-            when (item?.state) {
-                DownloadState.COMPLETED -> offline++
-                DownloadState.DOWNLOADING, DownloadState.QUEUED, DownloadState.PAUSED -> active++
-                else -> Unit
-            }
-        }
-        offline to active
-    }
-    Spacer(modifier = Modifier.height(6.dp))
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Dimens.spacing16)
-    ) {
-        HorizontalDivider(thickness = 0.5.dp, color = Color.White.copy(alpha = 0.08f))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 44.dp)
-                .pressable(scaleDown = 0.98f, role = Role.Button, onClick = onOpenBatchDownload)
-                .padding(vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.DownloadForOffline,
-                    contentDescription = null,
-                    tint = TextWhite54,
-                    modifier = Modifier.size(16.dp)
-                )
-                val offlineLabel = stringResource(R.string.details_offline_short).lowercase()
-                val activeLabel = stringResource(R.string.details_active_short)
-                val batchStatus = remember(seasonStats, offlineLabel, activeLabel) {
-                    buildList {
-                        if (seasonStats.second > 0) add("${seasonStats.second} $activeLabel")
-                        if (seasonStats.first > 0) add("${seasonStats.first} $offlineLabel")
-                    }.joinToString("  ")
-                }
-                Text(
-                    text = stringResource(R.string.details_download_episodes),
-                    style = AppTypography.labelMedium.copy(
-                        fontSize = 12.5.sp,
-                        letterSpacing = 0.25.sp,
-                        color = TextWhite72
-                    )
-                )
-                if (batchStatus.isNotEmpty()) {
-                    Text(
-                        text = batchStatus,
-                        style = AppTypography.labelSmall.copy(
-                            fontSize = 11.sp,
-                            color = TextTertiary
-                        ).tabularNumbers()
-                    )
-                }
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.details_select),
-                    style = AppTypography.labelSmall.copy(
-                        fontSize = 12.sp,
-                        letterSpacing = 0.3.sp,
-                        color = TextWhite54
-                    )
-                )
-                Icon(
-                    imageVector = Icons.Outlined.ChevronRight,
-                    contentDescription = null,
-                    tint = TextWhite54,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
-    }
-}
-
 /**
  * Zero-recomposition, GPU-matrix-only morphing card used exclusively during active transitions.
  * Thumbnail stays pre-baked at 240x135dp and scales uniformly (`1.0f -> 0.4833f`) inside `graphicsLayer {}`
@@ -1335,7 +1201,7 @@ private fun PrebakedGpuMorphCard(
                 }
             }
             .width(rowWidth)
-            .height(HorizCardBaseHeight)
+            .wrapContentHeight()
     ) {
         // Pre-baked 240x135dp artwork scaled uniformly via GPU matrix ONLY (exact 16:9 -> 128x72dp).
         // Compensate unscaled corner radius inside graphicsLayer so rendered corners interpolate 12dp -> 10dp with zero settle snap.
@@ -1506,7 +1372,7 @@ private fun PrebakedGpuMorphCard(
         Box(
             modifier = Modifier
                 .width(HorizCardWidth)
-                .height(HorizFooterHeight)
+                .wrapContentHeight()
                 .graphicsLayer {
                     val tc = progressProvider().coerceIn(0f, 1f)
                     translationY = horizFooterTopPx + tc * 10f
@@ -1520,6 +1386,9 @@ private fun PrebakedGpuMorphCard(
                 isDownloading = isDownloading,
                 dlIcon = dlIcon,
                 isDownloaded = isDownloaded,
+                summary = cleanSummary,
+                isExpanded = false,
+                onToggleExpand = {},
                 onDownload = {},
                 overflowContent = {
                     Icon(
@@ -1528,8 +1397,7 @@ private fun PrebakedGpuMorphCard(
                         tint = TextWhite72,
                         modifier = Modifier.size(16.dp)
                     )
-                },
-                summary = cleanSummary
+                }
             )
         }
 
@@ -1715,6 +1583,9 @@ private fun UnifiedEpisodeMorphCard(
                         isDownloading = isDownloading,
                         dlIcon = dlIcon,
                         isDownloaded = isDownloaded,
+                        summary = cleanSummary,
+                        isExpanded = false,
+                        onToggleExpand = {},
                         onDownload = {},
                         overflowContent = {
                             Icon(
@@ -1723,8 +1594,7 @@ private fun UnifiedEpisodeMorphCard(
                                 tint = TextWhite72,
                                 modifier = Modifier.size(16.dp)
                             )
-                        },
-                        summary = cleanSummary
+                        }
                     )
                 }
             }
@@ -1843,6 +1713,9 @@ private fun EpisodeShelfCard(
     isWatched: Boolean,
     isCurrent: Boolean,
     downloadItem: DownloadItem?,
+    isExpanded: Boolean,
+    onToggleExpand: () -> Unit,
+    cardHeight: androidx.compose.ui.unit.Dp,
     onPlay: () -> Unit,
     onDownload: () -> Unit,
     onToggleWatched: () -> Unit,
@@ -1890,7 +1763,7 @@ private fun EpisodeShelfCard(
     Column(
         modifier = Modifier
             .width(HorizCardWidth)
-            .height(HorizCardBaseHeight)
+            .height(cardHeight)
             .clip(RoundedCornerShape(12.dp))
             .pressable(scaleDown = 0.97f, role = Role.Button, onClick = onPlay, onLongClick = onLongClick)
     ) {
@@ -1921,6 +1794,8 @@ private fun EpisodeShelfCard(
             dlIcon = resolveDownloadIcon(dlState),
             isDownloaded = isDownloaded,
             summary = cleanSummary,
+            isExpanded = isExpanded,
+            onToggleExpand = onToggleExpand,
             onDownload = handleDlClick,
             overflowContent = {
                 Box(
@@ -2259,22 +2134,21 @@ private fun EpisodeFooterRow(
     isDownloading: Boolean,
     dlIcon: androidx.compose.ui.graphics.vector.ImageVector,
     isDownloaded: Boolean,
+    summary: String? = null,
+    isExpanded: Boolean,
+    onToggleExpand: () -> Unit,
     onDownload: () -> Unit,
-    overflowContent: @Composable () -> Unit,
-    summary: String? = null
+    overflowContent: @Composable () -> Unit
 ) {
     val cleanSummary = remember(summary) {
         summary?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotBlank() }
     }
-    // Altura fixa: título + meta + até 5 linhas de sinopse + botão "Ler mais" só se houver overflow real.
-    val MAX_SUMMARY_LINES = 5
-    var isSummaryOverflowing by remember(cleanSummary) { mutableStateOf(false) }
-    val footerHeight = HorizFooterHeight
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(footerHeight),
+            .fillMaxHeight()
+            .clickable(enabled = cleanSummary != null, onClick = onToggleExpand),
         verticalArrangement = Arrangement.Top
     ) {
         Row(
@@ -2345,7 +2219,7 @@ private fun EpisodeFooterRow(
                     lineHeight = 17.sp,
                     color = if (isWatched) TextWhite54 else TextWhite72
                 ),
-                maxLines = MAX_SUMMARY_LINES,
+                maxLines = if (isExpanded) HorizSummaryExpandedLines else HorizSummaryCollapsedLines,
                 overflow = TextOverflow.Ellipsis
             )
         }

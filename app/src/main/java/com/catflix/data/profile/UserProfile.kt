@@ -35,22 +35,21 @@ data class ProfileAvatarPreset(
     val drawableRes: Int = R.drawable.sarah_1,
 )
 
-const val DEFAULT_AVATAR_ID = "default1"
+const val DEFAULT_AVATAR_ID = "sarah_1"
 
 val defaultAvatarPresets = listOf(
-    ProfileAvatarPreset("default1", "Default 1"),
-    ProfileAvatarPreset("default2", "Default 2"),
-    ProfileAvatarPreset("default3", "Default 3"),
-    ProfileAvatarPreset("default4", "Default 4"),
-    ProfileAvatarPreset("default5", "Default 5"),
-    ProfileAvatarPreset("default6", "Default 6"),
-    ProfileAvatarPreset("default7", "Default 7"),
-    ProfileAvatarPreset("default8", "Default 8"),
-    ProfileAvatarPreset("default9", "Default 9"),
-    ProfileAvatarPreset("default10", "Default 10"),
-    ProfileAvatarPreset("default11", "Default 11"),
-    ProfileAvatarPreset("default12", "Default 12"),
-    ProfileAvatarPreset("sarah_1", "Sarah 1"),
+    ProfileAvatarPreset("sarah_1", "Sarah"),
+    ProfileAvatarPreset("rutz_1", "Rutz 1"),
+    ProfileAvatarPreset("rutz_2", "Rutz 2"),
+    ProfileAvatarPreset("bagi_1", "Bagi 1"),
+    ProfileAvatarPreset("bagi_2", "Bagi 2"),
+    ProfileAvatarPreset("nath_1", "Nath 1"),
+    ProfileAvatarPreset("nath_2", "Nath 2"),
+    ProfileAvatarPreset("lipe_1", "Lipe 1"),
+    ProfileAvatarPreset("lipe_2", "Lipe 2"),
+    ProfileAvatarPreset("davis_1", "Davis 1"),
+    ProfileAvatarPreset("davis_2", "Davis 2"),
+    ProfileAvatarPreset("olie_1", "Olie"),
 )
 
 private val VALID_DEFAULT_AVATAR_IDS = defaultAvatarPresets.map { it.id }.toSet()
@@ -97,19 +96,18 @@ enum class AvatarPreset(val id: String, val title: String, val drawableRes: Int)
  */
 fun getAvatarGlowColor(avatarId: String): Color {
     return when (normalizeProfileAvatarId(avatarId)) {
-        "default1" -> Color(0xFFE50914) // Crimson
-        "default2" -> Color(0xFF00E5FF) // Cyan
-        "default3" -> Color(0xFFFF9100) // Amber
-        "default4" -> Color(0xFFE040FB) // Neon Purple
-        "default5" -> Color(0xFF00E676) // Emerald Green
-        "default6" -> Color(0xFFFFD700) // Gold
-        "default7" -> Color(0xFF3D5AFE) // Electric Blue
-        "default8" -> Color(0xFFFF4081) // Hot Pink
-        "default9" -> Color(0xFF00B0FF) // Waterfall Blue
-        "default10" -> Color(0xFFEC407A) // Soft Rose
-        "default11" -> Color(0xFF5C6BC0) // Denim Indigo
-        "default12" -> Color(0xFFFFA726) // Cafe Amber
         "sarah_1" -> Color(0xFFE50914) // Crimson / Red
+        "rutz_1" -> Color(0xFF00E5FF) // Cyan
+        "rutz_2" -> Color(0xFF00B0FF) // Blue
+        "bagi_1" -> Color(0xFFFF9100) // Amber
+        "bagi_2" -> Color(0xFFFF6D00) // Deep Orange
+        "nath_1" -> Color(0xFF10B981) // Emerald
+        "nath_2" -> Color(0xFF00E676) // Green
+        "lipe_1" -> Color(0xFFF59E0B) // Warm Amber
+        "lipe_2" -> Color(0xFFFFD700) // Gold
+        "davis_1" -> Color(0xFF8B5CF6) // Purple
+        "davis_2" -> Color(0xFF7C3AED) // Deep Purple
+        "olie_1" -> Color(0xFFEC4899) // Pink
         else -> Color(0xFFD4AF37) // Custom uploaded photo ambient gold
     }
 }

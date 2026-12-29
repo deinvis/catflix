@@ -167,7 +167,7 @@ class MediaDetailsViewModel(
         artworkFetchJob = viewModelScope.launch(Dispatchers.IO) {
             _isArtworkLoading.value = true
             try {
-                val images = com.catflix.core.util.TmdbImageService.fetchAllImages(detail.id, isTv)
+                val images = com.catflix.core.util.TmdbImageService.fetchAllImages(detail.id, isTv, detail.imdbId)
                 if (images != null) {
                     _artworkPosterOptions.value = images.posters
                     _artworkBackdropOptions.value = images.backdrops
@@ -206,17 +206,17 @@ class MediaDetailsViewModel(
     }
 
     private fun applyArtworkOverride(entity: com.catflix.data.local.MediaArtOverrideEntity?) {
-        _artworkOverride.value = entity?.takeUnless { it.isDeleted }
+        val activeOverride = entity?.takeUnless { it.isDeleted }
+        _artworkOverride.value = activeOverride
         val current = (_uiState.value as? MediaDetailsUiState.Success) ?: return
         val detail = current.detail
-        if (entity == null || entity.isDeleted) return
         // Re-resolve against the pristine API values so clearing restores the original art.
         val pristine = artworkPristine.value ?: run {
             artworkPristine.value = detail.posterUrl to detail.backdropUrl
             detail.posterUrl to detail.backdropUrl
         }
-        val newPoster = entity.posterUrl ?: pristine.first
-        val newBackdrop = entity.backdropUrl ?: pristine.second
+        val newPoster = activeOverride?.posterUrl ?: pristine.first
+        val newBackdrop = activeOverride?.backdropUrl ?: pristine.second
         if (detail.posterUrl != newPoster || detail.backdropUrl != newBackdrop) {
             _uiState.value = current.copy(detail = detail.copy(posterUrl = newPoster, backdropUrl = newBackdrop))
         }
@@ -394,10 +394,8 @@ class MediaDetailsViewModel(
                 observedMediaIds.value = mediaId to detail.id
                 artworkPristine.value = detail.posterUrl to detail.backdropUrl
                 _uiState.value = MediaDetailsUiState.Success(detail)
-                observeArtworkOverride(mediaId, detail.type)
-                if (detail.type == MediaType.TV_SERIES || detail.type == MediaType.ANIME) {
-                    launch { libraryRepository.reconcileTvSeriesWatchingStatus(detail.id) }
-                }
+                // Usa o mesmo ID canônico de detail.id usado em saveOverride/clearOverride/loadArtworkImages.
+                observeArtworkOverride(detail.id, detail.type)
 
                 if ((detail.type == MediaType.TV_SERIES || detail.type == MediaType.ANIME) &&
                     detail.episodes.isNotEmpty()

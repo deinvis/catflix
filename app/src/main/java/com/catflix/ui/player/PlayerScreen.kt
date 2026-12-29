@@ -844,15 +844,6 @@ fun PlayerScreen(
                 onAudioSubtitlesClick = { viewModel.openSidePanel(PlayerSidePanelType.AUDIO_SUBTITLES) },
                 onCastClick = { showCastPickerSheet = true },
                 onOverflowClick = { viewModel.openSidePanel(PlayerSidePanelType.SETTINGS) },
-                isPipSupported = isPipSupported,
-                onEnterPip = {
-                    val mainAct = activity as? MainActivity
-                    if (mainAct != null) {
-                        mainAct.enterPipMode()
-                    } else {
-                        PipController.requestPip()
-                    }
-                },
                 onBack = {
                     handleBackNavigation()
                 },
@@ -981,8 +972,10 @@ fun PlayerScreen(
                         } catch (_: Exception) {}
                     }
                 },
-                onOpenCast = { showCastPickerSheet = true },
-                onOpenExternalPlayer = { showCastPickerSheet = true },
+                upscaleMode = uiState.upscaleMode,
+                onCycleUpscale = { viewModel.cycleUpscaleMode() },
+                statsVisible = uiState.showStats,
+                onToggleStats = { viewModel.toggleStats() },
                 onCycleAspectRatio = { viewModel.cycleAspectRatio() },
                 onSelectAspectRatio = { mode -> viewModel.setAspectRatio(mode) },
                 onSelectVideoDecoderMode = { mode -> viewModel.setVideoDecoderMode(mode) },
@@ -993,6 +986,18 @@ fun PlayerScreen(
                 subtitlesActive = uiState.selectedSubtitle.id != "off" && !uiState.selectedSubtitle.label.equals("Off", ignoreCase = true),
                 hideRightQuickPills = rightOverlayActive,
                 modifier = Modifier.align(Alignment.BottomCenter)
+            )
+
+            // Layer 8.5: Stats for Nerds (conexão + upscaling em tempo real)
+            PlayerStatsOverlayWithData(
+                viewModel = viewModel,
+                visible = uiState.showStats && !uiState.isScreenLocked,
+                upscaleMode = uiState.upscaleMode,
+                providerName = uiState.providerName,
+                onClose = { viewModel.toggleStats() },
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .zIndex(21f)
             )
 
             // Layer 9.5: Unlock Button
@@ -1061,6 +1066,11 @@ fun PlayerScreen(
                 subtitleOffsetMs = uiState.subtitleOffsetMs,
                 onAdjustSubtitleOffset = { delta -> viewModel.adjustSubtitleOffset(delta) },
                 onResetSubtitleOffset = { viewModel.resetSubtitleOffset() },
+                subtitleSyncMode = uiState.subtitleSyncMode,
+                onSetSubtitleSyncMode = { mode -> viewModel.setSubtitleSyncMode(mode) },
+                subtitleSyncRunning = uiState.subtitleSyncRunning,
+                subtitleSyncMessage = uiState.subtitleSyncMessage,
+                onAutoSyncSubtitles = { viewModel.autoSyncSubtitles() },
                 isSearchingExternalSubtitles = uiState.isSearchingExternalSubtitles,
                 onSearchExternalSubtitles = { viewModel.searchExternalSubtitles() },
                 subtitleSizeSp = uiState.subtitleSizeSp,
@@ -1639,8 +1649,10 @@ private fun PlayerBottomControlsWithProgress(
     onOpenSubtitles: () -> Unit,
     onOpenQuality: () -> Unit,
     onEnterPip: () -> Unit,
-    onOpenCast: () -> Unit,
-    onOpenExternalPlayer: () -> Unit,
+    upscaleMode: com.catflix.core.player.upscale.UpscaleMode,
+    onCycleUpscale: () -> Unit,
+    statsVisible: Boolean,
+    onToggleStats: () -> Unit,
     onCycleAspectRatio: () -> Unit,
     onSelectAspectRatio: (AspectRatioMode) -> Unit,
     onSelectVideoDecoderMode: (VideoDecoderMode) -> Unit,
@@ -1701,8 +1713,10 @@ private fun PlayerBottomControlsWithProgress(
         onOpenSubtitles = onOpenSubtitles,
         onOpenQuality = onOpenQuality,
         onEnterPip = onEnterPip,
-        onOpenCast = onOpenCast,
-        onOpenExternalPlayer = onOpenExternalPlayer,
+        upscaleMode = upscaleMode,
+        onCycleUpscale = onCycleUpscale,
+        statsVisible = statsVisible,
+        onToggleStats = onToggleStats,
         onCycleAspectRatio = onCycleAspectRatio,
         onSelectAspectRatio = onSelectAspectRatio,
         onSelectVideoDecoderMode = onSelectVideoDecoderMode,
@@ -1712,6 +1726,43 @@ private fun PlayerBottomControlsWithProgress(
         onNextEpisode = onNextEpisode,
         subtitlesActive = subtitlesActive,
         hideRightQuickPills = hideRightQuickPills,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun PlayerStatsOverlayWithData(
+    viewModel: PlayerViewModel,
+    visible: Boolean,
+    upscaleMode: com.catflix.core.player.upscale.UpscaleMode,
+    providerName: String,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val stats = if (visible) viewModel.statsState.collectAsState().value else PlayerStatsState()
+    PlayerStatsOverlay(
+        visible = visible,
+        onClose = onClose,
+        videoWidth = stats.videoWidth,
+        videoHeight = stats.videoHeight,
+        surfaceWidth = stats.surfaceWidth,
+        surfaceHeight = stats.surfaceHeight,
+        frameRate = stats.frameRate,
+        videoCodec = stats.videoCodec,
+        audioCodec = stats.audioCodec,
+        audioLanguage = stats.audioLanguage,
+        audioChannels = stats.audioChannels,
+        audioSampleRate = stats.audioSampleRate,
+        bitrateKbps = stats.bitrateKbps,
+        bufferDurationMs = stats.bufferDurationMs,
+        droppedFrames = stats.droppedFrames,
+        totalFrames = stats.totalFrames,
+        downloadSpeedBytesPerSec = stats.downloadSpeedBytesPerSec,
+        isP2pStream = stats.isP2pStream,
+        p2pPeers = stats.p2pPeers,
+        p2pSeeds = stats.p2pSeeds,
+        upscaleMode = upscaleMode,
+        providerName = providerName,
         modifier = modifier
     )
 }

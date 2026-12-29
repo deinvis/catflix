@@ -134,8 +134,16 @@ fun ArtworkOverrideSheet(
                 return@Column
             }
 
-            val items = if (tab == 0) posterOptions else backdropOptions
+            val rawItems = if (tab == 0) posterOptions else backdropOptions
             val selectedUrl = if (tab == 0) (override?.posterUrl ?: currentPosterUrl) else (override?.backdropUrl ?: currentBackdropUrl)
+            val selectedFilePath = selectedUrl?.substringAfterLast('/')?.takeIf { it.isNotBlank() && it != selectedUrl }
+            // Mantém a imagem atualmente selecionada no topo para nunca ficar fora da grade.
+            val items = if (selectedFilePath == null || rawItems.none { it.filePath == selectedFilePath }) {
+                rawItems
+            } else {
+                listOf(rawItems.first { it.filePath == selectedFilePath }) +
+                    rawItems.filterNot { it.filePath == selectedFilePath }
+            }
 
             if (items.isEmpty()) {
                 Box(Modifier.fillMaxWidth().height(180.dp), contentAlignment = Alignment.Center) {
@@ -154,9 +162,9 @@ fun ArtworkOverrideSheet(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp)
                 ) {
-                    items(items.take(if (tab == 0) 40 else 30), key = { it.filePath ?: it.hashCode().toString() }) { img ->
+                    items(items, key = { it.filePath ?: it.hashCode().toString() }) { img ->
                         val url = img.url(if (tab == 0) "w500" else "w780") ?: return@items
-                        val selected = selectedUrl?.contains(img.filePath.orEmpty()) == true || selectedUrl == url
+                        val selected = (selectedFilePath != null && selectedFilePath == img.filePath) || selectedUrl == url
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()

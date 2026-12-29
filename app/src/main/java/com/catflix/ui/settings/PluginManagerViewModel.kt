@@ -189,11 +189,15 @@ class PluginManagerViewModel(
             _isRefreshing.value = true
             try {
                 val officialUrl = PluginRepositoryService.OFFICIAL_REPO_URL
+                val secondaryUrl = PluginRepositoryService.SECONDARY_REPO_URL
                 val existingUrls = preferencesRepository.repositoryUrls.first().filter { it.isNotBlank() }
                 if (existingUrls.none { com.catflix.core.js.isOfficialEuthopiarRepo(it) }) {
                     preferencesRepository.addRepositoryUrl(officialUrl)
                 }
-                val urls = (listOf(officialUrl) + existingUrls).distinct()
+                if (existingUrls.none { it.contains("nuvio-plugin-library", ignoreCase = true) }) {
+                    preferencesRepository.addRepositoryUrl(secondaryUrl)
+                }
+                val urls = (listOf(officialUrl, secondaryUrl) + existingUrls).distinct()
                 var total = 0
                 for (url in urls) {
                     val count = pluginService.installAllFromRepo(url)

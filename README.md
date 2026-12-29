@@ -2,7 +2,7 @@
 
 App Android para descobrir e assistir **filmes, séries e anime**, com visual escuro estilo vidro (Obsidian Glass), catálogos ricos e player próprio.
 
-> Versão atual: **0.3.3** (versionCode 24)
+> Versão do código-fonte: **0.3.16** (versionCode 37)
 
 > O Catflix é um fork/derivado do [Euthopiar](https://github.com/TheARCreactorGUY/Euthopiar), de TheARCreactorGUY, rebatizado e mantido por [@deinvis](https://github.com/deinvis). Todo o crédito do projeto original é do autor dele.
 
@@ -15,7 +15,7 @@ App Android para descobrir e assistir **filmes, séries e anime**, com visual es
 ## ✨ Recursos
 
 - 🏠 Home editorial com hero carousel, Top 10 e “Continuar assistindo”
-- 📡 TV ao vivo com guia de programação, mini player fixo, layout adaptado para celular em pé/deitado e player expandido
+- 📡 TV ao vivo com guia de programação, mini player fixo, layout adaptado para celular em pé/deitado, lista de canais em estilo IPTV e player expandido
 - 🔍 Busca inteligente em filmes, séries e anime, com filtros
 - 🎞️ Detalhes ricos: notas IMDb/Rotten Tomatoes, elenco, trailers e personalização de capa/banner pelo botão de pincel
 - ▶️ Player VOD com opções sempre visíveis, PiP e upscaling na barra inferior, Estatísticas para Nerds e sincronização automática de legendas pelo áudio
@@ -26,7 +26,7 @@ App Android para descobrir e assistir **filmes, séries e anime**, com visual es
 - 📥 Downloads para assistir offline
 - 🌍 Interface em português (BR), inglês, espanhol e francês — com português (BR) como padrão
 - 📺 Suporte a Android TV / Google TV
-- 👁️ **Estado "Assistindo" derivado:** o botão "Marcar como assistido" agora tem 3 estados (não assistido / assistindo / já assistido) baseados no progresso de playback, sem gravar "WATCHING" na watchlist. Série ganha "assistindo" automaticamente ao ter episódio assistido; clique no botão completa o restante. Filmes apenas alternam entre assistido/não assistido. O ícone do botão é um olho ( Eye Off / Eye / Eye Filled).
+- 👁️ **Estado "Assistindo" derivado:** séries ficam automaticamente em "assistindo" quando pelo menos um episódio tem progresso. Um toque completa todos os episódios ou, se já concluída, desmarca tudo. Pressionar e segurar abre ações para marcar/desmarcar todos. Filmes mantêm alternância binária. O estado é derivado do histórico, sem gravar "WATCHING" na watchlist.
 - 📋 **Watchlist ("Minha lista") simplificada:** a categoria "Assistindo" foi removida. Agora exibe apenas "Quero ver" (toggle) e "Adicionar a uma playlist". Tocar no item já selecionado remove-o da lista.
 - 🛡️ **Hero banner sem tique indevido:** títulos já assistidos deixam de aparecer marcados no herobanner por conta do estado derivado ser baseado apenas no histórico de playback.
 

@@ -541,6 +541,11 @@ class LibraryRepository(
             )
         }
 
+        // Auto-promote watchlist status to WATCHING when user starts watching episodes of a series
+        if (isTv && watchlistItem != null && watchlistItem.status == "TO_BE_WATCHED") {
+            watchlistDao.updateStatus(mediaId, "WATCHING", profileId, System.currentTimeMillis())
+        }
+
         // Playback never writes to the watchlist: "Minha lista" is purely manual, and
         // "assistindo" is derived from this history (see WatchStateResolver), so the two can never
         // drift apart.
@@ -619,6 +624,7 @@ class LibraryRepository(
         ids.add(PlaybackHistoryEntity.buildId(provider, detail.id, null, null, profileId))
         ids.add(PlaybackHistoryEntity.buildId(null, detail.id, null, null, profileId))
         playbackHistoryDao.softDeleteBatch(ids, now)
+        playbackHistoryDao.softDeleteByMediaId(detail.id, profileId, now)
         watchlistDao.softDelete(detail.id, profileId, now)
         notifyCloudSync()
         syncManagerProvider?.invoke()?.removeShowFromTraktHistory(detail)

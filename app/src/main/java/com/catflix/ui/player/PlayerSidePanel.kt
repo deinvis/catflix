@@ -145,6 +145,11 @@ fun PlayerSidePanel(
     subtitleOffsetMs: Long = 0L,
     onAdjustSubtitleOffset: (Long) -> Unit = {},
     onResetSubtitleOffset: () -> Unit = {},
+    subtitleSyncMode: SubtitleSyncMode = SubtitleSyncMode.AUTOMATIC,
+    onSetSubtitleSyncMode: (SubtitleSyncMode) -> Unit = {},
+    subtitleSyncRunning: Boolean = false,
+    subtitleSyncMessage: String? = null,
+    onAutoSyncSubtitles: () -> Unit = {},
     isSearchingExternalSubtitles: Boolean = false,
     onSearchExternalSubtitles: () -> Unit = {},
     subtitleSizeSp: Int = 18,
@@ -379,6 +384,11 @@ fun PlayerSidePanel(
                                     subtitleOffsetMs = subtitleOffsetMs,
                                     onAdjustSubtitleOffset = onAdjustSubtitleOffset,
                                     onResetSubtitleOffset = onResetSubtitleOffset,
+                                    subtitleSyncMode = subtitleSyncMode,
+                                    onSetSubtitleSyncMode = onSetSubtitleSyncMode,
+                                    subtitleSyncRunning = subtitleSyncRunning,
+                                    subtitleSyncMessage = subtitleSyncMessage,
+                                    onAutoSyncSubtitles = onAutoSyncSubtitles,
                                     isSearchingExternalSubtitles = isSearchingExternalSubtitles,
                                     onSearchExternalSubtitles = onSearchExternalSubtitles,
                                     captionStyle = captionStyle,
@@ -408,7 +418,12 @@ fun PlayerSidePanel(
                                     onSelectSubtitle = onSelectSubtitle,
                                     subtitleOffsetMs = subtitleOffsetMs,
                                     onAdjustSubtitleOffset = onAdjustSubtitleOffset,
-                                    onResetSubtitleOffset = onResetSubtitleOffset
+                                    onResetSubtitleOffset = onResetSubtitleOffset,
+                                    subtitleSyncMode = subtitleSyncMode,
+                                    onSetSubtitleSyncMode = onSetSubtitleSyncMode,
+                                    subtitleSyncRunning = subtitleSyncRunning,
+                                    subtitleSyncMessage = subtitleSyncMessage,
+                                    onAutoSyncSubtitles = onAutoSyncSubtitles
                                 )
                             }
                             PlayerSidePanelType.SOURCES -> {
@@ -571,6 +586,11 @@ private fun SubtitlesOnlyTabContent(
     subtitleOffsetMs: Long,
     onAdjustSubtitleOffset: (Long) -> Unit,
     onResetSubtitleOffset: () -> Unit,
+    subtitleSyncMode: SubtitleSyncMode,
+    onSetSubtitleSyncMode: (SubtitleSyncMode) -> Unit,
+    subtitleSyncRunning: Boolean,
+    subtitleSyncMessage: String?,
+    onAutoSyncSubtitles: () -> Unit,
     isSearchingExternalSubtitles: Boolean,
     onSearchExternalSubtitles: () -> Unit,
     captionStyle: CaptionStyleConfig,
@@ -734,63 +754,16 @@ private fun SubtitlesOnlyTabContent(
                         style = PlayerTokens.SectionLabel,
                         modifier = Modifier.padding(start = Dimens.spacing20, top = Dimens.spacing8, bottom = Dimens.spacing8)
                     )
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = Dimens.spacing20, vertical = Dimens.spacing8)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = stringResource(R.string.ui_offset),
-                                style = PlayerTokens.RowTitle
-                            )
-                            Text(
-                                text = if (subtitleOffsetMs == 0L) "0 ms" else "${subtitleOffsetMs} ms",
-                                style = PlayerTokens.Timecode,
-                                color = Color.White
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(Dimens.spacing8))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
-                        ) {
-                            listOf(
-                                "-250ms" to { onAdjustSubtitleOffset(-250L) },
-                                "-50ms" to { onAdjustSubtitleOffset(-50L) },
-                                "Reset" to onResetSubtitleOffset,
-                                "+50ms" to { onAdjustSubtitleOffset(50L) },
-                                "+250ms" to { onAdjustSubtitleOffset(250L) }
-                            ).forEach { (label, action) ->
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(Dimens.minTouchTarget)
-                                        .playerPressable(role = Role.Button, onClickLabel = label, onClick = action),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(Dimens.chipHeight)
-                                            .videoOverlayGlass(shape = PlayerTokens.RadiusPill),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            style = PlayerTokens.PillText.copy(fontSize = 11.sp),
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    SubtitleSyncControls(
+                        subtitleOffsetMs = subtitleOffsetMs,
+                        onAdjustSubtitleOffset = onAdjustSubtitleOffset,
+                        onResetSubtitleOffset = onResetSubtitleOffset,
+                        subtitleSyncMode = subtitleSyncMode,
+                        onSetSubtitleSyncMode = onSetSubtitleSyncMode,
+                        subtitleSyncRunning = subtitleSyncRunning,
+                        subtitleSyncMessage = subtitleSyncMessage,
+                        onAutoSyncSubtitles = onAutoSyncSubtitles
+                    )
                     Spacer(modifier = Modifier.height(Dimens.spacing8))
                     Box(
                         modifier = Modifier
@@ -1299,7 +1272,12 @@ private fun AudioSubtitlesTabContent(
     onSelectSubtitle: (SubtitleOption) -> Unit,
     subtitleOffsetMs: Long,
     onAdjustSubtitleOffset: (Long) -> Unit,
-    onResetSubtitleOffset: () -> Unit
+    onResetSubtitleOffset: () -> Unit,
+    subtitleSyncMode: SubtitleSyncMode,
+    onSetSubtitleSyncMode: (SubtitleSyncMode) -> Unit,
+    subtitleSyncRunning: Boolean,
+    subtitleSyncMessage: String?,
+    onAutoSyncSubtitles: () -> Unit
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -1360,56 +1338,16 @@ private fun AudioSubtitlesTabContent(
                 style = PlayerTokens.SectionLabel,
                 modifier = Modifier.padding(start = Dimens.spacing20, top = Dimens.spacing8, bottom = Dimens.spacing8)
             )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .padding(horizontal = Dimens.spacing20),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Delay: ${subtitleOffsetMs}ms",
-                    style = PlayerTokens.RowTitle.tabularNumbers(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)) {
-                    Box(
-                        modifier = Modifier
-                            .heightIn(min = Dimens.minTouchTarget)
-                            .playerPressable(role = Role.Button, onClickLabel = "-50ms", onClick = { onAdjustSubtitleOffset(-50L) }),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .height(Dimens.chipHeight)
-                                .videoOverlayGlass(shape = PlayerTokens.RadiusPill)
-                                .padding(horizontal = Dimens.spacing12),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(text = "-50ms", style = PlayerTokens.PillText, maxLines = 1, softWrap = false)
-                        }
-                    }
-                    Box(
-                        modifier = Modifier
-                            .heightIn(min = Dimens.minTouchTarget)
-                            .playerPressable(role = Role.Button, onClickLabel = "+50ms", onClick = { onAdjustSubtitleOffset(50L) }),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .height(Dimens.chipHeight)
-                                .videoOverlayGlass(shape = PlayerTokens.RadiusPill)
-                                .padding(horizontal = Dimens.spacing12),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(text = "+50ms", style = PlayerTokens.PillText, maxLines = 1, softWrap = false)
-                        }
-                    }
-                }
-            }
+            SubtitleSyncControls(
+                subtitleOffsetMs = subtitleOffsetMs,
+                onAdjustSubtitleOffset = onAdjustSubtitleOffset,
+                onResetSubtitleOffset = onResetSubtitleOffset,
+                subtitleSyncMode = subtitleSyncMode,
+                onSetSubtitleSyncMode = onSetSubtitleSyncMode,
+                subtitleSyncRunning = subtitleSyncRunning,
+                subtitleSyncMessage = subtitleSyncMessage,
+                onAutoSyncSubtitles = onAutoSyncSubtitles
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1417,6 +1355,173 @@ private fun AudioSubtitlesTabContent(
                     .height(HairlineWidth)
                     .background(EuthopiarColors.HairlineDivider)
             )
+        }
+    }
+}
+
+/**
+ * Controles de sincronização de legendas: modo Automático (análise de áudio)
+ * ou Manual (ajuste fino de offset).
+ */
+@Composable
+private fun SubtitleSyncControls(
+    subtitleOffsetMs: Long,
+    onAdjustSubtitleOffset: (Long) -> Unit,
+    onResetSubtitleOffset: () -> Unit,
+    subtitleSyncMode: SubtitleSyncMode,
+    onSetSubtitleSyncMode: (SubtitleSyncMode) -> Unit,
+    subtitleSyncRunning: Boolean,
+    subtitleSyncMessage: String?,
+    onAutoSyncSubtitles: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.spacing20, vertical = Dimens.spacing8)
+    ) {
+        val modeShape = RoundedCornerShape(11.dp)
+        val activeModeShape = RoundedCornerShape(8.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(modeShape)
+                .background(Color.White.copy(alpha = 0.06f))
+                .border(HairlineWidth, Color.White.copy(alpha = 0.12f), modeShape)
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            listOf(
+                SubtitleSyncMode.AUTOMATIC to "Automático (áudio)",
+                SubtitleSyncMode.MANUAL to "Manual"
+            ).forEach { (mode, label) ->
+                val selected = subtitleSyncMode == mode
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(34.dp)
+                        .clip(activeModeShape)
+                        .background(if (selected) Color.White else Color.Transparent)
+                        .playerPressable(
+                            role = Role.Tab,
+                            onClickLabel = label,
+                            onClick = { onSetSubtitleSyncMode(mode) }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        style = PlayerTokens.PillText.copy(
+                            fontSize = 11.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                        ),
+                        color = if (selected) Color(0xFF0A0B0E) else EuthopiarColors.TextWhite72,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(Dimens.spacing8))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = stringResource(R.string.ui_offset),
+                style = PlayerTokens.RowTitle
+            )
+            Text(
+                text = if (subtitleOffsetMs == 0L) "0 ms" else "${subtitleOffsetMs} ms",
+                style = PlayerTokens.Timecode,
+                color = Color.White
+            )
+        }
+        Spacer(modifier = Modifier.height(Dimens.spacing8))
+
+        if (subtitleSyncMode == SubtitleSyncMode.AUTOMATIC) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = Dimens.minTouchTarget)
+                    .playerPressable(
+                        enabled = !subtitleSyncRunning,
+                        role = Role.Button,
+                        onClickLabel = "Sincronizar legendas pelo áudio",
+                        onClick = onAutoSyncSubtitles
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(Dimens.chipHeight)
+                        .videoOverlayGlass(shape = PlayerTokens.RadiusPill),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Outlined.Refresh,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(Dimens.iconXS)
+                        )
+                        Spacer(modifier = Modifier.width(Dimens.spacing8))
+                        Text(
+                            text = if (subtitleSyncRunning) "Analisando áudio..." else "Sincronizar agora",
+                            style = PlayerTokens.PillText,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+            }
+            val status = subtitleSyncMessage ?: "Sincronização automática ao carregar uma legenda externa"
+            Spacer(modifier = Modifier.height(Dimens.spacing4))
+            Text(
+                text = status,
+                style = PlayerTokens.SectionLabel.copy(fontWeight = FontWeight.Normal),
+                color = EuthopiarColors.TextWhite72,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+            ) {
+                listOf(
+                    "-250ms" to { onAdjustSubtitleOffset(-250L) },
+                    "-50ms" to { onAdjustSubtitleOffset(-50L) },
+                    "Reset" to onResetSubtitleOffset,
+                    "+50ms" to { onAdjustSubtitleOffset(50L) },
+                    "+250ms" to { onAdjustSubtitleOffset(250L) }
+                ).forEach { (label, action) ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(Dimens.minTouchTarget)
+                            .playerPressable(role = Role.Button, onClickLabel = label, onClick = action),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(Dimens.chipHeight)
+                                .videoOverlayGlass(shape = PlayerTokens.RadiusPill),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                style = PlayerTokens.PillText.copy(fontSize = 11.sp),
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

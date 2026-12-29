@@ -231,7 +231,7 @@ class PluginRepositoryService(
     companion object {
         const val OFFICIAL_REPO_URL: String = com.catflix.core.js.OFFICIAL_EUTHOPIAR_REPO_URL
         const val DEFAULT_REPO_URL: String = OFFICIAL_REPO_URL
-        const val SECONDARY_REPO_URL: String = "https://raw.githubusercontent.com/yoruix/nuvio-providers/refs/heads/main/manifest.json"
+        const val SECONDARY_REPO_URL: String = "https://nuvio-plugin-library.vercel.app/manifest.json"
         const val TEST_EUPS_REPO_URL: String = DEFAULT_REPO_URL
         val DEFAULT_REPOS: Set<String> = emptySet()
 

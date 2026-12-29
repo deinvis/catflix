@@ -646,32 +646,32 @@ fun MediaDetailsScreen(
                         isSeriesInProgress -> R.string.library_status_watching
                         else -> R.string.details_mark_watched
                     }
+                    val watchedEpisodesCount = remember(releasedEps, episodeProgress) {
+                        releasedEps.count { ep ->
+                            val p = episodeProgress[ep.seasonNumber to ep.episodeNumber]
+                            p != null && (p.isFinished || p.isStarted)
+                        }
+                    }
                     var seriesConfirmAction by remember { mutableStateOf<SeriesConfirmAction?>(null) }
                     val onToggleTitleWatched: () -> Unit = {
                         if (isTv) {
-                            when (seriesWatchState) {
-                                WatchState.WATCHED -> seriesConfirmAction = SeriesConfirmAction.UNMARK_ALL
-                                WatchState.WATCHING -> seriesConfirmAction = SeriesConfirmAction.MARK_ALL
-                                WatchState.NOT_WATCHED -> {
-                                    viewModel.markAllEpisodesWatched(detail, true)
-                                    snackbarController.show(
-                                        message = "Série marcada como assistida",
-                                        actionLabel = "Desfazer",
-                                        onAction = { viewModel.markAllEpisodesWatched(detail, false) }
-                                    )
-                                }
-                            }
+                            // A série com qualquer episódio iniciado/assistido já aparece como
+                            // WATCHING. Um toque completa tudo; outro toque limpa tudo.
+                            val markComplete = seriesWatchState != WatchState.WATCHED
+                            viewModel.markAllEpisodesWatched(detail, markComplete)
+                            snackbarController.show(
+                                message = if (markComplete) "Série marcada como assistida" else "Progresso da série removido",
+                                actionLabel = "Desfazer",
+                                onAction = { viewModel.markAllEpisodesWatched(detail, !markComplete) }
+                            )
                         } else {
-                            // Movies never expose "watching" as a user state: tapping clears an in-progress
-                            // movie (removes it from Continue Watching) or toggles watched.
+                            // Filmes continuam com alternância binária.
                             viewModel.toggleTitleWatched(detail, isTitleWatched || isMovieInProgress) { msg -> snackbarController.show(msg) }
                         }
                     }
-                    val onLongPressTitleWatched: (() -> Unit)? = if (isTv && seriesWatchState == WatchState.WATCHING) {
-                        { seriesConfirmAction = SeriesConfirmAction.UNMARK_ALL }
-                    } else {
-                        null
-                    }
+                    val onLongPressTitleWatched: (() -> Unit)? = if (isTv) {
+                        { seriesConfirmAction = SeriesConfirmAction.ACTIONS_MENU }
+                    } else null
                     val onToggleFavoriteAction: () -> Unit = {
                         val willFavorite = !isFavorite
                         onToggleFavorite()
@@ -680,6 +680,25 @@ fun MediaDetailsScreen(
                         }
                     }
                     when (seriesConfirmAction) {
+                        SeriesConfirmAction.ACTIONS_MENU -> {
+                            VelvetAlertDialog(
+                                onDismissRequest = { seriesConfirmAction = null },
+                                title = "Progresso da série",
+                                message = if (watchedEpisodesCount > 0) "Série em andamento ($watchedEpisodesCount episódios vistos). Deseja marcar todos como assistidos ou desmarcar todos?" else "Deseja marcar todos os episódios desta série como assistidos?",
+                                confirmText = "Marcar tudo",
+                                dismissText = "Desmarcar todos",
+                                onConfirm = {
+                                    seriesConfirmAction = null
+                                    viewModel.markAllEpisodesWatched(detail, true)
+                                    snackbarController.show("Série marcada como assistida")
+                                },
+                                onDismiss = {
+                                    seriesConfirmAction = null
+                                    viewModel.markAllEpisodesWatched(detail, false)
+                                    snackbarController.show("Série marcada como não assistida")
+                                }
+                            )
+                        }
                         SeriesConfirmAction.MARK_ALL -> {
                             VelvetAlertDialog(
                                 onDismissRequest = { seriesConfirmAction = null },
@@ -942,6 +961,7 @@ fun MediaDetailsScreen(
                                                     onWatchlist = { showWatchlistSheet = true },
                                                     onToggleFavorite = onToggleFavoriteAction,
                                                     onToggleWatched = onToggleTitleWatched,
+                                                    onLongPressWatched = onLongPressTitleWatched,
                                                     onDownload = handleTabletDownload,
                                                     onTrailer = null,
                                                     onShowMessage = { snackbarController.show(it) }
@@ -975,6 +995,7 @@ fun MediaDetailsScreen(
                                                     onWatchlist = { showWatchlistSheet = true },
                                                     onToggleFavorite = onToggleFavoriteAction,
                                                     onToggleWatched = onToggleTitleWatched,
+                                                    onLongPressWatched = onLongPressTitleWatched,
                                                     onDownload = resolvedTabletActions.onDownloadClick,
                                                     alphaProvider = { 1f },
                                                     downloadLabel = resolvedTabletActions.downloadLabel,
@@ -985,7 +1006,9 @@ fun MediaDetailsScreen(
                                                     isDownloading = resolvedTabletActions.isDownloading,
                                                     isDownloadPaused = resolvedTabletActions.isPaused,
                                                     downloadProgress = resolvedTabletActions.progressFraction,
-                                                    watchlistLabel = resolvedTabletActions.watchlistLabel
+                                                    watchlistLabel = resolvedTabletActions.watchlistLabel,
+                                                    watchedLabel = if (seriesWatchState == WatchState.WATCHING) stringResource(R.string.library_status_watching) else null,
+                                                    isWatchingState = seriesWatchState == WatchState.WATCHING
                                                 )
                                             }
                                         }
@@ -1501,6 +1524,7 @@ fun MediaDetailsScreen(
                                                         onWatchlist = { showWatchlistSheet = true },
                                                         onToggleFavorite = onToggleFavoriteAction,
                                                         onToggleWatched = onToggleTitleWatched,
+                                                        onLongPressWatched = onLongPressTitleWatched,
                                                         onDownload = handleDetailsDownload,
                                                         onTrailer = null,
                                                         hazeState = detailsHazeState,
@@ -1535,6 +1559,7 @@ fun MediaDetailsScreen(
                                                         onWatchlist = { showWatchlistSheet = true },
                                                         onToggleFavorite = onToggleFavoriteAction,
                                                         onToggleWatched = onToggleTitleWatched,
+                                                        onLongPressWatched = onLongPressTitleWatched,
                                                         onDownload = resolvedDetailsActions.onDownloadClick,
                                                         alphaProvider = { bigLogoAlpha },
                                                         downloadLabel = resolvedDetailsActions.downloadLabel,
@@ -1545,7 +1570,9 @@ fun MediaDetailsScreen(
                                                         isDownloading = resolvedDetailsActions.isDownloading,
                                                         isDownloadPaused = resolvedDetailsActions.isPaused,
                                                         downloadProgress = resolvedDetailsActions.progressFraction,
-                                                        watchlistLabel = resolvedDetailsActions.watchlistLabel
+                                                        watchlistLabel = resolvedDetailsActions.watchlistLabel,
+                                                        watchedLabel = if (seriesWatchState == WatchState.WATCHING) stringResource(R.string.library_status_watching) else null,
+                                                        isWatchingState = seriesWatchState == WatchState.WATCHING
                                                     )
                                                 }
                                             }
@@ -3246,7 +3273,8 @@ private fun DetailsMetaBlock(
  */
 private enum class SeriesConfirmAction {
     MARK_ALL,
-    UNMARK_ALL
+    UNMARK_ALL,
+    ACTIONS_MENU
 }
 
 private enum class MediaDetailsStage {
@@ -3447,6 +3475,7 @@ private fun DetailsActionBlock(
     onWatchlist: () -> Unit,
     onToggleFavorite: () -> Unit,
     onToggleWatched: () -> Unit,
+    onLongPressWatched: (() -> Unit)? = null,
     onDownload: () -> Unit,
     onTrailer: (() -> Unit)? = null,
     hazeState: HazeState? = null,
@@ -3559,7 +3588,11 @@ private fun DetailsActionBlock(
         val favoriteLabel = stringResource(
             if (isFavorite) R.string.details_favorited else R.string.details_favorite
         )
-        val watchedLabel = resolvedActions.watchedLabel
+        val watchedLabel = when (seriesWatchState) {
+            WatchState.WATCHING -> "Assistindo"
+            WatchState.WATCHED -> "Assistido"
+            else -> "Não assistido"
+        }
         val watchlistIcon = if (isInWatchlist) Icons.Outlined.Check else LucideIcons.Bookmark
         val favoriteIcon = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder
         val watchedIcon = when {
@@ -3569,6 +3602,11 @@ private fun DetailsActionBlock(
         }
         // "Minha lista" opens the unified sheet (watchlist categories + add to playlist).
         val isListActive = isInWatchlist || isInPlaylist
+
+        // 5 distinct active colors: Watchlist (Sky Blue), Playlist (Purple), Assistindo (Orange), Assistido (Green), Favorite (Rose)
+        val listActiveColor = if (isInPlaylist && !isInWatchlist) Color(0xFFC084FC) else Color(0xFF38BDF8)
+        val watchedActiveColor = if (isWatched) Color(0xFF34D399) else Color(0xFFFB923C) // Laranja para Assistindo
+        val favoriteActiveColor = Color(0xFFF43F5E)
 
         // Action row: Minha lista, Favoritar, Assistido. Download sits next to Play (icon-only).
         Row(
@@ -3581,7 +3619,7 @@ private fun DetailsActionBlock(
                 label = watchlistLabel,
                 onClick = onWatchlist,
                 isActive = isListActive,
-                activeColor = Color(0xFF7DD3FC),
+                activeColor = listActiveColor,
                 hazeState = hazeState,
                 modifier = Modifier.weight(1f)
             )
@@ -3590,8 +3628,9 @@ private fun DetailsActionBlock(
                     icon = watchedIcon,
                     label = watchedLabel,
                     onClick = onToggleWatched,
-                    isActive = isWatched || resolvedActions.isWatchingState,
-                    activeColor = if (isWatched) Color(0xFF7EE2A8) else Color(0xFFF6C76E),
+                    onLongClick = onLongPressWatched,
+                    isActive = isWatched || seriesWatchState == WatchState.WATCHING || resolvedActions.isWatchingState,
+                    activeColor = watchedActiveColor,
                     hazeState = hazeState,
                     modifier = Modifier.weight(1f)
                 )
@@ -3601,7 +3640,7 @@ private fun DetailsActionBlock(
                 label = favoriteLabel,
                 onClick = onToggleFavorite,
                 isActive = isFavorite,
-                activeColor = Color(0xFFFF6B8A),
+                activeColor = favoriteActiveColor,
                 hazeState = hazeState,
                 modifier = Modifier.weight(1f)
             )
@@ -3726,6 +3765,7 @@ private fun ActionButtonItem(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
     isActive: Boolean = false,
     activeColor: Color = Color.White,
     isDownloading: Boolean = false,
@@ -3771,6 +3811,7 @@ private fun ActionButtonItem(
                         liquidSwellScale = EuthopiarMotionTokens.LiquidButtonSwellScaleCircle,
                         frostedScaleDown = EuthopiarMotionTokens.PressScaleCompact,
                         onClickLabel = label,
+                        onLongClick = onLongClick,
                         onClick = onClick
                     )
                     .tvFocusable(shape = tileShape)

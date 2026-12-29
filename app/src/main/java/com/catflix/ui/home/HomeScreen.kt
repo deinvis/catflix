@@ -129,6 +129,7 @@ fun HomeScreen(
     val playbackHistoryMap by viewModel.playbackHistoryMap.collectAsState()
     val bookmarkedIds by viewModel.bookmarkedIds.collectAsState()
     val watchlistItems by viewModel.watchlistItems.collectAsState()
+    val watchlistWatchingItems by viewModel.watchlistWatchingItems.collectAsState()
     val watchlistSeriesItems = remember(watchlistItems) {
         watchlistItems.filter {
             it.type == com.catflix.core.model.MediaType.TV_SERIES ||
@@ -632,6 +633,38 @@ fun HomeScreen(
                                             )
                                         )
                                     }
+                                }
+                            }
+
+                            // 3.2 Watchlist Watching / Maratonando Row
+                            if (watchlistWatchingItems.isNotEmpty()) {
+                                item(key = "watchlist_watching_row", contentType = "watchlist") {
+                                    ContentRow(
+                                        row = com.catflix.core.model.CatalogRow(
+                                            title = "Maratonando",
+                                            subtitle = "Séries que você está acompanhando",
+                                            eyebrow = "Em andamento",
+                                            items = watchlistWatchingItems
+                                        ),
+                                        sectionLabelStyle = sectionLabelStyle,
+                                        onItemClick = { onMediaClick(it) },
+                                        onItemLongClick = { quickActionItem = it },
+                                        modifier = Modifier
+                                            .animateItem(
+                                                fadeInSpec = null,
+                                                fadeOutSpec = null,
+                                                placementSpec = if (isReducedMotion) {
+                                                    QuietRecedeMotionTokens.ReduceMotionPlacementSpec
+                                                } else {
+                                                    spring(dampingRatio = 1.0f, stiffness = 280f)
+                                                }
+                                            )
+                                            .gpuStaggeredEntrance(
+                                                key = "persistent_watchlist_watching",
+                                                index = 1,
+                                                revealedKeys = revealedRowKeys
+                                            )
+                                    )
                                 }
                             }
 

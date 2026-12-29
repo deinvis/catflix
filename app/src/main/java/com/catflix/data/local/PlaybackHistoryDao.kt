@@ -204,6 +204,9 @@ interface PlaybackHistoryDao {
     @Query("UPDATE playback_history SET isDeleted = 1, isDirty = 1, clientUpdatedAtMs = MAX(:now, MAX(clientUpdatedAtMs, lastWatchedTimestamp) + 1) WHERE profileId = :profileId AND mediaId IN (:mediaIds)")
     suspend fun softDeleteBatchByMediaId(mediaIds: List<String>, profileId: String = "default_user", now: Long = System.currentTimeMillis())
 
+    @Query("UPDATE playback_history SET isDeleted = 1, isDirty = 1, clientUpdatedAtMs = MAX(:now, MAX(clientUpdatedAtMs, lastWatchedTimestamp) + 1) WHERE profileId = :profileId AND mediaId = :mediaId")
+    suspend fun softDeleteByMediaId(mediaId: String, profileId: String = "default_user", now: Long = System.currentTimeMillis())
+
     @Query("UPDATE playback_history SET isDeleted = 1, isDirty = 1, clientUpdatedAtMs = MAX(:now, MAX(clientUpdatedAtMs, lastWatchedTimestamp) + 1) WHERE profileId = :profileId")
     suspend fun softClearHistory(profileId: String = "default_user", now: Long = System.currentTimeMillis())
 

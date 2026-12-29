@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -462,9 +463,10 @@ private fun ChannelList(
                 modifier = modifier,
                 contentPadding = PaddingValues(bottom = 96.dp),
             ) {
-                items(visible, key = { it.id }) { ch ->
+                itemsIndexed(visible, key = { _, channel -> channel.id }) { index, ch ->
                     ChannelRow(
                         channel = ch,
+                        channelNumber = index + 1,
                         isPlaying = ch.id == playing?.id,
                         onClick = { onPlay(ch) },
                     )
@@ -513,25 +515,45 @@ private fun GroupChip(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ChannelRow(channel: LiveChannelWithNow, isPlaying: Boolean, onClick: () -> Unit) {
-    val bg = if (isPlaying) Accent.copy(alpha = 0.12f) else androidx.compose.ui.graphics.Color.Transparent
+private fun ChannelRow(
+    channel: LiveChannelWithNow,
+    channelNumber: Int,
+    isPlaying: Boolean,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(13.dp)
+    val bg = if (isPlaying) Accent.copy(alpha = 0.13f) else SurfaceLow.copy(alpha = 0.42f)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 3.dp)
+            .clip(shape)
             .background(bg)
-            .padding(horizontal = Dimens.spacing16, vertical = 10.dp),
+            .border(
+                width = if (isPlaying) 1.dp else 0.5.dp,
+                color = if (isPlaying) Accent.copy(alpha = 0.52f) else SurfaceHigh.copy(alpha = 0.35f),
+                shape = shape
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Text(
+            text = channelNumber.toString().padStart(2, '0'),
+            color = if (isPlaying) Accent else TextTertiary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.width(24.dp)
+        )
         AppAsyncImage(
             model = channel.logoUrl,
             contentDescription = channel.displayName,
             modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .size(40.dp)
+                .clip(RoundedCornerShape(9.dp))
                 .background(SurfaceHigh),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = channel.displayName,

@@ -1483,4 +1483,6 @@
     <string name="library_playlist_replay_all">Replay all</string>
     <string name="library_playlist_finished">Finished</string>
     <string name="library_playlist_options">Playlist options</string>
+    <string name="details_list_action">List options</string>
+    <string name="details_list_want_to_watch">Quero ver</string>
 </resources>

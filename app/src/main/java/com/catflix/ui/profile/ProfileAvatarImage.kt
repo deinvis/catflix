@@ -71,7 +71,9 @@ fun ProfileAvatarImage(
                 if (drawableResId != 0) {
                     drawableResId
                 } else {
-                    "file:///android_asset/profiles/$normalizedId.webp"
+                    val fallbackId = if (normalizedId in listOf("rutz_1", "gabi_1", "bagi_1", "nath_1", "lipe_1", "sarah_1")) "sarah_1" else normalizedId
+                    val fallbackRes = context.resources.getIdentifier(fallbackId, "drawable", context.packageName)
+                    if (fallbackRes != 0) fallbackRes else "file:///android_asset/profiles/default1.webp"
                 }
             }
         }

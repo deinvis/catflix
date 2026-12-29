@@ -19,7 +19,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         LiveSourceEntity::class,
         MediaArtOverrideEntity::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -140,7 +140,15 @@ abstract class AppDatabase : RoomDatabase() {
                          'https://canais-saimo.pages.dev/catalogo.txt',
                          'https://canais-saimo.pages.dev/guia.txt',
                          'https://canais-saimo.pages.dev/epg.json',
-                         'JSON', 1, 0, $now)
+                         'JSON', 1, 0, $now),
+                        ('saimo-mix-canais', 'Saimo - Mix Canais', 'SAIMO',
+                         'https://mix-canais.pages.dev/catalogo.txt',
+                         NULL, NULL,
+                         'JSON', 1, 1, $now),
+                        ('saimo-mix-filmes', 'Saimo - Mix Filmes & Séries', 'SAIMO',
+                         'https://mix-filmes.pages.dev/catalogo.txt',
+                         NULL, NULL,
+                         'JSON', 1, 2, $now)
                     """.trimIndent()
                 )
                 db.execSQL(
@@ -240,6 +248,30 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val now = System.currentTimeMillis()
+                val saimoMixSources = listOf(
+                    "saimo-mix-canais" to ("Saimo - Mix Canais" to "https://mix-canais.pages.dev/catalogo.txt"),
+                    "saimo-mix-filmes" to ("Saimo - Mix Filmes & Séries" to "https://mix-filmes.pages.dev/catalogo.txt")
+                )
+                var order = 1
+                for ((id, pair) in saimoMixSources) {
+                    val (name, url) = pair
+                    db.execSQL(
+                        """
+                        INSERT OR IGNORE INTO `live_source`
+                            (`id`, `name`, `kind`, `catalogUrl`, `guideFormat`,
+                             `enabled`, `sortOrder`, `lastRefreshAt`)
+                        VALUES
+                            ('$id', '$name', 'SAIMO', '$url', 'JSON', 1, $order, $now)
+                        """.trimIndent()
+                    )
+                    order++
+                }
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -247,7 +279,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "euthopiar_database"
                 )
-                .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
+                .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
                 .fallbackToDestructiveMigrationFrom(1, 2, 3, 4, 5, 6)
                 .build()
                 .also { instance = it }

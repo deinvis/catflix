@@ -255,6 +255,8 @@ class StremioAddonStoreService private constructor() {
          * comunidade inteira, as outras trazem os addons oficiais e servem de redundância.
          */
         private val HARBOR_DIRECTORIES: List<String> = kotlin.collections.listOf(
+            "https://nuvio-plugin-library.vercel.app/",
+            "https://nuvio-plugin-library.vercel.app/manifest.json",
             "https://v3-cinemeta.strem.io/addon_catalog/all/community.json",
             "https://v3-cinemeta.strem.io/addon_catalog/all/official.json",
             "https://api.strem.io/addonsofficialcollection.json"

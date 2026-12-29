@@ -17,12 +17,10 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -60,8 +58,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Analytics
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DownloadDone
 import androidx.compose.material.icons.outlined.Forward10
@@ -124,6 +123,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import coil3.compose.AsyncImage
 import com.catflix.R
+import com.catflix.core.player.upscale.UpscaleMode
 import com.catflix.ui.components.Dot
 import com.catflix.ui.components.tvFocusable
 import com.catflix.ui.icons.LucideIcons
@@ -218,7 +218,7 @@ fun PlayerBottomGradient(
  * Left: 44 dp circle in Video-Overlay Glass, back arrow outline 22 dp.
  * 12 dp gap. Title block: title (15 sp medium), subtitle (12 sp).
  * Right: row of 44 dp circular Video-Overlay Glass buttons (10 dp gap):
- * extra button (group/watch-together), PiP, Cast, Screen Lock.
+ * Cast, Screen Lock.
  * Outline icons only at 20 dp.
  * Motion: 200 ms ease-out (fade in + 8 dp slide down), 180 ms ease-in (fade out + 8 dp slide up).
  */
@@ -242,8 +242,6 @@ fun PlayerTopBar(
     onAudioSubtitlesClick: () -> Unit = {},
     onCastClick: () -> Unit = {},
     onOverflowClick: () -> Unit = {},
-    isPipSupported: Boolean = false,
-    onEnterPip: (() -> Unit)? = null,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -428,42 +426,6 @@ fun PlayerTopBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Dimens.spacing4)
             ) {
-                if (isPipSupported && onEnterPip != null) {
-                    val pipPressState = rememberLiquidPressState()
-                    val pipPressProgress = animateLiquidPressProgress(pipPressState.isPressed)
-                    Box(
-                        modifier = Modifier
-                            .size(Dimens.minTouchTarget)
-                            .playerPressable(
-                                pressState = pipPressState,
-                                liquidSwellScale = EuthopiarMotionTokens.LiquidButtonSwellScaleCircle,
-                                role = Role.Button,
-                                onClickLabel = "Picture in Picture",
-                                onClick = onEnterPip
-                            )
-                            .tvFocusable(shape = PlayerTokens.RadiusCircle),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(PlayerTokens.SizeHeaderButton)
-                                .videoOverlayGlass(
-                                    shape = PlayerTokens.RadiusCircle,
-                                    pressState = pipPressState,
-                                    pressProgress = pipPressProgress
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_player_pip),
-                                contentDescription = stringResource(R.string.player_pip_desc),
-                                tint = Color.White,
-                                modifier = Modifier.size(PlayerTokens.IconHeader)
-                            )
-                        }
-                    }
-                }
-
                 val castPressState = rememberLiquidPressState()
                 val castPressProgress = animateLiquidPressProgress(castPressState.isPressed)
                 val castExternalDesc = stringResource(R.string.player_cast_external_desc)
@@ -1238,10 +1200,10 @@ fun PlayerScrubber(
 }
 
 /**
- * Expandable Action Dock (Section 3.5 & 3.6).
+ * Action Dock (Section 3.5 & 3.6).
  * Beneath timeline (8 dp gap), 44 dp tall, bare outline icons at 22 dp in 40 dp targets on bottom scrim.
- * Dedicated separate buttons for Audio and Subtitles. Speed & Fit removed (available above timeline).
- * Expander chevron in 32 dp glass circle. Timecode pinned at far right.
+ * All options remain permanently visible (no expander). Cast lives in the top bar, PiP in this dock.
+ * Timecode pinned at far right.
  */
 @Composable
 fun PlayerActionDock(
@@ -1257,25 +1219,18 @@ fun PlayerActionDock(
     selectedQuality: VideoQualityOption? = null,
     onOpenTuning: () -> Unit,
     onOpenPip: (() -> Unit)? = null,
-    onOpenCast: (() -> Unit)? = null,
-    onOpenExternalPlayer: (() -> Unit)? = null,
     onOpenInfo: (() -> Unit)? = null,
+    upscaleMode: UpscaleMode = UpscaleMode.OFF,
+    onCycleUpscale: (() -> Unit)? = null,
+    statsVisible: Boolean = false,
+    onToggleStats: (() -> Unit)? = null,
     sleepTimerRemainingSeconds: Int? = null,
     currentPositionMs: Long = 0L,
     durationMs: Long = 0L,
     subtitlesActive: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    var isExpanded by remember { mutableStateOf(false) }
     var showRemainingTime by remember { mutableStateOf(false) }
-    val reduceMotion = LocalReduceMotion.current
-
-    // Chevron rotation 180 degrees via fluid rotational spring
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (isExpanded) 180f else 0f,
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.80f, stiffness = 420f),
-        label = "dockChevronRotate"
-    )
 
     // Timecode format: elapsed / total or elapsed / -remaining
     val effectiveDuration = durationMs.coerceAtLeast(1L)
@@ -1302,7 +1257,6 @@ fun PlayerActionDock(
                 contentDescription = stringResource(R.string.player_audio_tracks_desc),
                 hasDot = activeSidePanel == PlayerSidePanelType.AUDIO,
                 onClick = {
-                    isExpanded = false
                     if (onOpenAudioSubtitles != null) onOpenAudioSubtitles() else onOpenAudio()
                 }
             )
@@ -1313,7 +1267,6 @@ fun PlayerActionDock(
                 contentDescription = stringResource(R.string.player_subtitles_desc),
                 hasDot = activeSidePanel == PlayerSidePanelType.SUBTITLES || subtitlesActive,
                 onClick = {
-                    isExpanded = false
                     if (onOpenAudioSubtitles != null) onOpenAudioSubtitles() else onOpenSubtitles()
                 }
             )
@@ -1325,10 +1278,7 @@ fun PlayerActionDock(
                     iconRes = qIcon,
                     contentDescription = stringResource(R.string.player_video_quality_desc),
                     hasDot = activeSidePanel == PlayerSidePanelType.VIDEO_QUALITY,
-                    onClick = {
-                        isExpanded = false
-                        onOpenQuality()
-                    }
+                    onClick = onOpenQuality
                 )
             }
 
@@ -1337,10 +1287,7 @@ fun PlayerActionDock(
                 iconRes = R.drawable.ic_player_sources,
                 contentDescription = stringResource(R.string.player_stream_sources_desc),
                 hasDot = activeSidePanel == PlayerSidePanelType.SOURCES,
-                onClick = {
-                    isExpanded = false
-                    onOpenSources()
-                }
+                onClick = onOpenSources
             )
 
             // 4. Episodes (TV Series only, hidden for movies)
@@ -1349,10 +1296,7 @@ fun PlayerActionDock(
                     iconRes = R.drawable.ic_player_episodes,
                     contentDescription = stringResource(R.string.player_episodes),
                     hasDot = isEpisodeSelectorOpen,
-                    onClick = {
-                        isExpanded = false
-                        onOpenEpisodes()
-                    }
+                    onClick = onOpenEpisodes
                 )
             }
 
@@ -1362,114 +1306,55 @@ fun PlayerActionDock(
                 contentDescription = stringResource(R.string.player_settings_desc),
                 hasDot = activeSidePanel == PlayerSidePanelType.SETTINGS ||
                         activeSidePanel == PlayerSidePanelType.SLEEP_TIMER,
-                onClick = {
-                    isExpanded = false
-                    onOpenTuning()
-                }
+                onClick = onOpenTuning
             )
 
-            // Expanded items with crisp asymmetric animation
-            AnimatedVisibility(
-                visible = isExpanded,
-                enter = if (reduceMotion) {
-                    fadeIn(tween(PlayerTokens.ReduceMotionFadeInMs))
-                } else {
-                    expandHorizontally(
-                        animationSpec = tween(PlayerTokens.DockExpandDurationMs, easing = PlayerTokens.EaseOut)
-                    ) + fadeIn(tween(PlayerTokens.DockExpandDurationMs, easing = PlayerTokens.EaseOut))
-                },
-                exit = if (reduceMotion) {
-                    fadeOut(tween(PlayerTokens.ReduceMotionFadeOutMs))
-                } else {
-                    shrinkHorizontally(
-                        animationSpec = tween(PlayerTokens.DockCollapseDurationMs, easing = PlayerTokens.EaseIn)
-                    ) + fadeOut(tween(PlayerTokens.DockCollapseDurationMs, easing = PlayerTokens.EaseIn))
-                }
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Dimens.spacing2)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = Dimens.spacing4)
-                            .width(HairlineWidth)
-                            .height(Dimens.spacing20)
-                            .background(EuthopiarColors.HairlineBorder)
-                    )
-
-                    if (onOpenPip != null) {
-                        DockBareIcon(
-                            iconRes = R.drawable.ic_player_pip,
-                            contentDescription = stringResource(R.string.player_pip_desc),
-                            hasDot = false,
-                            onClick = onOpenPip
-                        )
-                    }
-
-                    if (onOpenExternalPlayer != null) {
-                        DockBareIcon(
-                            iconRes = R.drawable.ic_player_external,
-                            contentDescription = stringResource(R.string.player_open_external_desc),
-                            hasDot = false,
-                            onClick = onOpenExternalPlayer
-                        )
-                    }
-
-                    if (onOpenCast != null) {
-                        DockBareIcon(
-                            iconRes = R.drawable.ic_player_cast,
-                            contentDescription = stringResource(R.string.player_cast_device_desc),
-                            hasDot = false,
-                            onClick = onOpenCast
-                        )
-                    }
-
-                    if (onOpenInfo != null) {
-                        DockBareIcon(
-                            icon = Icons.Outlined.Info,
-                            contentDescription = stringResource(R.string.player_info_desc),
-                            hasDot = false,
-                            onClick = onOpenInfo
-                        )
-                    }
-                }
-            }
-
-            // Expander Chevron inside 32 dp Video-Overlay Glass circle in 48 dp touch target
-            val expanderPressState = rememberLiquidPressState()
-            val expanderPressProgress = animateLiquidPressProgress(expanderPressState.isPressed)
             Box(
                 modifier = Modifier
-                    .size(PlayerTokens.TouchTargetMin)
-                    .playerPressable(
-                        pressState = expanderPressState,
-                        liquidSwellScale = EuthopiarMotionTokens.LiquidButtonSwellScaleCircle,
-                        role = Role.Button,
-                        onClickLabel = if (isExpanded) "Collapse dock" else "Expand dock",
-                        onClick = { isExpanded = !isExpanded }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(PlayerTokens.SizeExpanderCircle)
-                        .videoOverlayGlass(
-                            shape = PlayerTokens.RadiusCircle,
-                            pressState = expanderPressState,
-                            pressProgress = expanderPressProgress
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.ChevronRight,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier
-                            .size(Dimens.iconM)
-                            .graphicsLayer { rotationZ = chevronRotation }
-                    )
-                }
+                    .padding(horizontal = Dimens.spacing4)
+                    .width(HairlineWidth)
+                    .height(Dimens.spacing20)
+                    .background(EuthopiarColors.HairlineBorder)
+            )
+
+            // 6. Picture in Picture (moved from top bar)
+            if (onOpenPip != null) {
+                DockBareIcon(
+                    iconRes = R.drawable.ic_player_pip,
+                    contentDescription = stringResource(R.string.player_pip_desc),
+                    hasDot = false,
+                    onClick = onOpenPip
+                )
+            }
+
+            // 7. Upscaling mode (cycles GPU resampling algorithms)
+            if (onCycleUpscale != null) {
+                DockBareIcon(
+                    icon = Icons.Outlined.AutoAwesome,
+                    contentDescription = "Upscaling: ${upscaleMode.name}",
+                    hasDot = upscaleMode.isEnabled,
+                    onClick = onCycleUpscale
+                )
+            }
+
+            // 8. Stats for Nerds (connection + upscaling telemetry)
+            if (onToggleStats != null) {
+                DockBareIcon(
+                    icon = Icons.Outlined.Analytics,
+                    contentDescription = "Estatísticas para Nerds",
+                    hasDot = statsVisible,
+                    onClick = onToggleStats
+                )
+            }
+
+            // 9. Info (only when a source provides details)
+            if (onOpenInfo != null) {
+                DockBareIcon(
+                    icon = Icons.Outlined.Info,
+                    contentDescription = stringResource(R.string.player_info_desc),
+                    hasDot = false,
+                    onClick = onOpenInfo
+                )
             }
         }
 
@@ -1650,9 +1535,11 @@ fun PlayerBottomControls(
     onOpenQuality: (() -> Unit)? = null,
     onOpenAudio: (() -> Unit)? = null,
     onOpenSubtitles: (() -> Unit)? = null,
-    onOpenExternalPlayer: (() -> Unit)? = null,
     onEnterPip: (() -> Unit)? = null,
-    onOpenCast: (() -> Unit)? = null,
+    upscaleMode: UpscaleMode = UpscaleMode.OFF,
+    onCycleUpscale: (() -> Unit)? = null,
+    statsVisible: Boolean = false,
+    onToggleStats: (() -> Unit)? = null,
     onCycleAspectRatio: (() -> Unit)? = null,
     onSelectAspectRatio: ((AspectRatioMode) -> Unit)? = null,
     onSelectVideoDecoderMode: ((VideoDecoderMode) -> Unit)? = null,
@@ -2272,8 +2159,10 @@ fun PlayerBottomControls(
                 onOpenSubtitles = { onOpenSubtitles?.invoke() ?: onOpenAudioSubtitles() },
                 onOpenTuning = onOpenSettings,
                 onOpenPip = onEnterPip,
-                onOpenCast = onOpenCast,
-                onOpenExternalPlayer = onOpenExternalPlayer,
+                upscaleMode = upscaleMode,
+                onCycleUpscale = onCycleUpscale,
+                statsVisible = statsVisible,
+                onToggleStats = onToggleStats,
                 sleepTimerRemainingSeconds = sleepTimerRemainingSeconds,
                 currentPositionMs = currentPositionMs,
                 durationMs = durationMs,

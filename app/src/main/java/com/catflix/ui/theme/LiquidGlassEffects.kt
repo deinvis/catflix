@@ -373,6 +373,7 @@ fun Modifier.adaptiveGlassPressable(
     onClickLabel: String? = null,
     interactionSource: MutableInteractionSource? = null,
     debounceIntervalMs: Long = 300L,
+    onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ): Modifier = composed {
     val isLiquidGlass = LocalGlassStyle.current == GlassStyle.LIQUID
@@ -387,6 +388,7 @@ fun Modifier.adaptiveGlassPressable(
             onClickLabel = onClickLabel,
             interactionSource = interactionSource,
             debounceIntervalMs = debounceIntervalMs,
+            onLongClick = onLongClick,
             onClick = onClick
         )
     } else {
@@ -398,6 +400,7 @@ fun Modifier.adaptiveGlassPressable(
             role = role,
             onClickLabel = onClickLabel,
             debounceIntervalMs = debounceIntervalMs,
+            onLongClick = onLongClick,
             onClick = onClick
         )
     }

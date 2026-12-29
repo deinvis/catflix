@@ -7,6 +7,7 @@ import com.catflix.data.profile.ProfileManager
 import com.catflix.data.sync.supabase.SupabaseSyncManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 
 class MediaArtRepository private constructor(context: Context) {
@@ -14,12 +15,17 @@ class MediaArtRepository private constructor(context: Context) {
     private val dao = AppDatabase.getInstance(appContext).mediaArtOverrideDao()
     private val profileManager = ProfileManager.getInstance(appContext)
 
-    private fun profileId(): String = profileManager.activeProfile.value.id.ifBlank { "default_user" }
-
-    fun observeOverride(mediaId: String): Flow<MediaArtOverrideEntity?> {
-        val pid = profileId()
-        return dao.observe(mediaId, pid).map { row -> row?.takeUnless { it.isDeleted } }
+    private fun normalizeProfileId(raw: String?): String {
+        val trimmed = raw?.trim().orEmpty()
+        return if (trimmed.isBlank() || trimmed == "primary_profile") "default_user" else trimmed
     }
+
+    private fun profileId(): String = normalizeProfileId(profileManager.activeProfile.value.id)
+
+    fun observeOverride(mediaId: String): Flow<MediaArtOverrideEntity?> =
+        profileManager.activeProfile.flatMapLatest { profile ->
+            dao.observe(mediaId, normalizeProfileId(profile.id))
+        }.map { row -> row?.takeUnless { it.isDeleted } }
 
     suspend fun getOverride(mediaId: String): MediaArtOverrideEntity? {
         val row = dao.get(mediaId, profileId())

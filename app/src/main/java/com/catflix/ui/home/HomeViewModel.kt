@@ -171,8 +171,8 @@ class HomeViewModel(
         libraryRepository.watchlist
             .map { list ->
                 list
-                    // Home shelf only surfaces planned + in-progress titles; finished ones drop out.
-                    .filter { it.status == "TO_BE_WATCHED" || it.status == "WATCHING" }
+                    // Home shelf only surfaces planned titles; finished ones drop out.
+                    .filter { it.status == "TO_BE_WATCHED" }
                     .map { entity ->
                         val type = try {
                             com.catflix.core.model.MediaType.valueOf(entity.mediaType)
@@ -196,6 +196,49 @@ class HomeViewModel(
                 SharingStarted.WhileSubscribed(5000),
                 emptyList()
             )
+
+    val watchlistWatchingItems: StateFlow<List<MediaItem>> =
+        combine(
+            libraryRepository.watchlist,
+            libraryRepository.continueWatching
+        ) { watchlist, history ->
+            val watchingWatchlistIds = watchlist.filter { it.status == "WATCHING" }.map { it.mediaId }.toSet()
+            val historySeriesIds = history.filter {
+                (it.seasonNumber != null || it.mediaType?.contains("TV", ignoreCase = true) == true || it.mediaType?.contains("ANIME", ignoreCase = true) == true) && !it.isDeleted
+            }.map { it.mediaId }.toSet()
+            val allIds = watchingWatchlistIds + historySeriesIds
+
+            val watchlistMap = watchlist.associateBy { it.mediaId }
+            val historyMap = history.associateBy { it.mediaId }
+
+            allIds.mapNotNull { mediaId ->
+                val watchEntity = watchlistMap[mediaId]
+                val histEntity = historyMap[mediaId]
+                val title = watchEntity?.title ?: histEntity?.title ?: return@mapNotNull null
+                val posterUrl = watchEntity?.posterUrl ?: histEntity?.posterUrl
+                val backdropUrl = watchEntity?.backdropUrl ?: histEntity?.backdropUrl
+                val mediaTypeStr = watchEntity?.mediaType ?: histEntity?.mediaType ?: "TV_SERIES"
+                val type = try {
+                    com.catflix.core.model.MediaType.valueOf(mediaTypeStr)
+                } catch (_: Exception) {
+                    com.catflix.core.model.MediaType.TV_SERIES
+                }
+                MediaItem(
+                    id = mediaId,
+                    title = title,
+                    url = "",
+                    posterUrl = posterUrl,
+                    backdropUrl = backdropUrl,
+                    type = type,
+                    rating = watchEntity?.rating?.toString(),
+                    year = watchEntity?.year
+                )
+            }
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            emptyList()
+        )
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val continueWatching: StateFlow<List<PlaybackHistoryEntity>> =

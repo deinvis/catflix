@@ -18,6 +18,7 @@ import com.catflix.data.local.LiveChannelEntity
 import com.catflix.data.local.LiveDao
 import com.catflix.data.local.LiveSourceDao
 import com.catflix.data.local.LiveStreamEntity
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -87,57 +88,92 @@ class LiveRepository private constructor(
      * [force] ignora o cache: sem ele, uma importação só acontece quando a
      * última passou de [MAX_AGE_MILLIS] ou quando o banco está vazio.
      */
-    suspend fun refresh(force: Boolean = false) = mutex.withLock {
-        val sources = sourceDao.enabledSources()
-            .mapNotNull(LiveSourceSpec::from)
-            .filter { it.hasChannels || it.hasGuide }
+    suspend fun refresh(force: Boolean = false) {
+        try {
+            mutex.withLock {
+                val sources = sourceDao.enabledSources()
+                    .mapNotNull(LiveSourceSpec::from)
+                    .filter { it.hasChannels || it.hasGuide }
 
-        val cachedChannels = dao.channelCount()
-        if (!force && cachedChannels > 0 && !isStale(sources)) return@withLock
-        if (sources.isEmpty()) {
-            _status.value = LiveStatus.Failed("Nenhuma fonte ativa em Configurações → Canais ao vivo")
-            return@withLock
-        }
+                val cachedChannels = dao.channelCount()
+                if (!force && cachedChannels > 0 && !isStale(sources)) return@withLock
+                if (sources.isEmpty()) {
+                    _status.value = LiveStatus.Failed("Nenhuma fonte ativa em Configurações → Canais ao vivo")
+                    return@withLock
+                }
 
-        val failures = mutableListOf<String>()
-        val playlists = mutableListOf<LiveChannel>()
-        val guides = mutableListOf<GuideLookup>()
+                val failures = mutableListOf<String>()
+                val playlists = mutableListOf<LiveChannel>()
+                val guides = mutableListOf<GuideLookup>()
 
-        sources.forEachIndexed { index, source ->
-            _status.value = LiveStatus.Loading(
-                step = source.name,
-                progress = index.toFloat() / sources.size
-            )
-            try {
-                collect(source, playlists, guides)
-                sourceDao.markRefreshed(source.id, System.currentTimeMillis(), null)
-            } catch (e: IOException) {
-                failures += "${source.name}: ${e.message}"
-                sourceDao.markRefreshed(source.id, System.currentTimeMillis(), e.message)
-            } catch (e: IllegalArgumentException) {
-                failures += "${source.name}: formato inválido"
-                sourceDao.markRefreshed(source.id, System.currentTimeMillis(), "formato inválido")
+                sources.forEachIndexed { index, source ->
+                    _status.value = LiveStatus.Loading(
+                        step = source.name,
+                        progress = index.toFloat() / sources.size
+                    )
+                    try {
+                        collect(source, playlists, guides)
+                        safelyMarkRefreshed(source.id, null)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        // Uma fonte quebrada não pode derrubar a atualização inteira.
+                        val reason = when (error) {
+                            is IOException -> error.message ?: "falha de rede"
+                            is IllegalArgumentException -> "formato inválido"
+                            else -> error.message?.takeIf { it.isNotBlank() } ?: error.javaClass.simpleName
+                        }
+                        failures += "${source.name}: $reason"
+                        safelyMarkRefreshed(source.id, reason)
+                        android.util.Log.w(TAG, "Falha ao importar fonte ${source.name}", error)
+                    }
+                }
+
+                if (playlists.isEmpty() && guides.isEmpty()) {
+                    _status.value = LiveStatus.Failed(
+                        failures.firstOrNull() ?: "Não foi possível carregar os canais"
+                    )
+                    return@withLock
+                }
+
+                _status.value = LiveStatus.Loading("organizando", 0.9f)
+                val merged = withContext(Dispatchers.Default) { LiveMerge.build(playlists, guides) }
+                if (merged.channels.isEmpty()) {
+                    _status.value = LiveStatus.Failed("As fontes responderam, mas nenhuma transmissão válida foi encontrada")
+                    return@withLock
+                }
+                withContext(Dispatchers.IO) { write(merged) }
+
+                _status.value = LiveStatus.Ready(
+                    channels = merged.channels.size,
+                    withGuide = merged.programs.size,
+                    programs = merged.programs.values.sumOf { it.size },
+                    updatedAtMillis = System.currentTimeMillis(),
+                    failures = failures
+                )
             }
-        }
-
-        if (playlists.isEmpty() && guides.isEmpty()) {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            // Também cobre falhas de banco/merge fora do download. A exceção não
+            // deve escapar do ViewModelScope e encerrar o processo do aplicativo.
+            android.util.Log.e(TAG, "Falha inesperada ao atualizar listas IPTV", error)
             _status.value = LiveStatus.Failed(
-                failures.firstOrNull() ?: "Não foi possível carregar os canais"
+                error.message?.takeIf { it.isNotBlank() }
+                    ?.let { "Falha ao atualizar listas: $it" }
+                    ?: "Falha inesperada ao atualizar listas IPTV"
             )
-            return@withLock
         }
+    }
 
-        _status.value = LiveStatus.Loading("organizando", 0.9f)
-        val merged = withContext(Dispatchers.Default) { LiveMerge.build(playlists, guides) }
-        withContext(Dispatchers.IO) { write(merged) }
-
-        _status.value = LiveStatus.Ready(
-            channels = merged.channels.size,
-            withGuide = merged.programs.size,
-            programs = merged.programs.values.sumOf { it.size },
-            updatedAtMillis = System.currentTimeMillis(),
-            failures = failures
-        )
+    private suspend fun safelyMarkRefreshed(sourceId: String, error: String?) {
+        try {
+            sourceDao.markRefreshed(sourceId, System.currentTimeMillis(), error)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (dbError: Exception) {
+            android.util.Log.w(TAG, "Não foi possível salvar o status da fonte $sourceId", dbError)
+        }
     }
 
     /** Baixa o que a fonte oferece e anexa ao que já foi coletado. */
@@ -246,6 +282,8 @@ class LiveRepository private constructor(
     )
 
     companion object {
+        private const val TAG = "LiveRepository"
+
         /** Seis horas: a grade não muda mais rápido que isso. */
         private const val MAX_AGE_MILLIS = 6 * 60 * 60 * 1000L
 

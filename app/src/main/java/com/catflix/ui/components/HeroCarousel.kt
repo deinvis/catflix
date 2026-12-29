@@ -63,6 +63,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -373,7 +374,8 @@ fun HeroCarousel(
                             isOffScreen = isOffScreen,
                             isFeedScrolling = isFeedScrolling,
                             reduceMotion = reduceMotion,
-                            scrollOffsetPx = scrollOffsetPx
+                            scrollOffsetPx = scrollOffsetPx,
+                            onDetailsClick = onDetailsClick
                         )
                     }
                 }
@@ -474,7 +476,7 @@ fun HeroCarousel(
                                 Modifier.widthIn(max = 580.dp)
                             } else Modifier
                         )
-                        .align(Alignment.BottomStart)
+                        .align(Alignment.BottomCenter)
                         .adaptiveHorizontalSafePadding(
                             baseStart = windowDimensions.horizontalMargin,
                             baseEnd = windowDimensions.horizontalMargin
@@ -541,7 +543,7 @@ private fun BoxScope.HeroHudContent(
                     Modifier.widthIn(max = 580.dp)
                 } else Modifier
             )
-            .align(Alignment.BottomStart)
+            .align(Alignment.BottomCenter)
             .adaptiveHorizontalSafePadding(
                 baseStart = windowDimensions.horizontalMargin,
                 baseEnd = windowDimensions.horizontalMargin
@@ -552,7 +554,7 @@ private fun BoxScope.HeroHudContent(
                 alpha = scrollExitAlpha
                 translationX = -layer.offset * heroWidthPx * HERO_CONTENT_PARALLAX
             },
-        horizontalAlignment = Alignment.Start
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // 1. Studio ClearLogo (or Text Fallback)
         var isLogoError by remember(item.logoUrl) { mutableStateOf(false) }
@@ -585,7 +587,7 @@ private fun BoxScope.HeroHudContent(
                         )
                         .widthIn(max = maxLogoWidth),
                     contentScale = ContentScale.Fit,
-                    alignment = Alignment.CenterStart,
+                    alignment = Alignment.Center,
                     onError = { isLogoError = true }
                 )
             } else {
@@ -600,6 +602,7 @@ private fun BoxScope.HeroHudContent(
                     color = Color.White,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.semantics {
                         contentDescription = item.title
                     }
@@ -856,7 +859,7 @@ private fun HeroStationaryActionRow(
                 },
                 label = "heroWatchlistTransition"
             ) { bookmarked ->
-                val restTint = if (bookmarked) Accent else Color.White
+                val restTint = if (bookmarked) Color(0xFF7DD3FC) else Color.White
                 val activeTint = if (bookmarked) lerp(restTint, Color.White, bookmarkPressProgress * 0.45f) else restTint
                 Icon(
                     imageVector = if (bookmarked) LucideIcons.Check else LucideIcons.Plus,
@@ -1182,6 +1185,7 @@ private fun HeroBackdropLayer(
     isFeedScrolling: () -> Boolean,
     reduceMotion: Boolean,
     scrollOffsetPx: () -> Float,
+    onDetailsClick: (MediaItem) -> Unit,
 ) {
     val configuration = LocalConfiguration.current
     val windowDimensions = rememberWindowDimensions()
@@ -1237,12 +1241,18 @@ private fun HeroBackdropLayer(
     }
 
     var isImageError by remember(artworkUrl) { mutableStateOf(false) }
+    val clickModifier = Modifier.pressable(
+        enabled = true,
+        onClickLabel = stringResource(R.string.hero_details_for, item.title),
+        onClick = { onDetailsClick(item) }
+    )
 
     if (artworkUrl == null || isImageError) {
         // Dark neutral block with soft glass icon tile when image is missing or fails to load (Part 5)
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .then(clickModifier)
                 .background(screenBg)
                 .graphicsLayer {
                     val scrollY = scrollOffsetPx().coerceAtLeast(0f)
@@ -1285,6 +1295,7 @@ private fun HeroBackdropLayer(
             onError = { isImageError = true },
             modifier = Modifier
                 .fillMaxSize()
+                .then(clickModifier)
                 .graphicsLayer {
                     val scrollY = scrollOffsetPx().coerceAtLeast(0f)
                     alpha = layer.visibility

@@ -190,10 +190,10 @@ class LiveViewModel(application: Application) : AndroidViewModel(application) {
         // ~10 s prontos, então qualquer soluço cabe nessa folga.
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                /* minBufferMs = */ 30_000,
-                /* maxBufferMs = */ 60_000,
+                /* minBufferMs = */ 15_000,
+                /* maxBufferMs = */ 45_000,
                 /* bufferForPlaybackMs = */ START_BUFFER_MS,
-                /* bufferForPlaybackAfterRebufferMs = */ START_BUFFER_MS
+                /* bufferForPlaybackAfterRebufferMs = */ REBUFFER_START_MS
             )
             .setBackBuffer(0, false)
             .setPrioritizeTimeOverSizeThresholds(true)
@@ -245,8 +245,9 @@ class LiveViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private companion object {
-        /** Play só depois de 10 s prontos — a folga contra travamentos. */
-        const val START_BUFFER_MS = 10_000
+        /** Entrada mais rápida ao trocar de canal, mantendo margem para rede instável. */
+        const val START_BUFFER_MS = 3_000
+        const val REBUFFER_START_MS = 5_000
 
         const val HOUR = 60 * 60 * 1000L
     }

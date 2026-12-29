@@ -57,6 +57,11 @@ import com.catflix.core.model.MediaType
 import com.catflix.core.model.StreamResult
 import com.catflix.core.model.StreamSource
 import com.catflix.core.model.SubtitleTrack
+import com.catflix.core.player.subtitle.AudioEnergyAnalyzer
+import com.catflix.core.player.subtitle.SubtitleSyncEngine
+import com.catflix.core.player.upscale.UpscaleMode
+import com.catflix.core.player.upscale.applyUpscaleModeToPlayer
+import com.catflix.core.player.upscale.physicalDisplaySize
 import com.catflix.core.repository.ProviderRepository
 import com.catflix.core.util.CharsetNormalizer
 import com.catflix.ui.util.UserError
@@ -80,10 +85,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
+
+private const val SUBTITLE_SYNC_WINDOW_MS = 300_000L
+private const val SUBTITLE_SYNC_MAX_SEGMENTS = 8
+private const val SUBTITLE_SYNC_MAX_OFFSET_MS = 30_000L
+private const val SUBTITLE_SYNC_MIN_SCORE = 0.30f
+private const val SUBTITLE_SYNC_MIN_IMPROVEMENT = 0.04f
 
 enum class AspectRatioMode(val label: String) {
     FIT("Fit"),
@@ -182,6 +194,30 @@ data class PlaybackProgressState(
     val durationMs: Long = 0L
 )
 
+@androidx.compose.runtime.Immutable
+data class PlayerStatsState(
+    val videoWidth: Int = 0,
+    val videoHeight: Int = 0,
+    val surfaceWidth: Int = 0,
+    val surfaceHeight: Int = 0,
+    val frameRate: Float = 0f,
+    val videoCodec: String? = null,
+    val audioCodec: String? = null,
+    val audioLanguage: String? = null,
+    val audioChannels: Int = 0,
+    val audioSampleRate: Int = 0,
+    val bitrateKbps: Int = 0,
+    val bufferDurationMs: Long = 0L,
+    val droppedFrames: Int = 0,
+    val totalFrames: Int = 0,
+    val downloadSpeedBytesPerSec: Long = 0L,
+    val isP2pStream: Boolean = false,
+    val p2pPeers: Int = 0,
+    val p2pSeeds: Int = 0
+)
+
+enum class SubtitleSyncMode { MANUAL, AUTOMATIC }
+
 data class PlayerUiState(
     val isLoading: Boolean = true,
     val isBuffering: Boolean = false,
@@ -226,6 +262,11 @@ data class PlayerUiState(
     val scrubPositionMs: Long = 0L,
     val resumeNotice: String? = null,
     val subtitleOffsetMs: Long = 0L,
+    val subtitleSyncMode: SubtitleSyncMode = SubtitleSyncMode.AUTOMATIC,
+    val subtitleSyncRunning: Boolean = false,
+    val subtitleSyncMessage: String? = null,
+    val upscaleMode: UpscaleMode = UpscaleMode.OFF,
+    val showStats: Boolean = false,
     val subtitleSizeSp: Int = 18,
     val subtitleBackgroundEnabled: Boolean = false,
     val subtitleColor: String = "WHITE",
@@ -355,6 +396,13 @@ class PlayerViewModel(
     val currentSubtitleText: StateFlow<String?> = _currentSubtitleText.asStateFlow()
     private val _playbackProgress = MutableStateFlow(PlaybackProgressState())
     val playbackProgress: StateFlow<PlaybackProgressState> = _playbackProgress.asStateFlow()
+    private val _statsState = MutableStateFlow(PlayerStatsState())
+    val statsState: StateFlow<PlayerStatsState> = _statsState.asStateFlow()
+
+    private val audioEnergyAnalyzer by lazy { AudioEnergyAnalyzer(getApplication()) }
+    private var subtitleSyncJob: Job? = null
+    private var currentUpscaleMode: UpscaleMode = UpscaleMode.OFF
+    private var lastStatsUpdateMs: Long = 0L
 
     private fun updatePlaybackProgressState(
         positionMs: Long = _playbackProgress.value.currentPositionMs,
@@ -472,6 +520,12 @@ class PlayerViewModel(
         viewModelScope.launch {
             preferencesRepository.defaultQuality.collect { q ->
                 sortPrefHeight = qualityPreferenceHeight(q)
+            }
+        }
+        viewModelScope.launch {
+            preferencesRepository.subtitleSyncMode.collect { value ->
+                val mode = if (value.equals("manual", ignoreCase = true)) SubtitleSyncMode.MANUAL else SubtitleSyncMode.AUTOMATIC
+                _uiState.update { it.copy(subtitleSyncMode = mode) }
             }
         }
     }
@@ -923,7 +977,11 @@ class PlayerViewModel(
             .setSeekForwardIncrementMs(seekSeconds * 1000L)
             .build()
         player.setSeekParameters(SeekParameters.DEFAULT)
-        com.catflix.core.player.upscale.applyUpscaleToPlayer(context, player)
+        currentUpscaleMode = com.catflix.core.player.upscale.readUpscaleMode(context)
+        if (currentUpscaleMode.isEnabled) {
+            com.catflix.core.player.upscale.applyUpscaleModeToPlayer(context, player, currentUpscaleMode)
+        }
+        _uiState.update { it.copy(upscaleMode = currentUpscaleMode) }
         val initSessionId = player.audioSessionId
         if (initSessionId != C.AUDIO_SESSION_ID_UNSET && initSessionId > 0) {
             audioDspManager.setAudioSessionId(initSessionId)
@@ -2357,8 +2415,11 @@ class PlayerViewModel(
                     }
                     streamResult = StreamResult(collectedStreams, collectedSubtitles)
                     val sortedPreloaded = deduplicateAndSortServers(preloadedOptions)
-                    val prefHeight = qualityPreferenceHeight(preferencesRepository.defaultQuality.firstOrNull() ?: "Auto")
-                    val bestPreloaded = sortedPreloaded.maxByOrNull { scoreServerForInitialAutoPlay(it, prefHeight) }
+                    // deduplicateAndSortServers already puts the user's preferred audio
+                    // language first (dubbed PT-BR by default). Do not let a quality-only
+                    // maxBy override that language preference during automatic playback.
+                    val bestPreloaded = sortedPreloaded.firstOrNull { it.healthCategory != ServerHealthCategory.UNWATCHABLE }
+                        ?: sortedPreloaded.firstOrNull()
                     if (bestPreloaded != null) {
                         hasStartedPlayback = true
                         playbackStartTimestampMs = System.currentTimeMillis()
@@ -2429,7 +2490,8 @@ class PlayerViewModel(
                                     val prefQualityStr = preferencesRepository.defaultQuality.firstOrNull() ?: "Auto"
                                     val prefHeight = qualityPreferenceHeight(prefQualityStr)
 
-                                    if (isPrimeCandidate(option, prefHeight)) {
+                                    val preferredAudioTop = _uiState.value.availableServers.firstOrNull()?.id == option.id
+                                    if (isPrimeCandidate(option, prefHeight) && preferredAudioTop) {
                                         // Immediate 0ms start for prime candidate
                                         fastStartJob?.cancel()
                                         fastStartJob = null
@@ -2442,7 +2504,12 @@ class PlayerViewModel(
                                     } else if (!hasStartedPlayback) {
                                         // Dynamic readiness window: wait longer if first arrival is unverified 3rd-party
                                         val isLowConfidenceThirdParty = !option.streamSource.isOfficialProvider && option.streamSource.matchScore < 0.80
-                                        val readinessWindowMs = if (isLowConfidenceThirdParty) 1400L else 450L
+                                        val preferredAudioMode = preferencesRepository.preferredAudioMode.firstOrNull() ?: "dubbed"
+                                        val readinessWindowMs = when {
+                                            preferredAudioMode == "dubbed" -> 1_600L
+                                            isLowConfidenceThirdParty -> 1_400L
+                                            else -> 450L
+                                        }
                                         if (fastStartJob == null || !fastStartJob!!.isActive) {
                                             fastStartJob = viewModelScope.launch {
                                                 delay(readinessWindowMs)
@@ -2453,9 +2520,9 @@ class PlayerViewModel(
                                                         val candidates = _uiState.value.availableServers.filter {
                                                             it.id !in failedServerIds && it.healthCategory != ServerHealthCategory.UNWATCHABLE
                                                         }
-                                                        val bestServer = candidates.maxByOrNull {
-                                                            scoreServerForInitialAutoPlay(it, prefHeight)
-                                                        } ?: _uiState.value.availableServers.firstOrNull { it.id !in failedServerIds } ?: option
+                                                        val bestServer = candidates.firstOrNull()
+                                                            ?: _uiState.value.availableServers.firstOrNull { it.id !in failedServerIds }
+                                                            ?: option
 
                                                         _uiState.update { it.copy(isLoading = false, userError = null, errorMessage = null, selectedServer = bestServer) }
                                                         playStreamSource(bestServer.streamSource, collectedSubtitles, seekToPosition = resumePosition)
@@ -2468,9 +2535,9 @@ class PlayerViewModel(
                                         val candidates = _uiState.value.availableServers.filter {
                                             it.id !in failedServerIds && it.healthCategory != ServerHealthCategory.UNWATCHABLE
                                         }
-                                        val bestServer = candidates.maxByOrNull {
-                                            scoreServerForInitialAutoPlay(it, prefHeight)
-                                        } ?: _uiState.value.availableServers.firstOrNull { it.id !in failedServerIds } ?: option
+                                        val bestServer = candidates.firstOrNull()
+                                            ?: _uiState.value.availableServers.firstOrNull { it.id !in failedServerIds }
+                                            ?: option
                                         playbackStartTimestampMs = System.currentTimeMillis()
                                         withContext(Dispatchers.Main) {
                                             _uiState.update { it.copy(isLoading = false, userError = null, errorMessage = null, selectedServer = bestServer) }
@@ -2578,8 +2645,11 @@ class PlayerViewModel(
                     }
                     streamResult = StreamResult(collectedStreams, collectedSubtitles)
                     val sortedPreloaded = deduplicateAndSortServers(preloadedOptions)
-                    val prefHeight = qualityPreferenceHeight(preferencesRepository.defaultQuality.firstOrNull() ?: "Auto")
-                    val bestPreloaded = sortedPreloaded.maxByOrNull { scoreServerForInitialAutoPlay(it, prefHeight) }
+                    // deduplicateAndSortServers already puts the user's preferred audio
+                    // language first (dubbed PT-BR by default). Do not let a quality-only
+                    // maxBy override that language preference during automatic playback.
+                    val bestPreloaded = sortedPreloaded.firstOrNull { it.healthCategory != ServerHealthCategory.UNWATCHABLE }
+                        ?: sortedPreloaded.firstOrNull()
                     if (bestPreloaded != null) {
                         hasStartedPlayback = true
                         playbackStartTimestampMs = System.currentTimeMillis()
@@ -2699,14 +2769,11 @@ class PlayerViewModel(
                 }
 
                 if (!hasStartedPlayback && _uiState.value.availableServers.isNotEmpty()) {
-                    val prefQualityStr = preferencesRepository.defaultQuality.firstOrNull() ?: "Auto"
-                    val prefHeight = qualityPreferenceHeight(prefQualityStr)
                     val candidates = _uiState.value.availableServers.filter {
                         it.id !in failedServerIds && it.healthCategory != ServerHealthCategory.UNWATCHABLE
                     }
-                    val bestServer = candidates.maxByOrNull {
-                        scoreServerForInitialAutoPlay(it, prefHeight)
-                    } ?: _uiState.value.availableServers.firstOrNull { it.id !in failedServerIds }
+                    val bestServer = candidates.firstOrNull()
+                        ?: _uiState.value.availableServers.firstOrNull { it.id !in failedServerIds }
                     if (bestServer != null) {
                         hasStartedPlayback = true
                         withContext(Dispatchers.Main) {
@@ -4915,7 +4982,15 @@ class PlayerViewModel(
 
     fun selectSubtitle(option: SubtitleOption) {
         try {
-            _uiState.update { it.copy(selectedSubtitle = option) }
+            subtitleSyncJob?.cancel()
+            _uiState.update {
+                it.copy(
+                    selectedSubtitle = option,
+                    subtitleOffsetMs = 0L,
+                    subtitleSyncMessage = null,
+                    subtitleSyncRunning = false
+                )
+            }
             val player = exoPlayer ?: return
 
             if (option.id == "off") {
@@ -5034,6 +5109,18 @@ class PlayerViewModel(
                         android.util.Log.d("PlayerViewModel", "Loaded ${cues.size} subtitle cues for $url")
                         if (cues.isEmpty()) {
                             showToast("Selected subtitle track has no displayable cues")
+                        } else if (_uiState.value.subtitleSyncMode == SubtitleSyncMode.AUTOMATIC &&
+                            _uiState.value.selectedSubtitle.url == url
+                        ) {
+                            // Aguarda o áudio estabilizar antes de rodar a análise automática.
+                            viewModelScope.launch {
+                                delay(1_200L)
+                                if (_uiState.value.selectedSubtitle.url == url &&
+                                    _uiState.value.subtitleSyncMode == SubtitleSyncMode.AUTOMATIC
+                                ) {
+                                    autoSyncSubtitles()
+                                }
+                            }
                         }
                     }
                 } else {
@@ -5074,6 +5161,379 @@ class PlayerViewModel(
         _uiState.update { it.copy(subtitleOffsetMs = 0L) }
         val player = exoPlayer ?: return
         updateSubtitleForPosition(player.currentPosition)
+    }
+
+    fun toggleStats() {
+        val show = !_uiState.value.showStats
+        _uiState.update { it.copy(showStats = show) }
+        if (show) refreshStatsState()
+    }
+
+    fun setUpscaleMode(mode: UpscaleMode) {
+        currentUpscaleMode = mode
+        _uiState.update { it.copy(upscaleMode = mode) }
+        viewModelScope.launch { preferencesRepository.setVideoUpscaleMode(mode.prefValue) }
+        val player = exoPlayer
+        if (player != null && !com.catflix.core.player.upscale.applyUpscaleModeToPlayer(getApplication(), player, mode)) {
+            showToast("Upscaling indisponível neste aparelho")
+            return
+        }
+        showToast("Upscale: ${upscaleModeLabel(mode)}")
+    }
+
+    fun cycleUpscaleMode() {
+        val modes = UpscaleMode.entries
+        val next = modes[(modes.indexOf(currentUpscaleMode) + 1) % modes.size]
+        setUpscaleMode(next)
+    }
+
+    private fun upscaleModeLabel(mode: UpscaleMode): String = when (mode) {
+        UpscaleMode.OFF -> "Desligado"
+        UpscaleMode.BICUBIC -> "Bicúbico"
+        UpscaleMode.LANCZOS3 -> "Lanczos-3"
+        UpscaleMode.SPLINE36 -> "Spline36"
+        UpscaleMode.CAS_SAIMO -> "CAS Saimo"
+        UpscaleMode.FSR -> "FSR 1.0"
+    }
+
+    fun setSubtitleSyncMode(mode: SubtitleSyncMode) {
+        _uiState.update { it.copy(subtitleSyncMode = mode) }
+        viewModelScope.launch {
+            preferencesRepository.setSubtitleSyncMode(if (mode == SubtitleSyncMode.AUTOMATIC) "automatic" else "manual")
+        }
+        if (mode == SubtitleSyncMode.AUTOMATIC && _uiState.value.selectedSubtitle.id != "off") {
+            autoSyncSubtitles()
+        }
+    }
+
+    /**
+     * Sincroniza automaticamente a legenda selecionada comparando os tempos dos
+     * cues com o envelope de energia do áudio (ver [SubtitleSyncEngine]).
+     *
+     * Melhorias em relação à implementação antiga:
+     *  - fallback para legendas ASS/SSA parses pelo parser próprio do app;
+     *  - resolução de segmentos HLS (master + media playlist) com tempo absoluto,
+     *    permitindo analisar streams que o MediaExtractor não abre diretamente;
+     *  - pontuação F1 multi-janela e limite de confiança antes de aplicar o offset;
+     *  - conversão correta do sinal para o renderer de legendas do app
+     *    (`posição + offset`), cancelamento cooperativo e feedback detalhado na UI.
+     */
+    @OptIn(androidx.media3.common.util.UnstableApi::class)
+    fun autoSyncSubtitles() {
+        if (_uiState.value.subtitleSyncRunning) return
+        val selectedSub = _uiState.value.selectedSubtitle
+        val source = activePlaybackSource
+        val player = exoPlayer
+        if (player == null || selectedSub.id == "off") {
+            showToast("Selecione uma legenda antes de sincronizar")
+            return
+        }
+        if (source == null) {
+            _uiState.update { it.copy(subtitleSyncMessage = "Fonte de mídia indisponível para análise") }
+            showToast("Fonte de mídia indisponível para análise")
+            return
+        }
+        subtitleSyncJob?.cancel()
+        subtitleSyncJob = viewModelScope.launch {
+            _uiState.update {
+                it.copy(subtitleSyncRunning = true, subtitleSyncMessage = "Analisando áudio...")
+            }
+            try {
+                val subUrl = selectedSub.url
+                if (subUrl.isNullOrBlank()) {
+                    _uiState.update {
+                        it.copy(subtitleSyncMessage = "Sincronização automática requer legenda externa (.srt/.vtt/.ass)")
+                    }
+                    showToast("Auto-sync disponível para legendas externas")
+                    return@launch
+                }
+
+                val bytes = withContext(Dispatchers.IO) {
+                    downloadSubtitleBytes(subUrl, selectedSub.headers)
+                }
+                if (bytes == null || bytes.isEmpty()) {
+                    _uiState.update { it.copy(subtitleSyncMessage = "Não foi possível baixar a legenda") }
+                    showToast("Não foi possível baixar a legenda")
+                    return@launch
+                }
+
+                var cues = SubtitleSyncEngine.parseCues(bytes, subtitleMimeType(subUrl))
+                if (cues.size < 2) {
+                    val text = CharsetNormalizer.decodeBytes(bytes, selectedSub.language ?: selectedSub.label)
+                    val parsed = if (AssSubtitleParser.isAss(text)) {
+                        AssSubtitleParser.parse(text)
+                    } else {
+                        SubtitleParser.parse(text)
+                    }
+                    cues = parsed.map { SubtitleSyncEngine.TimedCue(it.startMs, it.endMs) }
+                }
+                if (cues.size < 2) {
+                    _uiState.update { it.copy(subtitleSyncMessage = "Sem tempos de legenda legíveis") }
+                    showToast("Sem tempos de legenda legíveis")
+                    return@launch
+                }
+
+                val windowStart = withContext(Dispatchers.Main) {
+                    val pos = player.currentPosition.coerceAtLeast(0L)
+                    val dur = player.duration.takeIf { it > 0L } ?: 0L
+                    if (dur > SUBTITLE_SYNC_WINDOW_MS && pos + SUBTITLE_SYNC_WINDOW_MS > dur) {
+                        (dur - SUBTITLE_SYNC_WINDOW_MS).coerceAtLeast(0L)
+                    } else {
+                        pos
+                    }
+                }
+
+                val segments = withContext(Dispatchers.IO) {
+                    resolveAudioSegments(source.url, source.headers, windowStart, SUBTITLE_SYNC_WINDOW_MS)
+                }
+                if (segments.isEmpty()) {
+                    _uiState.update { it.copy(subtitleSyncMessage = "Fonte de áudio não analisável (HLS/DASH protegido)") }
+                    showToast("Áudio indisponível para sincronização automática")
+                    return@launch
+                }
+
+                val windows = mutableListOf<SubtitleSyncEngine.AudioWindow>()
+                for (segment in segments.take(SUBTITLE_SYNC_MAX_SEGMENTS)) {
+                    ensureActive()
+                    val envelope = audioEnergyAnalyzer.analyze(
+                        uri = Uri.parse(segment.url),
+                        headers = segment.headers,
+                        startMs = segment.startMs,
+                        windowMs = segment.windowMs,
+                        isCancelled = { !isActive }
+                    )
+                    if (envelope != null) {
+                        windows.add(
+                            SubtitleSyncEngine.AudioWindow(
+                                startMs = envelope.startMs,
+                                bucketMs = envelope.bucketMs,
+                                values = envelope.values
+                            )
+                        )
+                    }
+                }
+                if (windows.isEmpty()) {
+                    _uiState.update { it.copy(subtitleSyncMessage = "Áudio sem energia detectável na janela") }
+                    showToast("Áudio sem fala detectável para sincronizar")
+                    return@launch
+                }
+
+                val result = withContext(Dispatchers.Default) {
+                    SubtitleSyncEngine.estimateOffsetMultiWindow(cues, windows)
+                }
+                if (result == null) {
+                    _uiState.update { it.copy(subtitleSyncMessage = "Dados insuficientes para estimar o atraso") }
+                    showToast("Não foi possível estimar o deslocamento")
+                    return@launch
+                }
+
+                // O renderer do app usa effectivePosition = playbackPosition + subtitleOffsetMs,
+                // portanto o sinal do deslocamento estimado (que desloca os cues no tempo) é invertido.
+                val appOffsetMs = (-result.offsetMs).coerceIn(-SUBTITLE_SYNC_MAX_OFFSET_MS, SUBTITLE_SYNC_MAX_OFFSET_MS)
+                val confident = result.bestScore >= SUBTITLE_SYNC_MIN_SCORE &&
+                    result.improvement >= SUBTITLE_SYNC_MIN_IMPROVEMENT
+                if (confident) {
+                    _uiState.update { it.copy(subtitleOffsetMs = appOffsetMs) }
+                    withContext(Dispatchers.Main) {
+                        updateSubtitleForPosition(player.currentPosition)
+                    }
+                }
+                val pctBefore = (result.baselineScore * 100).roundToInt()
+                val pctAfter = (result.bestScore * 100).roundToInt()
+                val direction = when {
+                    appOffsetMs == 0L -> "alinhada"
+                    appOffsetMs > 0 -> "adiantada ${appOffsetMs / 1000.0}s"
+                    else -> "atrasada ${-appOffsetMs / 1000.0}s"
+                }
+                val message = if (confident) {
+                    "Auto-sync: legenda $direction ($pctBefore% → $pctAfter%)"
+                } else {
+                    "Auto-sync: baixa confiança ($pctBefore% → $pctAfter%), offset mantido"
+                }
+                _uiState.update { it.copy(subtitleSyncMessage = message) }
+                showToast(message)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                android.util.Log.w("PlayerViewModel", "autoSyncSubtitles falhou: ${t.message}", t)
+                val message = "Auto-sync indisponível: ${t.message ?: "erro ao analisar áudio"}"
+                _uiState.update { it.copy(subtitleSyncMessage = message) }
+                showToast(message)
+            } finally {
+                _uiState.update { it.copy(subtitleSyncRunning = false) }
+            }
+        }
+    }
+
+    private suspend fun downloadSubtitleBytes(url: String, headers: Map<String, String>): ByteArray? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val (cleanUrl, inlineHeaders) = com.catflix.core.network.PlayerPlaybackNetworking
+                    .extractUrlAndInlineHeaders(url, headers)
+                val builder = Request.Builder()
+                    .url(cleanUrl)
+                    .header("User-Agent", com.catflix.core.network.AppUserAgent.get(getApplication()))
+                inlineHeaders.forEach { (k, v) -> builder.header(k, v) }
+                val response = com.catflix.core.network.PlayerPlaybackNetworking.playbackHttpClient
+                    .newCall(builder.build()).execute()
+                response.use { resp ->
+                    if (!resp.isSuccessful) return@runCatching null
+                    val raw = resp.body?.bytes() ?: return@runCatching null
+                    if (raw.size >= 2 && raw[0] == 0x1f.toByte() && raw[1] == 0x8b.toByte()) {
+                        java.util.zip.GZIPInputStream(java.io.ByteArrayInputStream(raw)).use { it.readBytes() }
+                    } else {
+                        raw
+                    }
+                }
+            }.getOrNull()
+        }
+
+    private fun subtitleMimeType(url: String?): String {
+        val lower = url?.substringBefore('?')?.lowercase().orEmpty()
+        return when {
+            lower.endsWith(".vtt") -> MimeTypes.TEXT_VTT
+            lower.endsWith(".ass") || lower.endsWith(".ssa") -> MimeTypes.TEXT_SSA
+            lower.endsWith(".ttml") || lower.endsWith(".dfxp") -> MimeTypes.APPLICATION_TTML
+            else -> MimeTypes.APPLICATION_SUBRIP
+        }
+    }
+
+    private data class AudioSegment(
+        val url: String,
+        val headers: Map<String, String>,
+        val startMs: Long,
+        val windowMs: Long
+    )
+
+    /**
+     * Para fontes progressivas retorna a própria URL. Para HLS, resolve o playlist
+     * (master → variante → segmentos) e devolve os trechos que cobrem a janela de
+     * análise com seus tempos absolutos, permitindo extrair o envelope de áudio
+     * mesmo quando o MediaExtractor não consegue abrir o manifesto.
+     */
+    private suspend fun resolveAudioSegments(
+        streamUrl: String,
+        headers: Map<String, String>,
+        windowStartMs: Long,
+        windowMs: Long
+    ): List<AudioSegment> = withContext(Dispatchers.IO) {
+        runCatching {
+            val (cleanUrl, inlineHeaders) = com.catflix.core.network.PlayerPlaybackNetworking
+                .extractUrlAndInlineHeaders(streamUrl, headers)
+            if (!cleanUrl.substringBefore('?').contains(".m3u8", ignoreCase = true)) {
+                return@runCatching listOf(
+                    AudioSegment(cleanUrl, inlineHeaders, windowStartMs, windowMs)
+                )
+            }
+
+            fun fetchPlaylist(url: String, hdrs: Map<String, String>): String? {
+                val builder = Request.Builder()
+                    .url(url)
+                    .header("User-Agent", com.catflix.core.network.AppUserAgent.get(getApplication()))
+                hdrs.forEach { (k, v) -> builder.header(k, v) }
+                return com.catflix.core.network.PlayerPlaybackNetworking.playbackHttpClient
+                    .newCall(builder.build()).execute().use { resp ->
+                        if (!resp.isSuccessful) null else resp.body?.string()
+                    }
+            }
+
+            fun resolveUri(base: String, ref: String): String = runCatching {
+                java.net.URL(java.net.URL(base), ref).toString()
+            }.getOrDefault(ref)
+
+            var playlistUrl = cleanUrl
+            var playlist = fetchPlaylist(playlistUrl, inlineHeaders) ?: return@runCatching emptyList<AudioSegment>()
+            if (!playlist.contains("#EXTM3U")) return@runCatching emptyList()
+
+            // Master playlist → escolhe a variante com maior bitrate até 5 Mbps (boa qualidade, análise rápida)
+            if (playlist.contains("#EXT-X-STREAM-INF")) {
+                val lines = playlist.lineSequence().map { it.trim() }.toList()
+                var bestBandwidth = -1
+                var bestVariant: String? = null
+                for (i in lines.indices) {
+                    if (!lines[i].startsWith("#EXT-X-STREAM-INF")) continue
+                    val bw = Regex("""BANDWIDTH=(\d+)""").find(lines[i])?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+                    val uri = lines.drop(i + 1).firstOrNull { it.isNotEmpty() && !it.startsWith("#") } ?: continue
+                    if (bw <= 5_000_000 && bw > bestBandwidth) {
+                        bestBandwidth = bw
+                        bestVariant = uri
+                    }
+                }
+                val variant = bestVariant ?: lines.firstOrNull { it.isNotEmpty() && !it.startsWith("#") }
+                    ?: return@runCatching emptyList()
+                playlistUrl = resolveUri(playlistUrl, variant)
+                playlist = fetchPlaylist(playlistUrl, inlineHeaders) ?: return@runCatching emptyList()
+                if (!playlist.contains("#EXTM3U")) return@runCatching emptyList()
+            }
+
+            // Media playlist → mapeia cada segmento ao intervalo absoluto via soma de #EXTINF
+            val segments = mutableListOf<AudioSegment>()
+            var cursorMs = 0L
+            var extInfSec = 0.0
+            val windowEndMs = windowStartMs + windowMs
+            for (rawLine in playlist.lineSequence()) {
+                val line = rawLine.trim()
+                when {
+                    line.startsWith("#EXTINF:") -> {
+                        extInfSec = line.substringAfter(':').substringBefore(',').toDoubleOrNull() ?: 0.0
+                    }
+                    line.isEmpty() || line.startsWith("#") -> Unit
+                    else -> {
+                        val durationMs = (extInfSec * 1000.0).toLong()
+                        val segmentStartMs = cursorMs
+                        cursorMs += durationMs
+                        extInfSec = 0.0
+                        if (durationMs < 500L || durationMs > 60_000L) continue
+                        if (segmentStartMs + durationMs < windowStartMs) continue
+                        if (segmentStartMs > windowEndMs) break
+                        segments.add(
+                            AudioSegment(
+                                url = resolveUri(playlistUrl, line),
+                                headers = inlineHeaders,
+                                startMs = segmentStartMs,
+                                windowMs = durationMs
+                            )
+                        )
+                    }
+                }
+            }
+            segments
+        }.onFailure {
+            android.util.Log.w("PlayerViewModel", "resolveAudioSegments falhou: ${it.message}")
+        }.getOrDefault(emptyList())
+    }
+
+    private fun refreshStatsState() {
+        val player = exoPlayer ?: return
+        val video = player.videoFormat
+        val audio = player.audioFormat
+        val counters = player.videoDecoderCounters?.apply { ensureUpdated() }
+        val dropped = counters?.droppedBufferCount ?: 0
+        val rendered = counters?.renderedOutputBufferCount ?: 0
+        val display = com.catflix.core.player.upscale.physicalDisplaySize(getApplication())
+        val bitrateKbps = ((video?.bitrate ?: 0).toLong() + (audio?.bitrate ?: 0).toLong())
+            .let { (it / 1000L).toInt() }
+        val ui = _uiState.value
+        _statsState.value = PlayerStatsState(
+            videoWidth = video?.width ?: 0,
+            videoHeight = video?.height ?: 0,
+            surfaceWidth = display.width,
+            surfaceHeight = display.height,
+            frameRate = video?.frameRate ?: 0f,
+            videoCodec = video?.codecs ?: video?.sampleMimeType?.substringAfterLast('/')?.uppercase(),
+            audioCodec = audio?.codecs ?: audio?.sampleMimeType?.substringAfterLast('/')?.uppercase(),
+            audioLanguage = audio?.language,
+            audioChannels = audio?.channelCount ?: 0,
+            audioSampleRate = audio?.sampleRate ?: 0,
+            bitrateKbps = bitrateKbps,
+            bufferDurationMs = (player.bufferedPosition - player.currentPosition).coerceAtLeast(0L),
+            droppedFrames = dropped,
+            totalFrames = rendered + dropped,
+            downloadSpeedBytesPerSec = ui.p2pDownloadSpeed,
+            isP2pStream = ui.isP2pStream,
+            p2pPeers = ui.p2pPeers,
+            p2pSeeds = ui.p2pSeeds
+        )
     }
 
     fun setSubtitleSize(sizeSp: Int) {
@@ -5613,6 +6073,10 @@ class PlayerViewModel(
                     val pos = player.currentPosition.coerceAtLeast(0L)
                     val isBuffering = _uiState.value.isBuffering || player.playbackState == Player.STATE_BUFFERING
                     val nowMs = System.currentTimeMillis()
+                    if (_uiState.value.showStats && nowMs - lastStatsUpdateMs >= 500L) {
+                        lastStatsUpdateMs = nowMs
+                        refreshStatsState()
+                    }
 
                     if (_uiState.value.smartFailoverEnabled && isBuffering && !_uiState.value.isLoading) {
                         continuousPlayTimeMs = 0L

@@ -82,21 +82,25 @@ fun buildUpscaleEffects(
  * ignorada — o vídeo continua tocando na resolução original em vez de quebrar.
  */
 @UnstableApi
-fun applyUpscaleToPlayer(context: Context, player: ExoPlayer) {
-    val mode = runCatching {
-        UpscaleMode.fromPreference(
-            kotlinx.coroutines.runBlocking {
-                com.catflix.data.preferences.PreferencesRepository
-                    .getInstance(context)
-                    .videoUpscaleMode
-                    .first()
-            }
-        )
-    }.getOrDefault(UpscaleMode.OFF)
+fun readUpscaleMode(context: Context): UpscaleMode = runCatching {
+    UpscaleMode.fromPreference(
+        kotlinx.coroutines.runBlocking {
+            com.catflix.data.preferences.PreferencesRepository
+                .getInstance(context)
+                .videoUpscaleMode
+                .first()
+        }
+    )
+}.getOrDefault(UpscaleMode.OFF)
 
-    if (!mode.isEnabled) return
-
-    runCatching {
+/**
+ * Aplica [mode] diretamente ao [player], permitindo alternar o algoritmo sem
+ * recriar o player. Retorna `true` quando os efeitos foram aplicados (ou
+ * removidos, no caso de [UpscaleMode.OFF]) com sucesso.
+ */
+@UnstableApi
+fun applyUpscaleModeToPlayer(context: Context, player: ExoPlayer, mode: UpscaleMode): Boolean {
+    return runCatching {
         val display = physicalDisplaySize(context)
         player.setVideoEffects(
             buildUpscaleEffects(
@@ -105,8 +109,16 @@ fun applyUpscaleToPlayer(context: Context, player: ExoPlayer) {
                 targetHeight = display.height
             )
         )
-        android.util.Log.i("Upscale", "Ativo: ${mode.prefValue} -> ${display.width}x${display.height}")
+        android.util.Log.i("Upscale", "Modo: ${mode.prefValue} -> ${display.width}x${display.height}")
+        true
     }.onFailure {
         android.util.Log.w("Upscale", "Upscaling indisponível: ${it.message}")
-    }
+    }.getOrDefault(false)
+}
+
+@UnstableApi
+fun applyUpscaleToPlayer(context: Context, player: ExoPlayer) {
+    val mode = readUpscaleMode(context)
+    if (!mode.isEnabled) return
+    applyUpscaleModeToPlayer(context, player, mode)
 }

@@ -1,5 +1,60 @@
 # Changelog
 
+## [0.3.16] - 2026-12-30
+
+### Corrigido e melhorado
+- Bump versionCode to 37 and versionName to 0.3.16
+- Various improvements and bug fixes across the app
+
+## [0.3.15] - 2026-12-30
+
+### Corrigido e melhorado
+- Ajustado o filtro da seção **"Maratonando"** para incluir séries cujos episódios foram marcados como assistidos (`isCompleted = true`), promovendo também automaticamente o status da watchlist para `"WATCHING"` ao iniciar episódios de uma série.
+
+## [0.3.14] - 2026-12-30
+
+### Corrigido e melhorado
+- Adicionadas 5 cores distintas e vibrantes para as ações da tela de detalhes: Laranja para "Assistindo", Azul celeste para "Minha lista", Roxo para "Em playlist", Verde esmeralda para "Assistido" e Rosa/Vermelho para "Favorito".
+
+## [0.3.13] - 2026-12-30
+
+### Corrigido e melhorado
+- Fixada a altura da seção de episódios no carrossel (`LazyRow` e cards) em exatas 3 linhas quando colapsada e trancada na altura máxima da sinopse expandida (`HorizSummaryExpandedLines`) assim que qualquer card é expandido. Isso elimina o efeito de salto e evita que a seção de trailers abaixo se desloque ao rolar o carrossel horizontalmente.
+
+## [0.3.12] - 2026-12-30
+
+### Corrigido e melhorado
+- Ajustada a altura fixa das sinopses no modo carrossel para 3 linhas quando colapsadas, expandindo para uma altura uniforme em todo o *shelf* ao expandir (evitando efeito de salto ao rolar para o lado).
+- Corrigido o cálculo de estados de séries para considerar apenas episódios finalizados (`isFinished`), garantindo que a remoção do progresso retorne corretamente para o estado "Não assistido" e permitindo transições corretas nos 3 estados.
+
+## [0.3.11] - 2026-12-30
+
+### Corrigido e melhorado
+- Corrigida a expansão de sinopses no modo carrossel de episódios para exibir o texto completo sem limite de linhas.
+- Ajustados os rótulos de estado de séries (Não assistido, Assistindo, Assistido) e reformulado o pop-up de toque longo (longpress) utilizando o design frosted-glass (`VelvetAlertDialog`).
+- A seção de séries em acompanhamento na Home foi renomeada para **"Maratonando"** e agora agrega corretamente tanto itens da watchlist quanto histórico ativo de reprodução de séries.
+
+## [0.3.10] - 2026-12-30
+
+### Corrigido e melhorado
+- Traduzido "Want to watch" para "Quero ver" em português do Brasil.
+- No modo carrossel de episódios, clicar na sinopse de um episódio de série agora expande o texto completo.
+- Botão de marcar como assistido para séries ganhou 3 estados (não assistido -> assistindo -> assistido) baseados na contagem de episódios vistos, com suporte a longpress para transição interativa (com restrição correta quando 0 episódios foram vistos).
+- Adicionada a seção "Assistindo" para séries em acompanhamento na tela inicial, logo abaixo de "Continuar assistindo".
+
+## [0.3.9] - 2026-12-30
+
+### Corrigido e melhorado
+- Título, sinopse/detalhes e botões de ação do hero banner na tela inicial (Home) agora aparecem centralizados.
+
+## [0.3.8] - 2026-12-29
+
+### Corrigido e melhorado
+- Atualização IPTV agora trata falhas de parsing, rede e banco por fonte sem deixar exceções escaparem do fluxo da tela; erros inesperados são exibidos no estado da tela e registrados no log. Downloads de fontes também têm limite de tamanho para reduzir risco de esgotar a memória.
+- O botão de séries agora completa todos os episódios com um toque quando a série está em andamento e limpa todos quando já está concluída. Long press abre ações para marcar ou desmarcar todos.
+- Reprodução automática respeita a ordenação de idioma dublado/original também nas fontes pré-carregadas e aguarda brevemente mais resultados quando a preferência é dublado, sem deixar a pontuação de qualidade ignorar a preferência de áudio.
+- Lista de canais ao vivo ganhou linhas em estilo de guia IPTV, com numeração, destaque do canal atual e melhor leitura da programação; o player inicia com menos espera e mantém buffer de recuperação maior.
+
 ## 0.3.6
 
 - **Regra de versionamento atualizada:** especificada formalmente a regra de que o 3º número da versão (`versionName`) pode ir até 99 de forma contínua (ex.: `0.3.9` → `0.3.10` ... `0.3.99`) antes de subir o número do meio.

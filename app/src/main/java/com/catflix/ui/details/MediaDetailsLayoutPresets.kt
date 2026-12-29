@@ -487,12 +487,9 @@ fun KeyArtStageHeroCaption(
 @Composable
 private fun ClampedHookSynopsis(
     synopsis: String?,
-    centered: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (synopsis.isNullOrBlank()) return
-    val reduceMotion = LocalReduceMotion.current
-    var expanded by remember(synopsis) { mutableStateOf(false) }
     Text(
         text = synopsis,
         style = AppTypography.bodyMedium.copy(
@@ -500,14 +497,8 @@ private fun ClampedHookSynopsis(
             lineHeight = 19.sp,
             color = TextWhite72
         ),
-        textAlign = if (centered) TextAlign.Center else TextAlign.Start,
-        maxLines = if (expanded) Int.MAX_VALUE else 2,
-        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Start,
         modifier = modifier
-            .animateContentSize(
-                animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.86f, stiffness = 380f)
-            )
-            .pressable(scaleDown = 0.97f, role = Role.Button, onClick = { expanded = !expanded })
     )
 }
 
@@ -533,6 +524,7 @@ fun MediaDetailsPresetBlock(
     onWatchlist: () -> Unit,
     onToggleFavorite: () -> Unit,
     onToggleWatched: () -> Unit,
+    onLongPressWatched: (() -> Unit)? = null,
     onDownload: () -> Unit,
     alphaProvider: () -> Float,
     downloadLabel: String? = null,
@@ -566,9 +558,14 @@ fun MediaDetailsPresetBlock(
     )
     val saveIcon = if (isInWatchlist) Icons.Outlined.Check else LucideIcons.Bookmark
     val favoriteIcon = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder
-    val watchedIcon = if (isWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle
+    val watchedIcon = if (isWatched) Icons.Filled.CheckCircle else if (isWatchingState) LucideIcons.EyeWatching else Icons.Outlined.CheckCircle
     // "Minha lista" is active once the title sits in the watchlist or in any playlist.
     val isListActive = isInWatchlist || isInPlaylist
+    val isWatchedOrWatching = isWatched || isWatchingState
+
+    val listActiveColor = if (isInPlaylist && !isInWatchlist) Color(0xFFC084FC) else Color(0xFF38BDF8)
+    val favoriteActiveColor = Color(0xFFF43F5E)
+    val watchedActiveColor = if (isWatched) Color(0xFF34D399) else if (isWatchingState) Color(0xFFFB923C) else Color(0xFF34D399)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -635,16 +632,15 @@ fun MediaDetailsPresetBlock(
                 }
                 GhostActionRow(
                     actions = buildList {
-                        add(GhostActionSpec(saveIcon, saveLabel, isListActive, onWatchlist, activeColor = Color(0xFF7DD3FC)))
-                        add(GhostActionSpec(favoriteIcon, favoriteLabel, isFavorite, onToggleFavorite, activeColor = Color(0xFFE50914)))
+                        add(GhostActionSpec(saveIcon, saveLabel, isListActive, onWatchlist, activeColor = listActiveColor))
+                        add(GhostActionSpec(favoriteIcon, favoriteLabel, isFavorite, onToggleFavorite, activeColor = favoriteActiveColor))
                         if (!isLiveTv) {
-                            add(GhostActionSpec(watchedIcon, watchedText, isWatched, onToggleWatched, activeColor = Color(0xFF7EE2A8)))
+                            add(GhostActionSpec(watchedIcon, watchedText, isWatchedOrWatching, onToggleWatched, onLongClick = onLongPressWatched, activeColor = watchedActiveColor))
                         }
                     }
                 )
                 ClampedHookSynopsis(
                     synopsis = detail.synopsis.orEmpty(),
-                    centered = true,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp)
@@ -747,10 +743,10 @@ fun MediaDetailsPresetBlock(
                         .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    InlineUtilityCell(saveIcon, saveLabel, isListActive, onWatchlist, Modifier.weight(1f), activeColor = Color(0xFF7DD3FC))
-                    InlineUtilityCell(favoriteIcon, favoriteLabel, isFavorite, onToggleFavorite, Modifier.weight(1f), activeColor = Color(0xFFE50914))
+                    InlineUtilityCell(saveIcon, saveLabel, isListActive, onWatchlist, Modifier.weight(1f), activeColor = listActiveColor)
+                    InlineUtilityCell(favoriteIcon, favoriteLabel, isFavorite, onToggleFavorite, Modifier.weight(1f), activeColor = favoriteActiveColor)
                     if (!isLiveTv) {
-                        InlineUtilityCell(watchedIcon, watchedText, isWatched, onToggleWatched, Modifier.weight(1f), activeColor = Color(0xFF7EE2A8))
+                        InlineUtilityCell(watchedIcon, watchedText, isWatchedOrWatching, onToggleWatched, Modifier.weight(1f), activeColor = watchedActiveColor)
                     }
                 }
                 ClampedHookSynopsis(synopsis = detail.synopsis.orEmpty(), modifier = Modifier.fillMaxWidth())
@@ -816,10 +812,10 @@ fun MediaDetailsPresetBlock(
                 }
                 GhostActionRow(
                     actions = buildList {
-                        add(GhostActionSpec(saveIcon, saveLabel, isListActive, onWatchlist, activeColor = Color(0xFF7DD3FC)))
-                        add(GhostActionSpec(favoriteIcon, favoriteLabel, isFavorite, onToggleFavorite, activeColor = Color(0xFFE50914)))
+                        add(GhostActionSpec(saveIcon, saveLabel, isListActive, onWatchlist, activeColor = listActiveColor))
+                        add(GhostActionSpec(favoriteIcon, favoriteLabel, isFavorite, onToggleFavorite, activeColor = favoriteActiveColor))
                         if (!isLiveTv) {
-                            add(GhostActionSpec(watchedIcon, watchedText, isWatched, onToggleWatched, activeColor = Color(0xFF7EE2A8)))
+                            add(GhostActionSpec(watchedIcon, watchedText, isWatchedOrWatching, onToggleWatched, onLongClick = onLongPressWatched, activeColor = watchedActiveColor))
                         }
                     }
                 )
@@ -857,16 +853,15 @@ fun MediaDetailsPresetBlock(
                 }
                 GhostActionRow(
                     actions = buildList {
-                        add(GhostActionSpec(saveIcon, saveLabel, isListActive, onWatchlist, activeColor = Color(0xFF7DD3FC)))
-                        add(GhostActionSpec(favoriteIcon, favoriteLabel, isFavorite, onToggleFavorite, activeColor = Color(0xFFE50914)))
+                        add(GhostActionSpec(saveIcon, saveLabel, isListActive, onWatchlist, activeColor = listActiveColor))
+                        add(GhostActionSpec(favoriteIcon, favoriteLabel, isFavorite, onToggleFavorite, activeColor = favoriteActiveColor))
                         if (!isLiveTv) {
-                            add(GhostActionSpec(watchedIcon, watchedText, isWatched, onToggleWatched, activeColor = Color(0xFF7EE2A8)))
+                            add(GhostActionSpec(watchedIcon, watchedText, isWatchedOrWatching, onToggleWatched, onLongClick = onLongPressWatched, activeColor = watchedActiveColor))
                         }
                     }
                 )
                 ClampedHookSynopsis(
                     synopsis = detail.synopsis.orEmpty(),
-                    centered = true,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp)
@@ -883,6 +878,7 @@ private data class GhostActionSpec(
     val label: String,
     val isActive: Boolean,
     val onClick: () -> Unit,
+    val onLongClick: (() -> Unit)? = null,
     val showDot: Boolean = false,
     val activeColor: Color = Color.White
 )
@@ -918,6 +914,7 @@ private fun GhostActionRow(actions: List<GhostActionSpec>) {
                     .clip(RoundedCornerShape(10.dp))
                     .pressable(
                         onClick = action.onClick,
+                        onLongClick = action.onLongClick,
                         role = Role.Button,
                         onClickLabel = action.label,
                         interactionSource = interactionSource
