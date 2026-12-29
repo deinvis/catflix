@@ -44,7 +44,6 @@ val defaultAvatarPresets = listOf(
     ProfileAvatarPreset("bagi_1", "Bagi 1"),
     ProfileAvatarPreset("bagi_2", "Bagi 2"),
     ProfileAvatarPreset("nath_1", "Nath 1"),
-    ProfileAvatarPreset("nath_2", "Nath 2"),
     ProfileAvatarPreset("lipe_1", "Lipe 1"),
     ProfileAvatarPreset("lipe_2", "Lipe 2"),
     ProfileAvatarPreset("davis_1", "Davis 1"),
