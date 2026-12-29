@@ -86,7 +86,10 @@ import androidx.compose.foundation.shape.CircleShape
 import android.net.ConnectivityManager
 import android.os.PowerManager
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Brush
 import com.catflix.ui.icons.LucideIcons
+import com.catflix.domain.watch.WatchState
+import com.catflix.domain.watch.WatchStateResolver
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.VolumeMute
@@ -497,6 +500,7 @@ fun MediaDetailsScreen(
     var isTrailerPlaybackActive by remember { mutableStateOf(false) }
     var isBackdropTrailerEnabled by remember(mediaId) { mutableStateOf(true) }
     var hasTrailerFailed by remember(mediaId) { mutableStateOf(false) }
+    val artOverride by viewModel.artworkOverride.collectAsState()
 
     LaunchedEffect(mediaId, selectedSeason) {
         selectedChunkIndex = 0
@@ -599,17 +603,44 @@ fun MediaDetailsScreen(
                         it.isCompleted || (it.durationMs > 0 && it.currentPositionMs >= it.durationMs * 0.9)
                     } == true
                     val releasedEps = remember(detail.episodes) { detail.episodes.filter { it.seasonNumber > 0 } }
-                    val isSeriesWatched = isTv && releasedEps.isNotEmpty() && releasedEps.all { ep ->
-                        val progress = episodePlaybackMap[ep.seasonNumber to ep.episodeNumber]
-                        progress?.isCompleted == true ||
-                            (progress != null && progress.durationMs > 0 && progress.currentPositionMs >= progress.durationMs * 0.9f)
+                    val episodeProgress by remember {
+                        derivedStateOf {
+                            episodePlaybackMap.mapValues { (_, entity) ->
+                                WatchStateResolver.Progress(
+                                    currentPositionMs = entity.currentPositionMs,
+                                    durationMs = entity.durationMs,
+                                    isCompleted = entity.isCompleted
+                                )
+                            }
+                        }
                     }
-                    val isSeriesInProgress = isTv && !isSeriesWatched && releasedEps.any { ep ->
-                        val progress = episodePlaybackMap[ep.seasonNumber to ep.episodeNumber]
-                        progress?.isCompleted == true || (progress != null && progress.durationMs > 0 && progress.currentPositionMs > 0)
+                    val seriesWatchState = remember(releasedEps, episodeProgress) {
+                        WatchStateResolver.resolveSeriesState(
+                            seasonEpisodes = releasedEps.map { it.seasonNumber to it.episodeNumber },
+                            episodeProgress = episodeProgress
+                        )
                     }
-                    val isTitleWatched = if (isTv) isSeriesWatched else isMovieWatched
+                    val movieWatchState = remember(latestPlayback) {
+                        WatchStateResolver.resolveMovieState(
+                            latestPlayback?.let {
+                                WatchStateResolver.Progress(
+                                    currentPositionMs = it.currentPositionMs,
+                                    durationMs = it.durationMs,
+                                    isCompleted = it.isCompleted
+                                )
+                            }
+                        )
+                    }
+                    // Movies: "WATCHING" is internal-only (continue watching). The user never sets it;
+                    // they can only mark watched or clear an in-progress movie.
+                    val movieDisplayWatchState = if (movieWatchState == WatchState.WATCHING) WatchState.NOT_WATCHED else movieWatchState
+                    val watchState = if (isTv) seriesWatchState else movieDisplayWatchState
+                    val isSeriesWatched = seriesWatchState == WatchState.WATCHED
+                    val isSeriesInProgress = seriesWatchState == WatchState.WATCHING
+                    val isTitleWatched = watchState == WatchState.WATCHED
+                    val isMovieInProgress = !isTv && movieWatchState == WatchState.WATCHING
                     val seriesWatchLabelRes = when {
+                        !isTv && isMovieInProgress -> R.string.details_mark_unwatched
                         !isTv -> if (isTitleWatched) R.string.details_mark_unwatched else R.string.details_mark_watched
                         isTitleWatched -> R.string.details_mark_unwatched
                         isSeriesInProgress -> R.string.library_status_watching
@@ -618,14 +649,28 @@ fun MediaDetailsScreen(
                     var seriesConfirmAction by remember { mutableStateOf<SeriesConfirmAction?>(null) }
                     val onToggleTitleWatched: () -> Unit = {
                         if (isTv) {
-                            if (isTitleWatched) {
-                                seriesConfirmAction = SeriesConfirmAction.UNMARK_ALL
-                            } else {
-                                seriesConfirmAction = SeriesConfirmAction.MARK_ALL
+                            when (seriesWatchState) {
+                                WatchState.WATCHED -> seriesConfirmAction = SeriesConfirmAction.UNMARK_ALL
+                                WatchState.WATCHING -> seriesConfirmAction = SeriesConfirmAction.MARK_ALL
+                                WatchState.NOT_WATCHED -> {
+                                    viewModel.markAllEpisodesWatched(detail, true)
+                                    snackbarController.show(
+                                        message = "Série marcada como assistida",
+                                        actionLabel = "Desfazer",
+                                        onAction = { viewModel.markAllEpisodesWatched(detail, false) }
+                                    )
+                                }
                             }
                         } else {
-                            viewModel.toggleTitleWatched(detail, isTitleWatched) { msg -> snackbarController.show(msg) }
+                            // Movies never expose "watching" as a user state: tapping clears an in-progress
+                            // movie (removes it from Continue Watching) or toggles watched.
+                            viewModel.toggleTitleWatched(detail, isTitleWatched || isMovieInProgress) { msg -> snackbarController.show(msg) }
                         }
+                    }
+                    val onLongPressTitleWatched: (() -> Unit)? = if (isTv && seriesWatchState == WatchState.WATCHING) {
+                        { seriesConfirmAction = SeriesConfirmAction.UNMARK_ALL }
+                    } else {
+                        null
                     }
                     val onToggleFavoriteAction: () -> Unit = {
                         val willFavorite = !isFavorite
@@ -723,8 +768,11 @@ fun MediaDetailsScreen(
                         val areTabletOverlaysClosed = !showTrailerDialog &&
                             !isTrailerOverlayMounted &&
                             castDialogState is CastDialogState.Hidden
+                        // Uma banner personalizado não deve ser coberto pelo trailer ambiente.
+                        val hasCustomBackdrop = artOverride?.backdropUrl != null
                         val canPlayAmbientTrailer = !hasTrailerFailed &&
                             isBackdropTrailerEnabled &&
+                            !hasCustomBackdrop &&
                             !detail.trailerUrl.isNullOrBlank() &&
                             !isMetered &&
                             !isPowerSaver &&
@@ -788,8 +836,8 @@ fun MediaDetailsScreen(
                                     } else null
                                     DetailsBackdropHero(
                                         backdropUrl = detail.backdropUrl ?: detail.posterUrl,
-                                        posterUrl = if (isKeyArtStageTablet) (detail.posterUrl ?: detail.backdropUrl) else null,
-                                        showBackdropLayer = !isKeyArtStageTablet || isKeyArtTabletTrailerExpanded,
+                                         posterUrl = if (isKeyArtStageTablet) (detail.posterUrl ?: detail.backdropUrl) else null,
+                                         showBackdropLayer = (!isKeyArtStageTablet || isKeyArtTabletTrailerExpanded),
                                         logoUrl = detail.logoUrl,
                                         title = detail.title,
                                         titleForFallback = if (isKeyArtStageTablet) null else detail.title,
@@ -887,6 +935,7 @@ fun MediaDetailsScreen(
                                                     isInPlaylist = isInPlaylist,
                                                     isFavorite = isFavorite,
                                                     isWatched = isTitleWatched,
+                                                    seriesWatchState = seriesWatchState,
                                                     downloads = downloads,
                                                     hasStreamEngine = hasAnyStreamProviders,
                                                     onPlay = { handlePlayRequest(detail, targetEpisodeForPlay) },
@@ -1105,7 +1154,7 @@ fun MediaDetailsScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     MediaDetailsGlassIconButton(
-                                        icon = Icons.Outlined.Image,
+                                        icon = Icons.Outlined.Brush,
                                         contentDescription = "Personalizar capa e banner",
                                         onClick = {
                                             viewModel.loadArtworkImages()
@@ -1152,8 +1201,11 @@ fun MediaDetailsScreen(
                         val areOverlaysClosed = !showTrailerDialog &&
                             !isTrailerOverlayMounted &&
                             castDialogState is CastDialogState.Hidden
+                        // Uma banner personalizado não deve ser coberto pelo trailer ambiente.
+                        val hasCustomBackdrop = artOverride?.backdropUrl != null
                         val canPlayAmbientTrailer = !hasTrailerFailed &&
                             isBackdropTrailerEnabled &&
+                            !hasCustomBackdrop &&
                             !detail.trailerUrl.isNullOrBlank() &&
                             !isMetered &&
                             !isPowerSaver &&
@@ -1164,6 +1216,7 @@ fun MediaDetailsScreen(
                         val phoneKeyArtTrailerHeight = (statusBarInset + barContentHeight + 196.dp).coerceAtLeast(276.dp)
                         val isKeyArtTrailerTarget = isKeyArtStage &&
                             !hasTrailerFailed &&
+                            !hasCustomBackdrop &&
                             isBackdropTrailerEnabled &&
                             !detail.trailerUrl.isNullOrBlank() &&
                             !isMetered &&
@@ -1306,8 +1359,8 @@ fun MediaDetailsScreen(
                                 ) {
                                     DetailsBackdropHero(
                                         backdropUrl = detail.backdropUrl ?: detail.posterUrl,
-                                        posterUrl = if (isKeyArtStage) (detail.posterUrl ?: detail.backdropUrl) else null,
-                                        showBackdropLayer = !isKeyArtStage || isKeyArtHeroExpandedForTrailer,
+                                         posterUrl = if (isKeyArtStage) (detail.posterUrl ?: detail.backdropUrl) else null,
+                                         showBackdropLayer = (!isKeyArtStage || isKeyArtHeroExpandedForTrailer),
                                         logoUrl = detail.logoUrl,
                                         title = detail.title,
                                         titleForFallback = if (isKeyArtStage) null else detail.title,
@@ -1441,6 +1494,7 @@ fun MediaDetailsScreen(
                                                         isInPlaylist = isInPlaylist,
                                                         isFavorite = isFavorite,
                                                         isWatched = isTitleWatched,
+                                                        seriesWatchState = seriesWatchState,
                                                         downloads = downloads,
                                                         hasStreamEngine = hasAnyStreamProviders,
                                                         onPlay = { handlePlayRequest(detail, targetEpisodeForPlay) },
@@ -1813,7 +1867,7 @@ fun MediaDetailsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 MediaDetailsGlassIconButton(
-                                        icon = Icons.Outlined.Image,
+                                        icon = Icons.Outlined.Brush,
                                         contentDescription = "Personalizar capa e banner",
                                         onClick = {
                                             viewModel.loadArtworkImages()
@@ -2118,11 +2172,9 @@ fun MediaDetailsScreen(
             }
         )
 
-        // Full Trailer Interactive In-Window Overlay
         if (showArtworkSheet && successDetail != null) {
             val posterOpts by viewModel.artworkPosterOptions.collectAsState()
             val backdropOpts by viewModel.artworkBackdropOptions.collectAsState()
-            val artOverride by viewModel.artworkOverride.collectAsState()
             val isArtLoading by viewModel.isArtworkLoading.collectAsState()
 
             ArtworkOverrideSheet(
@@ -2680,7 +2732,7 @@ private fun DetailsBackdropHero(
         (configuration.screenHeightDp * 0.38f).coerceIn(240f, 340f).dp
     }
 
-    val baseArtworkUrl = posterUrl?.takeIf { it.isNotBlank() } ?: backdropUrl?.takeIf { it.isNotBlank() }
+    val baseArtworkUrl = backdropUrl?.takeIf { it.isNotBlank() } ?: posterUrl?.takeIf { it.isNotBlank() }
     val overlayBackdropUrl = backdropUrl?.takeIf { it.isNotBlank() && it != baseArtworkUrl }
     var isOverlayBackdropLoaded by remember(overlayBackdropUrl) { mutableStateOf(false) }
     val backdropLayerAlpha by animateFloatAsState(
@@ -3388,6 +3440,7 @@ private fun DetailsActionBlock(
     isInPlaylist: Boolean = false,
     isFavorite: Boolean = false,
     isWatched: Boolean = false,
+    seriesWatchState: com.catflix.domain.watch.WatchState? = null,
     downloads: List<DownloadItem> = emptyList(),
     hasStreamEngine: Boolean = true,
     onPlay: () -> Unit,
@@ -3510,9 +3563,9 @@ private fun DetailsActionBlock(
         val watchlistIcon = if (isInWatchlist) Icons.Outlined.Check else LucideIcons.Bookmark
         val favoriteIcon = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder
         val watchedIcon = when {
-            isWatched -> Icons.Filled.CheckCircle
-            resolvedActions.isWatchingState -> Icons.Outlined.CheckCircle
-            else -> Icons.Outlined.CheckCircle
+            isWatched -> LucideIcons.EyeFilled
+            seriesWatchState == WatchState.WATCHING -> LucideIcons.EyeWatching
+            else -> LucideIcons.Eye
         }
         // "Minha lista" opens the unified sheet (watchlist categories + add to playlist).
         val isListActive = isInWatchlist || isInPlaylist

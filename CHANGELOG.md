@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.3.6
+
+- **Regra de versionamento atualizada:** especificada formalmente a regra de que o 3º número da versão (`versionName`) pode ir até 99 de forma contínua (ex.: `0.3.9` → `0.3.10` ... `0.3.99`) antes de subir o número do meio.
+
+## 0.3.5
+
+- **Correção na personalização de imagens (capa vs banner):** corrigido o comportamento do personalizador de imagens na tela de detalhes. A escolha de capa (poster) agora afeta corretamente a capa, enquanto o banner (backdrop) permanece como a imagem de fundo do hero banner na tela de detalhes.
+
+## 0.3.4
+
+- **Ícone de lista no hero banner:** o ícone de tique (checkmark) indicando que o título já está na watchlist no hero banner da home foi alterado de vermelho para azul (`#7DD3FC`), mantendo consistência com o restante da interface.
+
+## 0.3.3
+
+- **Estado "Assistindo" derivado do progresso:** o botão "Marcar como assistido" agora usa 3 estados (não assistido / assistindo / já assistido) calculados a partir do histórico de playback, sem gravar "WATCHING" na watchlist. Série ganha o terceiro estado automaticamente quando há episódio assistido; clique no botão completa todos episódios restantes. Filmes apenas alternam entre assistido/não assistido, sem exibir "assistindo" manualmente. O ícone do botão muda para olho (Eye Off / Eye / Eye Filled).
+- **Watchlist ("Minha lista") simplificada:** a categoria "Assistindo" foi removida da aba de seleção. Agora exibe apenas "Quero ver" (toggle) e "Adicionar a uma playlist". Tocar no item já selecionado remove-o da lista.
+- **Hero banner sem tique indevido:** como "Assistindo" não grava mais linha na watchlist, títulos já assistidos deixam de aparecer marcados no herobanner por conta de status derivado. O badge de "Quero ver" aparece apenas para títulos manualmente adicionados à lista.
+- **Ícone de olho com 3 estados:** o botão de assistido na tela de detalhes passou a usar `Eye` (não assistido), `EyeWatching` (assistindo) e `EyeFilled` (já assistido), substituindo o antigo `CheckCircle`.
+- **Biblioteca e Simkl ajustados:** as abas de "Assistindo" agora derivam exclusivamente do progresso em `playback_history`; remover "Assistindo" limpa apenas o progresso, mantendo a manual list intacta. `moveToWatching` agora encaminha para `TO_BE_WATCHED` (listagem) em vez de gravar `WATCHING` na coluna.
+- **Migração segura:** linhas `status = 'WATCHING'` antigas na watchlist são removidas na migração; o estado passa a ser puramente derivado, eliminando desincronia entre playback e lista.
+
+## 0.3.2
+
+- **Estatísticas para Nerds expandidas e roláveis no player:** o overlay de estatísticas técnicas agora é totalmente rolável e exibe dados detalhados divididos por categorias (Vídeo com resolução base/final, FPS, codecs e upscaling; Áudio com idioma, canais e taxa de amostragem; Rede/Conexão com bitrate, buffer, provedor e dados P2P/torrent; Sistema e Memória com ABI, arquitetura e uso de RAM).
+
+## 0.3.1
+
+- **Hero banner clicável na Home:** ao clicar na imagem ou fundo do hero banner na tela inicial, o app agora abre diretamente a página de detalhes do título.
+- **Sinopse completa e alinhada à esquerda na tela de detalhes:** a sinopse na tela de detalhes agora é exibida por completo por padrão (sem truncamento em 2 linhas) e com o texto alinhado à esquerda (sem centralização).
+
+## 0.3.0
+
+- **Player VOD reformulado:** o botão de Cast ficou no topo, o PiP foi movido para a barra inferior e o botão de expandir opções foi removido — todas as opções (áudio, legendas, qualidade, fontes, episódios, ajustes, PiP, upscale, estatísticas e info) ficam sempre visíveis. O botão duplicado de player externo foi removido.
+- **Upscaling e Estatísticas para Nerds no player:** botão na barra inferior para alternar o algoritmo de upscaling em tempo real (Desligado, Bicúbico, Lanczos-3, Spline36, CAS Saimo e FSR 1.0) e botão de estatísticas com resolução do vídeo/tela, FPS, codecs, bitrate, buffer, quadros perdidos, provedor e modo de upscaling.
+- **Sincronização automática de legendas pelo áudio:** implementada e integrada ao player com modos Automático e Manual, análise do envelope de energia do áudio (incluindo segmentos HLS), refinamento em duas passadas com pontuação F1 e botão "Sincronizar agora" no painel de legendas.
+- **Correção: capas e banners personalizados:** o seletor agora usa o proxy TMDB sem chave (mesmo usado no restante do app), o botão do topo usa ícone de pincel, o ID canônico do título é usado para salvar/observar a personalização, "Remover" restaura a arte original e a capa/banner personalizados não são mais cobertos pelo trailer ambiente.
+
+## 0.2.0
+
+- **Nuvio Plugin Library na loja:** Adicionado `https://nuvio-plugin-library.vercel.app/` como fonte de addons de Stremio/Nuvio na loja integrada do aplicativo.
+- **Suporte a listas de filmes/séries do Saimo:** Adicionado suporte a catálogos no formato Saimo para filmes e séries, com pré-importação das listas **Saimo - Mix Canais** (`https://mix-canais.pages.dev/`) e **Saimo - Mix Filmes & Séries** (`https://mix-filmes.pages.dev/`).
+
+## 0.1.11
+
+- **Estado "Assistindo" no botão de marcação e ícone de olho com 3 estados:** O estado "Assistindo" foi movido de "Minha lista" para o botão de marcar como assistido (terceiro estado do botão para séries com pelo menos um episódio assistido). O símbolo de assistido foi atualizado para um ícone de olho com três estados distintos: olho cortado/vazado para não assistido, olho aberto para assistindo, e olho preenchido para já assistido.
+
+## 0.1.10
+
+- **Herobanner e lista de assistidos:** Filmes e séries já assistidos (presentes na lista de assistidos / concluídos) não aparecem mais como "ticados" no herobanner principal. O indicador de salvamento/marcado no herobanner agora aparece apenas quando o título está na watchlist (para ver/assistindo) ou em alguma playlist personalizada.
+
 ## 0.1.9
 
 - **Direção e criação clicáveis na tela de detalhes:** os nomes de direção (filmes) e criação (séries) agora abrem o mesmo diálogo do elenco, com foto, biografia e os outros trabalhos da pessoa. O toque é indicado por um sublinhado sutil no nome.

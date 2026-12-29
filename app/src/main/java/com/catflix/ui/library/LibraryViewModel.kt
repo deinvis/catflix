@@ -438,13 +438,13 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         val watchlistMediaIds = watchlists.map { it.mediaId }.toSet()
         val historyMediaIds = histories.map { it.mediaId }.toSet()
 
-        // 1. Build unified models for watchlist items: manual status is never promoted from history.
+        // 1. Build unified models for watchlist items: the list is manual-only ("Quero ver").
         val fromWatchlist = watchlists.map { w ->
             val hist = historyMap[w.mediaId]
-            val isDone = w.status == "COMPLETED"
-            val computedStatus = when (w.status) {
-                "COMPLETED" -> "COMPLETED"
-                "WATCHING" -> "TO_BE_WATCHED"
+            val isDone = w.status == "COMPLETED" || completedMediaIds.contains(w.mediaId)
+            val computedStatus = when {
+                isDone -> "COMPLETED"
+                w.status == "WATCHING" -> "TO_BE_WATCHED"
                 else -> w.status
             }
             val resolvedType = try { MediaType.valueOf(w.mediaType) } catch (_: Exception) { MediaType.MOVIE }
@@ -633,8 +633,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         return when (filter) {
             SavedFilter.WATCHING -> ofKind.filter { isWatchingForSavedTab(it, kind, snapshot) }
             SavedFilter.WATCHED -> ofKind.filter { isWatchedForSavedTab(it, kind) }
-            // "Minha lista" = planned/watching only; watched is an exclusive state.
-            SavedFilter.WATCHLIST -> snapshot.fromWatchlist.filter { kind.matches(it) && it.status != "COMPLETED" }
+            // "Minha lista" is manual-only: queued titles ("Quero ver") of this media kind.
+            SavedFilter.WATCHLIST -> snapshot.fromWatchlist.filter { kind.matches(it) }
             SavedFilter.FAVORITES -> ofKind.filter { it.isFavorite }
         }
     }
@@ -784,22 +784,9 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun moveToWatching(item: LibraryItem) {
-        viewModelScope.launch {
-            if (item.isWatchlist) {
-                repository.updateWatchlistStatus(item.mediaId, "WATCHING")
-            } else {
-                repository.addToWatchlist(
-                    mediaId = item.mediaId,
-                    title = item.title,
-                    posterUrl = item.posterUrl,
-                    backdropUrl = item.backdropUrl,
-                    mediaType = item.mediaType.name,
-                    rating = item.rating,
-                    year = item.year,
-                    status = "WATCHING"
-                )
-            }
-        }
+        // "Assistindo" is derived from playback progress, not a list status: the only manual
+        // action is queueing the title so it shows up in "Quero ver".
+        moveToToBeWatched(item)
     }
 
     fun moveToToBeWatched(item: LibraryItem) {
@@ -879,9 +866,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                         }
                     }
                     LibraryFilter.WATCHING -> {
-                        for (item in itemsToRemove) {
-                            if (item.isWatchlist) repository.updateWatchlistStatus(item.mediaId, "TO_BE_WATCHED")
-                        }
+                        // Dismissing "Assistindo" clears the progress; the manual list is untouched.
                         repository.removeFromHistoryByMediaIdsBatch(mediaIds)
                         repository.removeFromHistoryBatch(historyIds)
                     }
@@ -916,10 +901,10 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
 
     /**
      * Removal semantics per Saved bucket:
-     * - Watchlist: leaves the watchlist only.
+     * - Watchlist: leaves the manual list only.
      * - Favoritos: only unfavorites.
-     * - Assistindo: undoes progress, sending watchlisted titles back to "assistir depois".
-     * - Concluído: fully forgets the title (progress + watchlist), matching the old behaviour.
+     * - Assistindo: undoes progress (derived state), leaving the manual list untouched.
+     * - Concluído: fully forgets the title (progress + list), matching the old behaviour.
      */
     private suspend fun removeGroupFromSavedFilter(
         itemsToRemove: List<LibraryItem>,
@@ -935,9 +920,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
             SavedFilter.WATCHING -> {
-                for (item in itemsToRemove) {
-                    if (item.isWatchlist) repository.updateWatchlistStatus(item.mediaId, "TO_BE_WATCHED")
-                }
+                // Clearing "Assistindo" only undoes progress; the manual list stays as the user set it.
                 repository.removeFromHistoryByMediaIdsBatch(mediaIds)
                 repository.removeFromHistoryBatch(historyIds)
             }

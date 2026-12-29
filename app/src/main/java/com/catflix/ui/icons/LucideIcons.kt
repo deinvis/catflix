@@ -454,6 +454,43 @@ object LucideIcons {
         )
     }
 
+    /** Eye with outline only: "not watched" state of the watched action. */
+    val Eye: ImageVector by lazy {
+        strokedIcon(
+            "Eye",
+            "M2,12C2,12 5.5,5 12,5C18.5,5 22,12 22,12C22,12 18.5,19 12,19C5.5,19 2,12 2,12Z",
+            "M12,15A3,3 0 1 0 12,9A3,3 0 1 0 12,15Z"
+        )
+    }
+
+    /** Eye with a solid pupil: "watching" state of the watched action. */
+    val EyeWatching: ImageVector by lazy {
+        compositeIcon(
+            name = "EyeWatching",
+            strokedPaths = listOf(
+                "M2,12C2,12 5.5,5 12,5C18.5,5 22,12 22,12C22,12 18.5,19 12,19C5.5,19 2,12 2,12Z",
+                "M12,15A3,3 0 1 0 12,9A3,3 0 1 0 12,15Z"
+            ),
+            filledPaths = listOf(
+                "M12,14.1A2.1,2.1 0 1 0 12,9.9A2.1,2.1 0 1 0 12,14.1Z"
+            )
+        )
+    }
+
+    /** Eye fully filled: "watched" state of the watched action. */
+    val EyeFilled: ImageVector by lazy {
+        compositeIcon(
+            name = "EyeFilled",
+            strokedPaths = listOf(
+                "M2,12C2,12 5.5,5 12,5C18.5,5 22,12 22,12C22,12 18.5,19 12,19C5.5,19 2,12 2,12Z"
+            ),
+            filledPaths = listOf(
+                "M2,12C2,12 5.5,5 12,5C18.5,5 22,12 22,12C22,12 18.5,19 12,19C5.5,19 2,12 2,12Z",
+                "M12,15A3,3 0 1 0 12,9A3,3 0 1 0 12,15Z"
+            )
+        )
+    }
+
     val Clipboard: ImageVector by lazy {
         strokedIcon(
             "Clipboard",

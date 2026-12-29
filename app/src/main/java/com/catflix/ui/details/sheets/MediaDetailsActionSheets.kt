@@ -444,16 +444,9 @@ private fun WatchlistCategoryContent(
     onNavigateToPlaylist: () -> Unit,
     onRemoveFromWatchlist: () -> Unit
 ) {
-    // Movies never expose WATCHING manually: for them the status is playback-only.
-    var selectedCategoryKey by remember(currentStatus, isTvSeries) {
-        mutableStateOf(
-            when {
-                currentStatus == "WATCHING" && isTvSeries -> "WATCHING"
-                currentStatus == "WATCHING" -> "TO_BE_WATCHED"
-                else -> currentStatus
-            }
-        )
-    }
+    // "Minha lista" is purely manual: either the title is queued ("Quero ver") or it is not.
+    // "Assistindo" is a derived watch state of the watched button, never a list category.
+    val isQueued = !currentStatus.isNullOrBlank()
 
     Column(
         modifier = Modifier
@@ -462,7 +455,7 @@ private fun WatchlistCategoryContent(
     ) {
         // Header block
         Text(
-            text = stringResource(R.string.hero_add_to_watchlist),
+            text = stringResource(R.string.details_list_action),
             style = TextStyle(
                 fontFamily = AppFontFamily,
                 fontWeight = FontWeight.Medium,
@@ -489,31 +482,25 @@ private fun WatchlistCategoryContent(
         Spacer(modifier = Modifier.height(Dimens.spacing12))
         HorizontalDivider(thickness = Dimens.HairlineWidth, color = EuthopiarGlassTokens.HairlineDivider)
 
-        // Series can be parked in "Assistindo" manually; episodes also promote here on playback.
-        // Movies keep WATCHING as an internal playback-only state.
-        val categories = buildList {
-            if (isTvSeries) add("WATCHING" to stringResource(R.string.library_status_watching))
-            add("TO_BE_WATCHED" to stringResource(R.string.library_status_planned))
-        }
-
-        categories.forEach { (key, label) ->
-            val icon = if (key == "WATCHING") LucideIcons.Play else LucideIcons.Bookmark
-            val isSelected = selectedCategoryKey == key
-
-            SheetActionRow(
-                icon = icon,
-                title = label,
-                hint = null,
-                isSelected = isSelected,
-                showRadio = true,
-                onClick = {
-                    selectedCategoryKey = key
-                    onSelectCategory(key, label)
+        // Only one list category exists: queue the title for later. Activation toggles the row so
+        // tapping again removes the title from the list.
+        val queuedLabel = stringResource(R.string.details_list_want_to_watch)
+        SheetActionRow(
+            icon = LucideIcons.Bookmark,
+            title = queuedLabel,
+            hint = null,
+            isSelected = isQueued,
+            showRadio = true,
+            onClick = {
+                if (isQueued) {
+                    onRemoveFromWatchlist()
+                } else {
+                    onSelectCategory("TO_BE_WATCHED", queuedLabel)
                 }
-            )
+            }
+        )
 
-            HorizontalDivider(thickness = Dimens.HairlineWidth, color = EuthopiarGlassTokens.HairlineDivider)
-        }
+        HorizontalDivider(thickness = Dimens.HairlineWidth, color = EuthopiarGlassTokens.HairlineDivider)
 
         // "Add to playlist" row
         SheetActionRow(

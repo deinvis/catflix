@@ -541,74 +541,9 @@ class LibraryRepository(
             )
         }
 
-        // Internal "WATCHING" state is driven by playback and series progress.
-        // For TV series: if at least 1 episode is started or completed, status is set/kept as "WATCHING".
-        val now = System.currentTimeMillis()
-        val existingWatch = watchlistDao.getWatchlistItem(mediaId, profileId)
-        if (existingWatch != null) {
-            if (isTv) {
-                if (existingWatch.status == "TO_BE_WATCHED") {
-                    watchlistDao.updateStatus(mediaId, "WATCHING", profileId, now)
-                }
-            } else {
-                when {
-                    !isCompleted && currentPositionMs > 5_000L && existingWatch.status != "WATCHING" ->
-                        watchlistDao.updateStatus(mediaId, "WATCHING", profileId, now)
-                    isCompleted && existingWatch.status == "WATCHING" ->
-                        watchlistDao.updateStatus(mediaId, "TO_BE_WATCHED", profileId, now)
-                }
-            }
-        } else if (isTv) {
-            val ts = nextWatchlistTs(mediaId, profileId, now)
-            val entity = WatchlistEntity(
-                mediaId = mediaId,
-                profileId = profileId,
-                title = title,
-                posterUrl = resolvedPoster,
-                backdropUrl = resolvedBackdrop,
-                mediaType = mediaType ?: "TV_SERIES",
-                rating = null,
-                year = null,
-                status = "WATCHING",
-                addedTimestamp = now,
-                isDirty = true,
-                isDeleted = false,
-                clientUpdatedAtMs = ts
-            )
-            watchlistDao.insert(entity)
-            syncManagerProvider?.invoke()?.notifyWatchlistAdded(
-                MediaItem(
-                    id = mediaId,
-                    title = title,
-                    url = "",
-                    posterUrl = resolvedPoster,
-                    backdropUrl = resolvedBackdrop,
-                    type = if (mediaType?.contains("ANIME", ignoreCase = true) == true) {
-                        MediaType.ANIME
-                    } else {
-                        MediaType.TV_SERIES
-                    }
-                ),
-                status = "WATCHING"
-            )
-        }
-    }
-
-    suspend fun reconcileTvSeriesWatchingStatus(mediaId: String, profileId: String = currentProfileId()) {
-        val watchedCount = playbackHistoryDao.countWatchedEpisodesForMedia(mediaId, profileId)
-        if (watchedCount > 0) {
-            val item = watchlistDao.getWatchlistItem(mediaId, profileId)
-            if (item != null && item.status == "TO_BE_WATCHED") {
-                val now = System.currentTimeMillis()
-                watchlistDao.updateStatus(mediaId, "WATCHING", profileId, now)
-                syncManagerProvider?.invoke()?.notifySimklStatusMoved(
-                    mediaId = mediaId,
-                    title = item.title,
-                    isTv = true,
-                    status = "WATCHING"
-                )
-            }
-        }
+        // Playback never writes to the watchlist: "Minha lista" is purely manual, and
+        // "assistindo" is derived from this history (see WatchStateResolver), so the two can never
+        // drift apart.
     }
 
     suspend fun updateWatchlistStatus(mediaId: String, status: String) {
@@ -822,29 +757,8 @@ class LibraryRepository(
         val targetKeys = tmdbEpisodes?.keys.orEmpty() + knownKeys
 
         if (targetKeys.isEmpty()) {
-            // No episode rows to mark (offline/unknown). Keep completion as watchlist state fallback.
-            if (watchlistDao.countWatchlist(mediaId, profileId) > 0) {
-                watchlistDao.updateStatus(mediaId, "COMPLETED", profileId, now)
-            } else {
-                val ts = nextWatchlistTs(mediaId, profileId, now)
-                watchlistDao.insert(
-                    WatchlistEntity(
-                        mediaId = mediaId,
-                        profileId = profileId,
-                        title = title.orEmpty(),
-                        posterUrl = null,
-                        backdropUrl = null,
-                        mediaType = "TV_SERIES",
-                        rating = null,
-                        year = null,
-                        status = "COMPLETED",
-                        addedTimestamp = now,
-                        isDirty = true,
-                        isDeleted = false,
-                        clientUpdatedAtMs = ts
-                    )
-                )
-            }
+            // No episode list available (offline/unknown metadata). There is nothing to persist in
+            // history and the watchlist is manual-only, so just report the partial result.
             syncManagerProvider?.invoke()?.notifyMediaCompleted(mediaId, title.orEmpty(), true)
             notifyCloudSync()
             val result = SeriesCompletionResult(
@@ -979,16 +893,10 @@ class LibraryRepository(
                 clientUpdatedAtMs = ts
             )
             playbackHistoryDao.upsert(updated)
-            if (watchlistDao.countWatchlist(existing.mediaId, profileId) > 0) {
-                watchlistDao.updateStatus(existing.mediaId, "COMPLETED", profileId, now)
-            }
             syncManagerProvider?.invoke()?.notifyMediaCompleted(existing.mediaId, existing.title, existing.seasonNumber != null, existing.seasonNumber, existing.episodeNumber)
             notifyCloudSync()
         } else {
-            // Check if it's a mediaId in watchlist directly
-            if (watchlistDao.countWatchlist(id, profileId) > 0) {
-                watchlistDao.updateStatus(id, "COMPLETED", profileId, now)
-            }
+            // Completion lives in playback history only; the watchlist is manual and untouched.
             syncManagerProvider?.invoke()?.notifyMediaCompleted(id, "", false)
             notifyCloudSync()
         }
