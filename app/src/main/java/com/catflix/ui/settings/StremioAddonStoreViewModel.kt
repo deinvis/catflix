@@ -6,9 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.catflix.core.addons.AddonRepository
 import com.catflix.core.addons.DubbedAddonDetector
 import com.catflix.core.addons.ManagedAddon
+import com.catflix.data.addons.AddonChangeCoordinator
 import com.catflix.data.stremio.StremioAddonStoreService
 import com.catflix.data.stremio.StremioStoreAddon
-import com.catflix.data.stremio.StremioSyncManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +27,7 @@ class StremioAddonStoreViewModel(application: Application) : AndroidViewModel(ap
 
     private val storeService = StremioAddonStoreService.getInstance()
     private val addonRepository = AddonRepository.getInstance(application)
-    private val stremioSync = StremioSyncManager.getInstance(application)
+    private val addonChanges = AddonChangeCoordinator.getInstance(application)
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
@@ -145,15 +145,13 @@ class StremioAddonStoreViewModel(application: Application) : AndroidViewModel(ap
 
         viewModelScope.launch {
             _installingUrls.value = _installingUrls.value + url
-            val result = addonRepository.installAddon(url)
+            val result = addonChanges.installAddon(url)
             _installingUrls.value = _installingUrls.value - url
 
-            if (result.isSuccess) {
-                _message.value = "${addon.name} instalado"
-                // Propaga a instalação para a conta Stremio, quando conectada.
-                stremioSync.notifyLocalAddonsChanged()
+            _message.value = if (result.isSuccess) {
+                "${addon.name} instalado"
             } else {
-                _message.value = result.exceptionOrNull()?.message ?: "Falha ao instalar ${addon.name}"
+                result.exceptionOrNull()?.message ?: "Falha ao instalar ${addon.name}"
             }
         }
     }
@@ -161,9 +159,8 @@ class StremioAddonStoreViewModel(application: Application) : AndroidViewModel(ap
     fun uninstall(addon: StremioStoreAddon) {
         val url = AddonRepository.normalizeAddonUrl(addon.manifestUrl)
         viewModelScope.launch {
-            addonRepository.removeAddon(url)
+            addonChanges.removeAddon(url)
             _message.value = "${addon.name} removido"
-            stremioSync.notifyLocalAddonsChanged()
         }
     }
 }

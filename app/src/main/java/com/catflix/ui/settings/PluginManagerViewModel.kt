@@ -406,12 +406,7 @@ class PluginManagerViewModel(
 
     fun installAddon(url: String, onResult: (Boolean, String?) -> Unit) {
         viewModelScope.launch {
-            val res = addonRepository.installAddon(url)
-            if (res.isSuccess) {
-                preferencesRepository.removePendingDeletedAddonUrl(url)
-                SupabaseSyncManager.getInstance(getApplication()).scheduleSync()
-                runCatching { com.catflix.data.stremio.StremioSyncManager.getInstance(getApplication()).notifyLocalAddonsChanged() }
-            }
+            val res = com.catflix.data.addons.AddonChangeCoordinator.getInstance(getApplication()).installAddon(url)
             withContext(Dispatchers.Main) {
                 if (res.isSuccess) {
                     onResult(true, res.getOrNull()?.manifest?.name)
@@ -424,10 +419,7 @@ class PluginManagerViewModel(
 
     fun removeAddon(manifestUrl: String) {
         viewModelScope.launch {
-            addonRepository.removeAddon(manifestUrl)
-            preferencesRepository.addPendingDeletedAddonUrl(manifestUrl, "stremio")
-            SupabaseSyncManager.getInstance(getApplication()).scheduleSync()
-            runCatching { com.catflix.data.stremio.StremioSyncManager.getInstance(getApplication()).notifyLocalAddonsChanged() }
+            com.catflix.data.addons.AddonChangeCoordinator.getInstance(getApplication()).removeAddon(manifestUrl)
         }
     }
 

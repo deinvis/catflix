@@ -32,10 +32,13 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -58,8 +61,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import com.catflix.ui.theme.AppFontFamily
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -810,6 +815,7 @@ fun SourcesListContent(
         mutableStateOf(if (preferredAudioMode == "dubbed") StreamLanguageFilter.PT else StreamLanguageFilter.ALL)
     }
     var selectedSort by remember { mutableStateOf(SourceSortOption.BEST_MATCH) }
+    var searchQuery by remember { mutableStateOf("") }
     val dubbedAddonKeys = remember {
         runCatching {
             com.catflix.core.addons.AddonRepository.getInstanceOrNull()?.dubbedAddonKeys()
@@ -834,8 +840,17 @@ fun SourcesListContent(
         }
     }
 
-    val filteredServers = remember(servers, selectedType, selectedResolution, selectedLanguage, dubbedAddonKeys, userRules) {
+    val filteredServers = remember(servers, selectedType, selectedResolution, selectedLanguage, searchQuery, dubbedAddonKeys, userRules) {
         servers.filter { server ->
+            val matchesSearch = if (searchQuery.isBlank()) true else {
+                val q = searchQuery.trim().lowercase(java.util.Locale.ROOT)
+                server.serverName.lowercase(java.util.Locale.ROOT).contains(q) ||
+                server.label.lowercase(java.util.Locale.ROOT).contains(q) ||
+                server.description.orEmpty().lowercase(java.util.Locale.ROOT).contains(q) ||
+                server.addonNames.any { it.lowercase(java.util.Locale.ROOT).contains(q) } ||
+                server.resolutionLabel.lowercase(java.util.Locale.ROOT).contains(q)
+            }
+            matchesSearch &&
             matchesType(server, selectedType) &&
             matchesResolution(server, selectedResolution) &&
             matchesLanguage(server, selectedLanguage, dubbedAddonKeys, userRules)
@@ -882,6 +897,70 @@ fun SourcesListContent(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Dimens.spacing4)
     ) {
+        // 0. Search specific source input field
+        item(key = "source_search_input") {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Dimens.spacing16, vertical = Dimens.spacing4)
+                    .height(42.dp)
+                    .clip(PlayerTokens.RadiusPill)
+                    .background(PlayerTokens.VideoOverlayGlassBase)
+                    .border(HairlineWidth, PlayerTokens.VideoOverlayGlassBorder, PlayerTokens.RadiusPill)
+                    .padding(horizontal = Dimens.spacing16),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                if (searchQuery.isEmpty()) {
+                    Text(
+                        text = "Buscar fonte específica (ex: Torrentio, 1080p)...",
+                        style = TextStyle(
+                            fontFamily = AppFontFamily,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 13.sp,
+                            color = EuthopiarColors.TextWhite54
+                        )
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    BasicTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            fontFamily = AppFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 13.sp,
+                            color = Color.White
+                        ),
+                        cursorBrush = SolidColor(Color.White),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
+                    )
+                    if (searchQuery.isNotEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .clickable { searchQuery = "" },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = "Clear search",
+                                tint = Color.White.copy(alpha = 0.7f),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         // 1. Type Filter Row (All, P2P, Direct)
         item(key = "type_filter_row") {
             LazyRow(

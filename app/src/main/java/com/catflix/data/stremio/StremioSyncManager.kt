@@ -54,7 +54,8 @@ class StremioSyncManager private constructor(private val context: Context) {
             val authKey = prefs.stremioAuthKey.first()
             val enabled = prefs.stremioSyncEnabled.first()
             if (authKey.isNotBlank() && enabled) {
-                syncAll().getOrThrow()
+                // Burst de leitura de streams: apenas puxa mudanças da nuvem, sem empurrar a coleção local.
+                syncAll(pushLocal = false).getOrThrow()
             }
         }
 
@@ -99,22 +100,31 @@ class StremioSyncManager private constructor(private val context: Context) {
         }
     }
 
-    suspend fun syncAll(): Result<Unit> = withContext(Dispatchers.IO) {
+    /**
+     * @param pushLocal quando `true`, envia a coleção local (incluindo addons desativados
+     *   localmente, já que ativar/desativar é uma preferência só do app) e atualiza a linha
+     *   de base com o que foi enviado. Quando `false`, apenas puxa mudanças remotas e usa os
+     *   addons remotos como linha de base, sem mexer na nuvem nem no estado de UI de sync.
+     */
+    suspend fun syncAll(pushLocal: Boolean = true): Result<Unit> = withContext(Dispatchers.IO) {
         mutex.withLock {
             val authKey = prefs.stremioAuthKey.first()
             if (authKey.isBlank()) {
                 return@withContext Result.failure(IllegalStateException("Conta Stremio não conectada"))
             }
 
-            _isSyncing.value = true
-            _syncError.value = null
+            if (pushLocal) {
+                _isSyncing.value = true
+                _syncError.value = null
+            }
 
             val result = runCatching {
                 addonRepo.initialize()
-                _syncStatus.value = "Buscando addons da sua conta Stremio…"
+                if (pushLocal) _syncStatus.value = "Buscando addons da sua conta Stremio…"
 
                 val remoteDescriptors = stremioApi.getAddonCollection(authKey).getOrThrow()
                 val remoteMap = remoteDescriptors.associateBy { AddonRepository.normalizeAddonUrl(it.transportUrl) }
+                val remoteUrls = remoteMap.keys.filter { it.isNotBlank() }.toSet()
 
                 val localAddons = addonRepo.uiState.value.addons
                 val localMap = localAddons.associateBy { AddonRepository.normalizeAddonUrl(it.manifestUrl) }
@@ -159,36 +169,44 @@ class StremioSyncManager private constructor(private val context: Context) {
                     delay(120)
                 }
 
-                // 3) Push local active addons to Stremio cloud
-                _syncStatus.value = "Enviando sua coleção do Catflix para o Stremio…"
+                // 3) Push somente em sync explícito; desativar localmente NÃO desinstala da nuvem.
+                //    Addons removidos localmente simplesmente deixam de aparecer em `merged`.
                 val finalLocalAddons = addonRepo.uiState.value.addons
                 val merged = finalLocalAddons
-                    .filter { it.enabled }
                     .mapNotNull { addon -> addon.toSafeDescriptor() }
                     .distinctBy { AddonRepository.normalizeAddonUrl(it.transportUrl) }
 
-                if (merged.isNotEmpty()) {
+                val didPush = pushLocal && merged.isNotEmpty()
+                if (didPush) {
+                    if (pushLocal) _syncStatus.value = "Enviando sua coleção do Catflix para o Stremio…"
                     stremioApi.setAddonCollection(authKey, merged).getOrThrow()
-                } else {
-                    _syncStatus.value = "Nenhum addon local válido para enviar; coleção remota preservada"
                 }
 
-                val finalSyncedUrls = merged.map { AddonRepository.normalizeAddonUrl(it.transportUrl) }.toSet()
+                // Linha de base sempre reflete o estado real da nuvem após esta sincronização.
+                val finalSyncedUrls = if (didPush) {
+                    merged.map { AddonRepository.normalizeAddonUrl(it.transportUrl) }.toSet()
+                } else {
+                    remoteUrls
+                }
                 prefs.setStremioLastSyncedAddonUrls(finalSyncedUrls)
                 prefs.setStremioLastSyncTimestamp(System.currentTimeMillis())
-                _lastSyncedAddonCount.value = merged.size
+                _lastSyncedAddonCount.value = finalSyncedUrls.size
 
-                _syncStatus.value = when {
-                    installed > 0 || removedLocally > 0 -> "Sincronizado — $installed importado(s), $removedLocally removido(s) do Stremio"
-                    merged.isEmpty() -> "Coleção remota preservada (sem addons locais válidos)"
-                    else -> "Coleção local enviada ao Stremio (${merged.size})"
+                if (pushLocal) {
+                    _syncStatus.value = when {
+                        installed > 0 || removedLocally > 0 -> "Sincronizado — $installed importado(s), $removedLocally removido(s) do Stremio"
+                        !didPush -> "Coleção remota preservada (sem addons locais válidos)"
+                        else -> "Coleção local enviada ao Stremio (${merged.size})"
+                    }
                 }
             }.onFailure { err ->
-                _syncError.value = err.localizedMessage ?: "Erro ao sincronizar com o Stremio"
-                _syncStatus.value = null
+                if (pushLocal) {
+                    _syncError.value = err.localizedMessage ?: "Erro ao sincronizar com o Stremio"
+                    _syncStatus.value = null
+                }
             }
 
-            _isSyncing.value = false
+            if (pushLocal) _isSyncing.value = false
             result.map { Unit }
         }
     }

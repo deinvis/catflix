@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.28] - 2026-12-30
+
+### Novidades e melhorias
+- **Busca de fonte específica na tela de fontes do player:** adicionado campo de busca rápida no topo da aba de fontes (`SourcesListContent`) para permitir filtrar e escolher facilmente uma fonte/servidor ou addon específico pelo nome ou resolução.
+
+## [0.3.27] - 2026-12-30
+
+### Corrigido e melhorado
+- **Fachada única para mudanças de addons:** instalar/remover pela loja Stremio ou pelo gerenciador de plugins agora atualiza juntos AddonRepository, tombstones do Supabase e a conta Stremio — addons removidos em qualquer tela não voltam mais no próximo sync.
+- **Ativar/desativar é apenas local:** o refresh periódico antes da leitura de streams passou a ser somente pull, e o push para o Stremio preserva addons desativados localmente (sem desinstalá-los da nuvem por acidente).
+- **Busca de fonte específica na lista de fontes:** campo de pesquisa por nome, addon, resolução ou descrição na lista de fontes do player.
+
 ## [0.3.26] - 2026-12-30
 
 ### Corrigido e melhorado
