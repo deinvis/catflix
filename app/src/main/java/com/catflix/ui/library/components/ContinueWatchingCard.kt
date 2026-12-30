@@ -152,6 +152,7 @@ fun ContinueWatchingCard(
         // Backdrop image
         val imageUrl = historyItem.backdropUrl ?: historyItem.posterUrl
         AppAsyncImage(
+            mediaId = historyItem.mediaId,
             model = imageUrl,
             contentDescription = null,
             contentScale = ContentScale.Crop,

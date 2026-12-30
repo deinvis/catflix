@@ -75,7 +75,7 @@ class AddonRepository private constructor(private val context: Context) {
         val saved = if (fileExists) {
             runCatching {
                 json.decodeFromString<List<ManagedAddon>>(addonsFile.readText())
-            }.getOrNull()
+            }.getOrNull()?.map { DubbedAddonDetector.withDetection(it) }
         } else null
 
         // Mantém apenas os addons padrão do Euthopiar em instalação nova.

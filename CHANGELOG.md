@@ -1,5 +1,57 @@
 # Changelog
 
+## [0.3.25] - 2026-12-30
+
+### Novidades e melhorias
+- **Séries Dropadas ("Dropar séries"):** adicionada a funcionalidade para dropar séries (ocultando-as de "Maratonando" e agrupando-as na Biblioteca). Gerenciável pela tela de detalhes (long press no botão assistido ou menu).
+- **Invalidação automática de cache de imagens (Coil):** alteração de capas ou banners personalizados limpa o cache imediatamente.
+- **Feedback tátil, cores dinâmicas e indicador de novo episódio:** haptic feedback aprimorado, tintas de vidro dinâmicas no player/detalhes e selo visual para novos episódios.
+
+## [0.3.24] - 2026-12-30
+
+### Corrigido e melhorado
+- **Idioma avaliado por stream, não só pelo addon:** addons marcados como "podem ter dublado" (ex.: Torrentio, Sessão Fechada) deixaram de garantir que todos os seus resultados sejam PT-BR. Agora códigos e nomes de idioma (pt, pt-BR, ptbr, por, eng, en, fra, fr, es, spa, de, it, ja...), bandeiras (🇧🇷, 🇬🇧, 🇺🇸, 🇪🇸, 🇫🇷...) e dicas na URL são lidos de cada fonte individual.
+- **Filtro e ordenação finais:** streams com idioma claramente estrangeiro ficam de fora do filtro "Português / Dublado" e são empurrados para o fim da lista mesmo quando vêm de um addon marcado, inclusive ao trocar para "Todos os idiomas" ou ordenar por tamanho/seeders. Regras manuais de classificação continuam tendo prioridade.
+- **Torrents mais conservadores:** sem menção explícita a Brasil/PT/ptbr/dublado, releases torrent não são consideradas dubladas — ficam fora do filtro PT-BR e abaixo das fontes PT-BR confirmadas.
+- Reconhecimento de áudio no player ampliado para códigos curtos e bandeiras, mantendo a expansão de DUAL/MULTI.
+
+## [0.3.23] - 2026-12-30
+
+### Corrigido e melhorado
+- **Fontes dubladas PT-BR têm prioridade real:** a marca "conteúdo dublado" (automática ou marcada manualmente) agora é persistida no `addons.json` e sobrevive a reinícios/refresh; a detecção considera também a URL de configuração do addon (`audio=dublado`, `alternativo=dublado`) e addons brasileiros conhecidos, ignorando catálogos/legendas sem stream.
+- **Busca em duas fases:** com preferência "Dublado (PT-BR)" ativa, o app consulta primeiro os addons marcados como fonte dublada e só busca nos demais (scrapers/legendados) se a primeira fase não trouxer nenhum stream. O perfil sincroniza o modo de áudio com o núcleo de busca.
+- **Filtro de idioma das fontes:** abre em **Português / Dublado** quando o perfil pede dublado, com rótulos em português e correspondência por token de idioma (evita falsos positivos de substring), considerando também addons marcados como dublados.
+- **Removida** a opção sem sentido "Prioridade de Fontes Dubladas" (`froststream,torrent,direct`) das configurações de reprodução e do player.
+
+## [0.3.22] - 2026-12-30
+
+### Corrigido e melhorado
+- **Marcar anteriores como assistidos:** adicionada a opção no menu de toque longo (long-press) de episódios de séries para marcar o episódio atual e todos os anteriores como assistidos de uma só vez.
+
+## [0.3.21] - 2026-12-30
+
+### Corrigido e melhorado
+- Seção **"Maratonando"** agora é ordenada por atividade mais recente (último episódio assistido/atualizado primeiro).
+
+## [0.3.20] - 2026-12-30
+
+### Corrigido e melhorado
+- Seção **"Maratonando"** passou a derivar o estado "Assistindo" do histórico com o mesmo WatchStateResolver da tela de detalhes: entram todas as séries/anime com progresso de episódio que ainda não foram concluídas, independentemente de estarem ou não na watchlist com status WATCHING. Séries terminadas (todos os episódios lançados assistidos ou marcadas como concluídas) e filmes continuam fora.
+- Corrigida a promoção automática do status da watchlist para WATCHING ao iniciar episódios: a consulta à watchlist deixou de depender de capa/banner em branco.
+
+## [0.3.19] - 2026-12-30
+
+### Corrigido e melhorado
+- Removidos EmbedProviders.kt e todo o uso de provedores embed em StreamsRepository.kt (os links/padrões foram guardados em TODO.md para referência futura).
+- Seção **"Maratonando"** restringida a séries/anime com episódio em progresso (ou status WATCHING na watchlist), excluindo filmes e séries já finalizadas.
+
+## [0.3.18] - 2026-12-30
+
+### Corrigido e melhorado
+- Seção **"Maratonando"** na Home agora considera apenas séries/anime em andamento (histórico de episódios/séries + watchlist "assistindo"), exclui filmes e ignora itens marcados como concluídos na watchlist.
+- Configurações de fontes ao vivo: o seletor de **formato do guia** deixa de aparecer quando o tipo da fonte é M3U (fica visível apenas para fontes do tipo Guia).
+- Links de provedores embed (teste) removidos do código e guardados em TODO.md para referência futura.
+
 ## [0.3.17] - 2026-12-30
 
 ### Corrigido e melhorado
@@ -199,3 +251,8 @@
 ## 1.1.48
 
 - Various bug fixes and improvements
+
+
+
+
+

@@ -100,9 +100,6 @@ class PlaybackSettingsViewModel(application: Application) : AndroidViewModel(app
     private val _userSourceClassifications = MutableStateFlow("")
     val userSourceClassifications: StateFlow<String> = _userSourceClassifications.asStateFlow()
 
-    private val _dubbedSourcePriority = MutableStateFlow("froststream,torrent,direct")
-    val dubbedSourcePriority: StateFlow<String> = _dubbedSourcePriority.asStateFlow()
-
     private val _subtitledSourcePriority = MutableStateFlow("remux,webdl,torrent,direct")
     val subtitledSourcePriority: StateFlow<String> = _subtitledSourcePriority.asStateFlow()
 
@@ -145,7 +142,6 @@ class PlaybackSettingsViewModel(application: Application) : AndroidViewModel(app
         viewModelScope.launch { prefs.preferredAudioMode.collect { _preferredAudioMode.value = it } }
         viewModelScope.launch { prefs.preferredSubtitleLanguage.collect { _preferredSubtitleLanguage.value = it } }
         viewModelScope.launch { prefs.userSourceClassifications.collect { _userSourceClassifications.value = it } }
-        viewModelScope.launch { prefs.dubbedSourcePriority.collect { _dubbedSourcePriority.value = it } }
         viewModelScope.launch { prefs.subtitledSourcePriority.collect { _subtitledSourcePriority.value = it } }
         viewModelScope.launch { prefs.p2pStreamsEnabled.collect { _p2pStreamsEnabled.value = it } }
     }
@@ -158,11 +154,6 @@ class PlaybackSettingsViewModel(application: Application) : AndroidViewModel(app
     fun setUpscaleMode(mode: com.catflix.core.player.upscale.UpscaleMode) {
         _upscaleMode.value = mode
         viewModelScope.launch { prefs.setVideoUpscaleMode(mode.prefValue) }
-    }
-
-    fun setDubbedSourcePriority(value: String) {
-        _dubbedSourcePriority.value = value
-        viewModelScope.launch { prefs.setDubbedSourcePriority(value) }
     }
 
     fun setSubtitledSourcePriority(value: String) {

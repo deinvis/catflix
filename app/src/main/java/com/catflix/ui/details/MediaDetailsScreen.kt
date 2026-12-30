@@ -1980,6 +1980,14 @@ fun MediaDetailsScreen(
                             }
                         )
                         EpisodeActionRow(
+                            icon = Icons.Outlined.CheckCircle,
+                            title = "Marcar este e anteriores como assistidos",
+                            onClick = {
+                                viewModel.markPreviousEpisodesWatched(detail, ep)
+                                selectedEpisodeForLongPress = null
+                            }
+                        )
+                        EpisodeActionRow(
                             icon = if (isSeasonWatched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
                             title = if (isSeasonWatched) "Desmarcar Temporada $seasonNum inteira" else "Marcar Temporada $seasonNum inteira como assistida",
                             onClick = {

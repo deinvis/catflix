@@ -46,6 +46,11 @@ class MediaArtRepository private constructor(context: Context) {
             clientUpdatedAtMs = maxOf(now, (existing?.clientUpdatedAtMs ?: 0L) + 1L)
         )
         dao.upsert(entity)
+        try {
+            val loader = coil3.SingletonImageLoader.get(appContext)
+            posterUrl?.let { loader.diskCache?.remove(it); loader.memoryCache?.remove(coil3.memory.MemoryCache.Key(it)) }
+            backdropUrl?.let { loader.diskCache?.remove(it); loader.memoryCache?.remove(coil3.memory.MemoryCache.Key(it)) }
+        } catch (_: Throwable) {}
         SupabaseSyncManager.getInstance(appContext).scheduleSync()
         return entity
     }
@@ -65,6 +70,11 @@ class MediaArtRepository private constructor(context: Context) {
                 clientUpdatedAtMs = maxOf(now, (existing?.clientUpdatedAtMs ?: 0L) + 1L)
             )
         )
+        try {
+            val loader = coil3.SingletonImageLoader.get(appContext)
+            existing?.posterUrl?.let { loader.diskCache?.remove(it); loader.memoryCache?.remove(coil3.memory.MemoryCache.Key(it)) }
+            existing?.backdropUrl?.let { loader.diskCache?.remove(it); loader.memoryCache?.remove(coil3.memory.MemoryCache.Key(it)) }
+        } catch (_: Throwable) {}
         SupabaseSyncManager.getInstance(appContext).scheduleSync()
     }
 

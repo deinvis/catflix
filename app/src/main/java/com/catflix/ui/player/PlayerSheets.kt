@@ -114,14 +114,14 @@ enum class StreamResolutionFilter(val label: String) {
 }
 
 enum class StreamLanguageFilter(val label: String) {
-    ALL("All Languages"),
-    PT("Portuguese / Dub"),
-    EN("English"),
-    ES("Spanish"),
-    FR("French"),
-    DE("German"),
-    IT("Italian"),
-    JA("Japanese")
+    ALL("Todos os idiomas"),
+    PT("Português / Dublado"),
+    EN("Inglês"),
+    ES("Espanhol"),
+    FR("Francês"),
+    DE("Alemão"),
+    IT("Italiano"),
+    JA("Japonês")
 }
 
 fun cleanReleaseTitle(title: String): String {
@@ -227,30 +227,38 @@ fun matchesResolution(
     }
 }
 
+/**
+ * Filtra fontes pelo idioma declarado nos metadados do próprio stream:
+ * códigos (pt, pt-BR, ptbr, por, eng, en, fra, fr...), palavras (dublado, português...),
+ * tokens [POR]/[ENG] e bandeiras (🇧🇷, 🇬🇧, 🇺🇸...).
+ *
+ * O nome do addon não conta como idioma: addons que *podem* ter dublado (Torrentio,
+ * Sessão Fechada) também trazem releases legendadas/estrangeiras, que ficam de fora
+ * do filtro PT-BR e são empurradas para o fim da lista pela ordenação.
+ */
 fun matchesLanguage(
     server: ServerSourceOption,
-    filter: StreamLanguageFilter
+    filter: StreamLanguageFilter,
+    dubbedAddonKeys: Set<String> = emptySet(),
+    userRules: String = ""
 ): Boolean {
-    val serverLangText = "${server.languageBadge} ${server.audioBadge} ${server.serverName} ${server.description} ${server.addonNames.joinToString(" ")}".lowercase(Locale.US)
-    return when (filter) {
-        StreamLanguageFilter.ALL -> true
-        StreamLanguageFilter.PT -> serverLangText.contains("pt") || serverLangText.contains("por") || serverLangText.contains("dub") ||
-            serverLangText.contains("dublado") || serverLangText.contains("portugues") || serverLangText.contains("português") ||
-            serverLangText.contains("dual") || serverLangText.contains("multi") ||
-            server.addonNames.any { it.contains("froststream", ignoreCase = true) }
-        else -> {
-            val filterCode = when (filter) {
-                StreamLanguageFilter.EN -> "en"
-                StreamLanguageFilter.ES -> "es"
-                StreamLanguageFilter.FR -> "fr"
-                StreamLanguageFilter.DE -> "de"
-                StreamLanguageFilter.IT -> "it"
-                StreamLanguageFilter.JA -> "ja"
-                else -> ""
-            }
-            filterCode.isNotEmpty() && serverLangText.contains(filterCode, ignoreCase = true)
-        }
+    if (filter == StreamLanguageFilter.ALL) return true
+    if (filter == StreamLanguageFilter.PT) {
+        return StreamLanguageMetadata.matchesPtBrFilter(server, dubbedAddonKeys, userRules)
     }
+    val code = when (filter) {
+        StreamLanguageFilter.EN -> "en"
+        StreamLanguageFilter.ES -> "es"
+        StreamLanguageFilter.FR -> "fr"
+        StreamLanguageFilter.DE -> "de"
+        StreamLanguageFilter.IT -> "it"
+        StreamLanguageFilter.JA -> "ja"
+        else -> return true
+    }
+    return com.catflix.core.streams.StreamLanguageDetector.hasLanguageTag(
+        StreamLanguageMetadata.languages(server),
+        code
+    )
 }
 
 
@@ -791,13 +799,22 @@ fun SourcesListContent(
     selectedServer: ServerSourceOption?,
     isSearching: Boolean = false,
     contentTitle: String = "",
+    preferredAudioMode: String = "dubbed",
+    userRules: String = "",
     onSelectServer: (ServerSourceOption) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var selectedType by remember { mutableStateOf(StreamTypeFilter.ALL) }
     var selectedResolution by remember { mutableStateOf(StreamResolutionFilter.ALL) }
-    var selectedLanguage by remember { mutableStateOf(StreamLanguageFilter.ALL) }
+    var selectedLanguage by remember {
+        mutableStateOf(if (preferredAudioMode == "dubbed") StreamLanguageFilter.PT else StreamLanguageFilter.ALL)
+    }
     var selectedSort by remember { mutableStateOf(SourceSortOption.BEST_MATCH) }
+    val dubbedAddonKeys = remember {
+        runCatching {
+            com.catflix.core.addons.AddonRepository.getInstanceOrNull()?.dubbedAddonKeys()
+        }.getOrNull().orEmpty()
+    }
 
     val typeCounts = remember(servers) {
         StreamTypeFilter.values().associateWith { filter ->
@@ -811,40 +828,46 @@ fun SourcesListContent(
         }
     }
 
-    val languageCounts = remember(servers) {
+    val languageCounts = remember(servers, dubbedAddonKeys, userRules) {
         StreamLanguageFilter.values().associateWith { filter ->
-            servers.count { matchesLanguage(it, filter) }
+            servers.count { matchesLanguage(it, filter, dubbedAddonKeys, userRules) }
         }
     }
 
-    val filteredServers = remember(servers, selectedType, selectedResolution, selectedLanguage) {
+    val filteredServers = remember(servers, selectedType, selectedResolution, selectedLanguage, dubbedAddonKeys, userRules) {
         servers.filter { server ->
             matchesType(server, selectedType) &&
             matchesResolution(server, selectedResolution) &&
-            matchesLanguage(server, selectedLanguage)
+            matchesLanguage(server, selectedLanguage, dubbedAddonKeys, userRules)
         }
     }
 
-    val sortedServers = remember(filteredServers, selectedSort) {
-        when (selectedSort) {
-            SourceSortOption.BEST_MATCH -> filteredServers
-            SourceSortOption.SIZE_DESC -> filteredServers.sortedByDescending { parseSizeToBytes(it.size) }
-            SourceSortOption.SIZE_ASC -> filteredServers.sortedWith(
+    val sortedServers = remember(filteredServers, selectedSort, preferredAudioMode, dubbedAddonKeys, userRules) {
+        val bySelectedSort: Comparator<ServerSourceOption> = when (selectedSort) {
+            SourceSortOption.BEST_MATCH -> compareBy { 0 }
+            SourceSortOption.SIZE_DESC -> compareByDescending { parseSizeToBytes(it.size) }
+            SourceSortOption.SIZE_ASC -> compareBy<ServerSourceOption> {
+                val b = parseSizeToBytes(it.size)
+                if (b <= 0L) Long.MAX_VALUE else b
+            }
+            SourceSortOption.SEEDERS -> compareByDescending<ServerSourceOption> {
+                it.seeders ?: it.streamSource.seeders ?: 0
+            }.thenByDescending { parseSizeToBytes(it.size) }
+            SourceSortOption.LATENCY -> compareBy<ServerSourceOption> {
+                val lat = it.latencyMs
+                if (lat != null && lat > 0L) lat else Long.MAX_VALUE
+            }.thenByDescending { it.seeders ?: it.streamSource.seeders ?: 0 }
+        }
+        // Mesmo se o usuario trocar o filtro para "Todos os idiomas" ou ordenar por
+        // tamanho/seeders, conteudos explicitamente em outro idioma ficam no fim.
+        if (preferredAudioMode == "dubbed") {
+            filteredServers.sortedWith(
                 compareBy<ServerSourceOption> {
-                    val b = parseSizeToBytes(it.size)
-                    if (b <= 0L) Long.MAX_VALUE else b
-                }
+                    StreamLanguageMetadata.dubbedOrderRank(it, dubbedAddonKeys, userRules)
+                }.then(bySelectedSort)
             )
-            SourceSortOption.SEEDERS -> filteredServers.sortedWith(
-                compareByDescending<ServerSourceOption> { it.seeders ?: it.streamSource.seeders ?: 0 }
-                    .thenByDescending { parseSizeToBytes(it.size) }
-            )
-            SourceSortOption.LATENCY -> filteredServers.sortedWith(
-                compareBy<ServerSourceOption> {
-                    val lat = it.latencyMs
-                    if (lat != null && lat > 0L) lat else Long.MAX_VALUE
-                }.thenByDescending { it.seeders ?: it.streamSource.seeders ?: 0 }
-            )
+        } else {
+            filteredServers.sortedWith(bySelectedSort)
         }
     }
 

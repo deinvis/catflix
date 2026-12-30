@@ -14,6 +14,7 @@ import androidx.compose.ui.text.style.TextAlign
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.catflix.data.repository.MediaArtRepository
 import com.catflix.ui.theme.*
 
 /**
@@ -24,6 +25,7 @@ import com.catflix.ui.theme.*
  */
 @Composable
 fun AppAsyncImage(
+    mediaId: String? = null,
     model: Any?,
     contentDescription: String?,
     modifier: Modifier = Modifier,
@@ -32,11 +34,19 @@ fun AppAsyncImage(
     alignment: Alignment = Alignment.Center
 ) {
     val context = LocalContext.current
-    val isBlankModel = model == null || (model is String && model.isBlank())
-    var isError by remember(model) { mutableStateOf(isBlankModel) }
-    var retryCount by remember(model) { mutableIntStateOf(0) }
+    val resolvedModel = if (!mediaId.isNullOrBlank()) {
+        val repo = remember(context) { MediaArtRepository.getInstance(context) }
+        val override by repo.observeOverride(mediaId).collectAsState(initial = null)
+        override?.posterUrl?.takeIf { it.isNotBlank() } ?: model
+    } else {
+        model
+    }
 
-    LaunchedEffect(isError, retryCount, model) {
+    val isBlankModel = resolvedModel == null || (resolvedModel is String && resolvedModel.isBlank())
+    var isError by remember(resolvedModel) { mutableStateOf(isBlankModel) }
+    var retryCount by remember(resolvedModel) { mutableIntStateOf(0) }
+
+    LaunchedEffect(isError, retryCount, resolvedModel) {
         if (isError && !isBlankModel && retryCount < 2) {
             kotlinx.coroutines.delay(700L * (retryCount + 1))
             retryCount += 1
@@ -49,12 +59,12 @@ fun AppAsyncImage(
         contentAlignment = Alignment.Center
     ) {
         if (!isError && !isBlankModel) {
-            val imageRequest = remember(model, retryCount, context) {
-                if (model is ImageRequest) {
-                    model
+            val imageRequest = remember(resolvedModel, retryCount, context) {
+                if (resolvedModel is ImageRequest) {
+                    resolvedModel
                 } else {
                     ImageRequest.Builder(context)
-                        .data(model)
+                        .data(resolvedModel)
                         .crossfade(220)
                         .build()
                 }

@@ -717,6 +717,37 @@ class MediaDetailsViewModel(
         }
     }
 
+    fun markPreviousEpisodesWatched(detail: MediaDetail, targetEpisode: EpisodeItem) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val targetSeason = targetEpisode.seasonNumber
+            val targetEpNum = targetEpisode.episodeNumber
+            val episodesToMark = detail.episodes.filter { ep ->
+                ep.seasonNumber > 0 && (
+                    ep.seasonNumber < targetSeason ||
+                    (ep.seasonNumber == targetSeason && ep.episodeNumber <= targetEpNum)
+                )
+            }
+            for (ep in episodesToMark) {
+                val key = ep.seasonNumber to ep.episodeNumber
+                val current = _episodePlaybackMap.value[key]
+                val duration = if (current != null && current.durationMs > 0) current.durationMs else 1800_000L
+                libraryRepository.updatePlaybackProgress(
+                    mediaId = detail.id,
+                    title = detail.title,
+                    episodeTitle = ep.title,
+                    seasonNumber = ep.seasonNumber,
+                    episodeNumber = ep.episodeNumber,
+                    currentPositionMs = duration,
+                    durationMs = duration,
+                    backdropUrl = detail.backdropUrl ?: detail.posterUrl ?: ep.thumbnail,
+                    posterUrl = detail.posterUrl ?: detail.backdropUrl,
+                    provider = currentProvider,
+                    mediaType = detail.type.name
+                )
+            }
+        }
+    }
+
     /**
      * Toggles the whole-title watched state.
      * - TV/Anime: COMPLETED marks every known episode. Un-completing clears COMPLETED state

@@ -247,6 +247,7 @@ fun MediaCard(
                 }
         ) {
             AppAsyncImage(
+                mediaId = item.id,
                 model = item.posterUrl ?: item.backdropUrl,
                 contentDescription = null, // decorative - merged in parent semantics
                 contentScale = ContentScale.Crop,

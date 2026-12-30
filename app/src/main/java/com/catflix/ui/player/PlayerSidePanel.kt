@@ -174,6 +174,8 @@ fun PlayerSidePanel(
     onCaptionVerticalOffsetChange: (Int) -> Unit = {},
     onResetCaptionStyle: () -> Unit = {},
     isSearchingStreams: Boolean = false,
+    preferredAudioMode: String = "dubbed",
+    userRules: String = "",
     servers: List<ServerSourceOption>,
     selectedServer: ServerSourceOption?,
     onSelectServer: (ServerSourceOption) -> Unit,
@@ -431,6 +433,8 @@ fun PlayerSidePanel(
                                     servers = servers,
                                     selectedServer = selectedServer,
                                     isSearching = isSearchingStreams,
+                                    preferredAudioMode = preferredAudioMode,
+                                    userRules = userRules,
                                     onSelectServer = { server ->
                                         onSelectServer(server)
                                         onDismiss()

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import java.io.IOException
 
 val Context.preferencesDataStore: DataStore<Preferences> by preferencesDataStore(name = "euthopiar_settings")
@@ -218,7 +219,6 @@ class PreferencesRepository private constructor(private val context: Context) {
         val PREFERRED_SUBTITLE_LANGUAGE = stringPreferencesKey("preferred_subtitle_language")
         val PREFERRED_AUDIO_MODE = stringPreferencesKey("preferred_audio_mode")
         val USER_SOURCE_CLASSIFICATIONS = stringPreferencesKey("user_source_classifications")
-        val DUBBED_SOURCE_PRIORITY = stringPreferencesKey("dubbed_source_priority")
         val SUBTITLED_SOURCE_PRIORITY = stringPreferencesKey("subtitled_source_priority")
         val AMOLED_MODE = booleanPreferencesKey("amoled_mode")
         val APP_LANGUAGE_TAG = stringPreferencesKey("app_language_tag")
@@ -1664,6 +1664,22 @@ class PreferencesRepository private constructor(private val context: Context) {
                 preferences[PreferencesKeys.PREFERRED_SUBTITLE_LANGUAGE] = "pt"
             }
         }
+        runCatching {
+            com.catflix.core.streams.AudioPreferenceRepository.ensureLoaded()
+            com.catflix.core.streams.AudioPreferenceRepository.setPreferredAudioMode(normalized)
+        }
+    }
+
+    init {
+        kotlinx.coroutines.CoroutineScope(
+            kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO
+        ).launch {
+            preferredAudioMode.collect { mode ->
+                runCatching {
+                    com.catflix.core.streams.AudioPreferenceRepository.setPreferredAudioMode(mode)
+                }
+            }
+        }
     }
 
     val preferredSubtitleLanguage: Flow<String> = context.preferencesDataStore.data
@@ -1690,17 +1706,6 @@ class PreferencesRepository private constructor(private val context: Context) {
     suspend fun setUserSourceClassifications(value: String) {
         context.preferencesDataStore.edit { preferences ->
             preferences[PreferencesKeys.USER_SOURCE_CLASSIFICATIONS] = value.trim()
-        }
-    }
-
-    val dubbedSourcePriority: Flow<String> = context.preferencesDataStore.data
-        .catch { exception -> if (exception is IOException) emit(emptyPreferences()) else throw exception }
-        .map { preferences -> preferences[PreferencesKeys.DUBBED_SOURCE_PRIORITY] ?: "froststream,torrent,direct" }
-        .distinctUntilChanged()
-
-    suspend fun setDubbedSourcePriority(value: String) {
-        context.preferencesDataStore.edit { preferences ->
-            preferences[PreferencesKeys.DUBBED_SOURCE_PRIORITY] = value.trim()
         }
     }
 
@@ -2369,7 +2374,6 @@ class PreferencesRepository private constructor(private val context: Context) {
         prefs[PreferencesKeys.PREFERRED_AUDIO_LANGUAGE]?.let { result["preferred_audio_language"] = it }
         prefs[PreferencesKeys.PREFERRED_SUBTITLE_LANGUAGE]?.let { result["preferred_subtitle_language"] = it }
         prefs[PreferencesKeys.USER_SOURCE_CLASSIFICATIONS]?.let { if (it.isNotBlank()) result["user_source_classifications"] = it }
-        prefs[PreferencesKeys.DUBBED_SOURCE_PRIORITY]?.let { if (it.isNotBlank()) result["dubbed_source_priority"] = it }
         prefs[PreferencesKeys.SUBTITLED_SOURCE_PRIORITY]?.let { if (it.isNotBlank()) result["subtitled_source_priority"] = it }
         prefs[PreferencesKeys.SMART_FAILOVER_ENABLED]?.let { result["smart_failover_enabled"] = it.toString() }
         prefs[PreferencesKeys.AUDIO_PASSTHROUGH_ENABLED]?.let { result["audio_passthrough_enabled"] = it.toString() }
@@ -2508,7 +2512,6 @@ class PreferencesRepository private constructor(private val context: Context) {
                 prefs[PreferencesKeys.PREFERRED_SUBTITLE_LANGUAGE] = it.trim().lowercase()
             }
             settings["user_source_classifications"]?.let { prefs[PreferencesKeys.USER_SOURCE_CLASSIFICATIONS] = it.trim() }
-            settings["dubbed_source_priority"]?.let { prefs[PreferencesKeys.DUBBED_SOURCE_PRIORITY] = it.trim() }
             settings["subtitled_source_priority"]?.let { prefs[PreferencesKeys.SUBTITLED_SOURCE_PRIORITY] = it.trim() }
             settings["smart_failover_enabled"]?.toBooleanStrictOrNull()?.let { prefs[PreferencesKeys.SMART_FAILOVER_ENABLED] = it }
             settings["audio_passthrough_enabled"]?.toBooleanStrictOrNull()?.let { prefs[PreferencesKeys.AUDIO_PASSTHROUGH_ENABLED] = it }

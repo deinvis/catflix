@@ -488,6 +488,7 @@
     <string name="library_filter_watchlist">Minha lista</string>
     <string name="library_filter_favorites">Favoritos</string>
     <string name="library_filter_completed">Concluídos</string>
+    <string name="library_filter_dropped">Dropadas</string>
     <string name="library_marked_watched_partial">%1$d de %2$d episódios marcados como assistidos.</string>
     <string name="library_status_watching">Assistindo</string>
     <string name="library_status_watched">Assistido</string>

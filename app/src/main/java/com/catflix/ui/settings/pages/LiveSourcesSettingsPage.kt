@@ -523,7 +523,7 @@ private fun SourceEditorDialog(
                     )
                 }
 
-                if (draft.kind == LiveSourceKind.GUIDE || draft.guideUrl.isNotBlank()) {
+                if (draft.kind == LiveSourceKind.GUIDE) {
                     FormatSelector(
                         selected = draft.guideFormat,
                         onSelect = { draft = draft.copy(guideFormat = it) }

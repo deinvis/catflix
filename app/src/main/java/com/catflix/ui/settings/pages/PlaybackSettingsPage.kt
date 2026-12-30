@@ -122,7 +122,6 @@ fun PlaybackSettingsPage(
     val preferredAudioLanguage by viewModel.preferredAudioLanguage.collectAsState()
     val preferredAudioMode by viewModel.preferredAudioMode.collectAsState()
     val preferredSubtitleLanguage by viewModel.preferredSubtitleLanguage.collectAsState()
-    val dubbedSourcePriority by viewModel.dubbedSourcePriority.collectAsState()
     val subtitledSourcePriority by viewModel.subtitledSourcePriority.collectAsState()
     val userSourceClassifications by viewModel.userSourceClassifications.collectAsState()
     val p2pStreamsEnabled by viewModel.p2pStreamsEnabled.collectAsState()
@@ -131,14 +130,6 @@ fun PlaybackSettingsPage(
     var showCustomClassificationDialog by remember { mutableStateOf(false) }
     var tempCustomClassificationInput by remember { mutableStateOf(userSourceClassifications) }
     var captionReplayKey by remember { mutableIntStateOf(0) }
-
-    val dubbedPriorityOptions = remember {
-        listOf(
-            PopoverOption("froststream,torrent,direct", "FrostStream → Torrents → Direct", "Prioriza FrostStream, depois Torrents e Direct"),
-            PopoverOption("torrent,froststream,direct", "Torrents → FrostStream → Direct", "Prioriza Torrents, depois FrostStream e Direct"),
-            PopoverOption("direct,froststream,torrent", "Direct → FrostStream → Torrents", "Prioriza Direct, depois FrostStream e Torrents")
-        )
-    }
 
     val subtitledPriorityOptions = remember {
         listOf(
@@ -524,21 +515,6 @@ fun PlaybackSettingsPage(
                     onSelected = { viewModel.setPreferredAudioMode(it) },
                     hazeState = hazeState,
                     popoverWidth = 260.dp
-                )
-            }
-        )
-
-        // 5e. Dubbed Sources Priority Order
-        OpenSettingsRow(
-            title = "Prioridade de Fontes Dubladas",
-            subtitle = "Ordem de preferência entre fontes dubladas e FrostStream",
-            trailingContent = {
-                FrostedGlassDropdown(
-                    options = dubbedPriorityOptions,
-                    selected = dubbedSourcePriority,
-                    onSelected = { viewModel.setDubbedSourcePriority(it) },
-                    hazeState = hazeState,
-                    popoverWidth = 280.dp
                 )
             }
         )

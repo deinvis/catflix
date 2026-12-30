@@ -94,7 +94,7 @@ object StreamsRepository {
                 imdbId = imdbId
             )
 
-            if (prepared.scrapers.isEmpty() && prepared.addons.isEmpty() && prepared.embeds.isEmpty()) {
+            if (prepared.scrapers.isEmpty() && prepared.addons.isEmpty()) {
                 _uiState.value = StreamsUiState(
                     requestToken = requestToken,
                     isAnyLoading = false,
@@ -173,7 +173,7 @@ object StreamsRepository {
             originalLanguage = originalLanguage,
             imdbId = imdbId
         )
-        if (prepared.scrapers.isEmpty() && prepared.addons.isEmpty() && prepared.embeds.isEmpty()) return emptyList()
+        if (prepared.scrapers.isEmpty() && prepared.addons.isEmpty()) return emptyList()
 
         val collected = java.util.Collections.synchronizedList(mutableListOf<StreamItem>())
         withTimeoutOrNull(timeoutMs) {
@@ -203,8 +203,7 @@ object StreamsRepository {
         val year: Int?,
         val imdbId: String?,
         val scrapers: List<com.catflix.core.js.PluginScraper>,
-        val addons: List<com.catflix.core.addons.ManagedAddon>,
-        val embeds: List<EmbedProvider>
+        val addons: List<com.catflix.core.addons.ManagedAddon>
     )
 
     private suspend fun prepareStreamQuery(
@@ -228,11 +227,6 @@ object StreamsRepository {
         val addonRepo = com.catflix.core.addons.AddonRepository.getInstanceOrNull()
         val targetAddonType = if (isLiveTv) "live" else normType
         val addons = addonRepo?.getEnabledAddonsForType(targetAddonType, cleanTmdbId) ?: emptyList()
-        val embeds = if (isLiveTv || isCustomId || normType == "other") {
-            emptyList()
-        } else {
-            EmbedProviders.all
-        }
 
         return PreparedStreamQuery(
             normType = normType,
@@ -246,8 +240,7 @@ object StreamsRepository {
             year = year,
             imdbId = imdbId,
             scrapers = scrapers,
-            addons = addons,
-            embeds = embeds
+            addons = addons
         )
     }
 
@@ -268,15 +261,7 @@ object StreamsRepository {
                 isLoading = true
             )
         }
-        val embedGroups = prepared.embeds.map { embed ->
-            AddonStreamGroup(
-                addonName = embed.name,
-                addonId = "embed:${embed.id}",
-                streams = emptyList(),
-                isLoading = true
-            )
-        }
-        return scraperGroups + addonGroups + embedGroups
+        return scraperGroups + addonGroups
     }
 
     private suspend fun executeStreamTasks(
@@ -296,9 +281,7 @@ object StreamsRepository {
             val imdbId = prepared.imdbId
             val scrapers = prepared.scrapers
             val addons = prepared.addons
-            val embeds = prepared.embeds
 
-            val totalTasks = scrapers.size + addons.size + embeds.size
             val completions = Channel<StreamLoadCompletion>(capacity = Channel.BUFFERED)
 
             val baseId = if (isLiveTv || isCustomId) cleanTmdbId else cleanTmdbId.substringBefore(':')
@@ -317,7 +300,7 @@ object StreamsRepository {
                 effectiveTitle = title
                 effectiveYear = year
             } else {
-                var resolvedTmdbId = if (baseId.startsWith("tt") && (scrapers.isNotEmpty() || embeds.isNotEmpty())) {
+                var resolvedTmdbId = if (baseId.startsWith("tt") && scrapers.isNotEmpty()) {
                     com.catflix.core.util.TmdbBridge.findTmdbIdByImdb(
                         client = com.catflix.core.network.DohDns.metadataClient,
                         imdbId = baseId,
@@ -420,65 +403,6 @@ object StreamsRepository {
                 absoluteEpisode = absoluteEpisode
             )
 
-            // Concurrently resolve direct embed providers (TMDB ID based)
-            embeds.forEach { embed ->
-                val addonId = "embed:${embed.id}"
-                launch(Dispatchers.IO) {
-                    try {
-                        val tmdbNum = canonicalTmdbId.toIntOrNull()
-                        if (tmdbNum == null || tmdbNum <= 0) {
-                            completions.trySend(
-                                StreamLoadCompletion.PluginScraper(
-                                    addonId = addonId,
-                                    addonName = embed.name,
-                                    streams = emptyList(),
-                                    error = null
-                                )
-                            )
-                            return@launch
-                        }
-                        val hasEpisode = season != null && episode != null && season > 0 && episode > 0
-                        val embedUrl = if (hasEpisode) {
-                            embed.episodeUrl(tmdbNum, season!!, episode!!)
-                        } else {
-                            embed.movieUrl(tmdbNum)
-                        }
-                        val item = StreamItem(
-                            name = embed.name,
-                            title = effectiveTitle ?: embed.name,
-                            description = "Embed • ${embed.name}",
-                            url = embedUrl,
-                            quality = "Auto",
-                            sourceName = embed.name,
-                            addonName = embed.name,
-                            addonId = addonId,
-                            server = embed.name,
-                            streamType = "embed",
-                            sourceType = "Embed",
-                            matchScore = 1.0
-                        )
-                        completions.trySend(
-                            StreamLoadCompletion.PluginScraper(
-                                addonId = addonId,
-                                addonName = embed.name,
-                                streams = listOf(item),
-                                error = null
-                            )
-                        )
-                    } catch (t: Throwable) {
-                        if (t is kotlinx.coroutines.CancellationException) throw t
-                        completions.trySend(
-                            StreamLoadCompletion.PluginScraper(
-                                addonId = addonId,
-                                addonName = embed.name,
-                                streams = emptyList(),
-                                error = t.localizedMessage
-                            )
-                        )
-                    }
-                }
-            }
-
             // Concurrently query each enabled JS scraper using 3-tier priority scheduling
             // Tier 0: Euthopiar Official Plugins (0ms)
             // Tier 1: Healthy non-anime-specialist 3rd-party scrapers (150ms yield when official present)
@@ -496,7 +420,16 @@ object StreamsRepository {
             }.sortedBy { it.second }
             val hasTier0Or1 = prioritizedScrapers.any { it.second <= 1 }
 
-            prioritizedScrapers.forEach { (scraper, tier) ->
+            val preferredMode = AudioPreferenceRepository.preferredAudioMode()
+            val useDubbedFirst = preferredMode == "dubbed" && AudioPreferenceRepository.isDubbedFirst() && !isLiveTv
+            val dubbedAddons = if (useDubbedFirst) addons.filter { it.suppliesDubbedPtBr } else emptyList()
+            // Só vale a pena separar fases quando existe ao menos um addon dublado e algum
+            // addon "normal" que ainda seria consultado na segunda passada.
+            val useTwoPhase = dubbedAddons.isNotEmpty() && dubbedAddons.size < addons.size
+            val phaseOneAddons = if (useTwoPhase) dubbedAddons else addons
+            val phaseTwoAddons = if (useTwoPhase) addons.filterNot { it in dubbedAddons } else emptyList()
+
+            val launchScraper: (Pair<com.catflix.core.js.PluginScraper, Int>) -> Unit = { (scraper, tier) ->
                 val addonId = "plugin:${scraper.id}"
                 val jsMediaType = when {
                     normType.equals("movie", ignoreCase = true) && (season == null || season <= 0) -> "movie"
@@ -577,7 +510,7 @@ object StreamsRepository {
             }
 
             // Concurrently query each enabled Stremio addon
-            addons.forEach { addon ->
+            val launchAddon: (com.catflix.core.addons.ManagedAddon) -> Unit = { addon ->
                 val addonId = addon.streamAddonInstanceId(addon.manifest?.id ?: addon.displayTitle)
                 val streamResource = addon.manifest?.resources?.firstOrNull { it.name.equals("stream", ignoreCase = true) }
                 val streamTypes = streamResource?.types?.takeIf { it.isNotEmpty() } ?: addon.manifest?.types.orEmpty()
@@ -718,10 +651,31 @@ object StreamsRepository {
                 }
             }
 
-            repeat(totalTasks) {
+            // Fase 1: quando há addons dublados PT-BR, consulta SOMENTE eles — scrapers JS
+            // (geralmente legendados) não podem satisfazer a fase 1 e cancelar o fallback.
+            val scrapersInPhaseOne = !useTwoPhase
+            if (scrapersInPhaseOne) prioritizedScrapers.forEach(launchScraper)
+            phaseOneAddons.forEach(launchAddon)
+            val phaseOneTasks = (if (scrapersInPhaseOne) prioritizedScrapers.size else 0) + phaseOneAddons.size
+
+            var foundInPhaseOne = false
+            repeat(phaseOneTasks) {
                 val completion = completions.receive()
                 if (completion is StreamLoadCompletion.PluginScraper) {
+                    if (completion.streams.isNotEmpty()) foundInPhaseOne = true
                     onCompletion(completion)
+                }
+            }
+
+            // Fase 2: só roda se a fase 1 (fontes dubladas) não devolveu nenhum stream.
+            if (useTwoPhase && !foundInPhaseOne) {
+                prioritizedScrapers.forEach(launchScraper)
+                phaseTwoAddons.forEach(launchAddon)
+                repeat(prioritizedScrapers.size + phaseTwoAddons.size) {
+                    val completion = completions.receive()
+                    if (completion is StreamLoadCompletion.PluginScraper) {
+                        onCompletion(completion)
+                    }
                 }
             }
         }

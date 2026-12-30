@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -40,7 +41,9 @@ import com.catflix.data.repository.LibraryRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 import com.catflix.ui.util.UserError
@@ -197,48 +200,132 @@ class HomeViewModel(
                 emptyList()
             )
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     val watchlistWatchingItems: StateFlow<List<MediaItem>> =
         combine(
             libraryRepository.watchlist,
-            libraryRepository.continueWatching
-        ) { watchlist, history ->
-            val watchingWatchlistIds = watchlist.filter { it.status == "WATCHING" }.map { it.mediaId }.toSet()
-            val historySeriesIds = history.filter {
-                (it.seasonNumber != null || it.mediaType?.contains("TV", ignoreCase = true) == true || it.mediaType?.contains("ANIME", ignoreCase = true) == true) && !it.isDeleted
-            }.map { it.mediaId }.toSet()
-            val allIds = watchingWatchlistIds + historySeriesIds
-
-            val watchlistMap = watchlist.associateBy { it.mediaId }
-            val historyMap = history.associateBy { it.mediaId }
-
-            allIds.mapNotNull { mediaId ->
-                val watchEntity = watchlistMap[mediaId]
-                val histEntity = historyMap[mediaId]
-                val title = watchEntity?.title ?: histEntity?.title ?: return@mapNotNull null
-                val posterUrl = watchEntity?.posterUrl ?: histEntity?.posterUrl
-                val backdropUrl = watchEntity?.backdropUrl ?: histEntity?.backdropUrl
-                val mediaTypeStr = watchEntity?.mediaType ?: histEntity?.mediaType ?: "TV_SERIES"
-                val type = try {
-                    com.catflix.core.model.MediaType.valueOf(mediaTypeStr)
-                } catch (_: Exception) {
-                    com.catflix.core.model.MediaType.TV_SERIES
-                }
-                MediaItem(
-                    id = mediaId,
-                    title = title,
-                    url = "",
-                    posterUrl = posterUrl,
-                    backdropUrl = backdropUrl,
-                    type = type,
-                    rating = watchEntity?.rating?.toString(),
-                    year = watchEntity?.year
-                )
+            libraryRepository.history
+        ) { watchlist, history -> watchlist to history }
+            .distinctUntilChanged()
+            .flatMapLatest { (watchlist, history) ->
+                flow { emit(resolveMaratonandoItems(watchlist, history)) }
+                    .flowOn(Dispatchers.IO)
             }
-        }.stateIn(
+            .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5000),
             emptyList()
         )
+
+    /**
+     * Derives "Maratonando" from playback history using the same WatchStateResolver as the
+     * details screen: any series/anime with episode progress that is not fully watched.
+     * The watchlist WATCHING status is only a hint — it is absent for series never added to
+     * "Minha lista" — so it cannot be the sole source of truth here.
+     */
+    private suspend fun resolveMaratonandoItems(
+        watchlist: List<com.catflix.data.local.WatchlistEntity>,
+        history: List<PlaybackHistoryEntity>
+    ): List<MediaItem> {
+        fun isSeriesType(type: String?): Boolean {
+            val t = type?.uppercase() ?: return false
+            return t.contains("TV") || t.contains("SERIES") || t.contains("ANIME")
+        }
+
+        fun progressOf(row: PlaybackHistoryEntity) = com.catflix.domain.watch.WatchStateResolver.Progress(
+            currentPositionMs = row.currentPositionMs,
+            durationMs = row.durationMs,
+            isCompleted = row.isCompleted
+        )
+
+        val watchlistMap = watchlist.associateBy { it.mediaId }
+        val completedWatchlistIds = watchlist
+            .filter { it.status == "COMPLETED" }
+            .map { it.mediaId }
+            .toSet()
+
+        val candidates: List<Pair<String, List<PlaybackHistoryEntity>>> = history
+            .filter { !it.isDeleted && it.mediaId !in completedWatchlistIds }
+            .groupBy { it.mediaId }
+            .filter { (mediaId, rows) ->
+                val watchEntity = watchlistMap[mediaId]
+                val mediaTypeStr = watchEntity?.mediaType ?: rows.firstOrNull()?.mediaType
+                if (mediaTypeStr != null && !isSeriesType(mediaTypeStr)) return@filter false
+                val parsedType = runCatching { MediaType.valueOf(mediaTypeStr.orEmpty()) }.getOrNull()
+                if (parsedType == MediaType.MOVIE || parsedType == MediaType.LIVE_TV) return@filter false
+                if (!isSeriesType(mediaTypeStr) && rows.none { it.seasonNumber != null || it.episodeNumber != null }) {
+                    return@filter false
+                }
+                rows.any { row ->
+                    val season = row.seasonNumber ?: return@any false
+                    val episode = row.episodeNumber ?: return@any false
+                    season > 0 && episode > 0 && progressOf(row).isStarted
+                }
+            }
+            .toList()
+
+        if (candidates.isEmpty()) return emptyList()
+
+        val semaphore = kotlinx.coroutines.sync.Semaphore(6)
+        val releasedEpisodeKeys: List<Set<Pair<Int, Int>>?> = coroutineScope {
+            candidates.map { (mediaId, _) ->
+                async(Dispatchers.IO) {
+                    semaphore.withPermit {
+                        val episodes = runCatching {
+                            withTimeoutOrNull(4000L) { libraryRepository.resolveTmdbEpisodes(mediaId) }
+                        }.getOrNull()
+                        episodes?.keys?.toSet()
+                    }
+                }
+            }.awaitAll()
+        }
+
+        val results = mutableListOf<Pair<Long, MediaItem>>()
+        candidates.forEachIndexed { index, (mediaId, rows) ->
+            val progressMap = rows.mapNotNull { row ->
+                val season = row.seasonNumber ?: return@mapNotNull null
+                val episode = row.episodeNumber ?: return@mapNotNull null
+                if (season <= 0 || episode <= 0) return@mapNotNull null
+                (season to episode) to progressOf(row)
+            }.toMap()
+            if (progressMap.isEmpty()) return@forEachIndexed
+
+            val released = releasedEpisodeKeys[index]
+            val isWatching = if (released != null && released.isNotEmpty()) {
+                com.catflix.domain.watch.WatchStateResolver.resolveSeriesState(
+                    seasonEpisodes = released,
+                    episodeProgress = progressMap
+                ) == com.catflix.domain.watch.WatchState.WATCHING
+            } else {
+                // Sem lista de episódios (offline): só entra se houver episódio não concluído
+                // ou status explícito WATCHING, para não readicionar séries terminadas.
+                progressMap.values.any { !it.isFinished } ||
+                    watchlistMap[mediaId]?.status == "WATCHING"
+            }
+            if (!isWatching) return@forEachIndexed
+
+            val watchEntity = watchlistMap[mediaId]
+            val latestRow = rows.maxByOrNull { maxOf(it.lastWatchedTimestamp, it.clientUpdatedAtMs) }
+            val lastWatchedTs = rows.maxOfOrNull { maxOf(it.lastWatchedTimestamp, it.clientUpdatedAtMs) } ?: 0L
+            val title = watchEntity?.title ?: latestRow?.title ?: return@forEachIndexed
+            val mediaTypeStr = watchEntity?.mediaType ?: latestRow?.mediaType
+            val type = runCatching { MediaType.valueOf(mediaTypeStr.orEmpty()) }.getOrNull()
+                ?: if (mediaTypeStr?.contains("ANIME", ignoreCase = true) == true) MediaType.ANIME else MediaType.TV_SERIES
+            if (type == MediaType.MOVIE || type == MediaType.LIVE_TV) return@forEachIndexed
+
+            results += lastWatchedTs to MediaItem(
+                id = mediaId,
+                title = title,
+                url = "",
+                posterUrl = watchEntity?.posterUrl ?: latestRow?.posterUrl,
+                backdropUrl = watchEntity?.backdropUrl ?: latestRow?.backdropUrl,
+                type = type,
+                rating = watchEntity?.rating?.toString(),
+                year = watchEntity?.year
+            )
+        }
+        return results.sortedByDescending { it.first }.map { it.second }
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val continueWatching: StateFlow<List<PlaybackHistoryEntity>> =

@@ -18,17 +18,54 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LibraryRepository(
     private val watchlistDao: WatchlistDao,
     private val playbackHistoryDao: PlaybackHistoryDao,
+    private val droppedMediaDao: com.catflix.data.local.DroppedMediaDao,
     private val profileManager: ProfileManager? = null,
     private val syncManagerProvider: (() -> com.catflix.data.sync.MediaSyncManager)? = null,
     private val supabaseSyncManagerProvider: (() -> com.catflix.data.sync.supabase.SupabaseSyncManager)? = null
 ) {
     private fun notifyCloudSync() {
         supabaseSyncManagerProvider?.invoke()?.scheduleSync()
+    }
+
+    val droppedMediaIds: Flow<List<String>> =
+        profileManager?.activeProfile?.flatMapLatest { profile ->
+            droppedMediaDao.observeDroppedMediaIds(profile.id.ifBlank { "default_user" })
+        } ?: droppedMediaDao.observeDroppedMediaIds("default_user")
+
+    fun observeIsDropped(mediaId: String): Flow<Boolean> =
+        profileManager?.activeProfile?.flatMapLatest { profile ->
+            droppedMediaDao.observeDropped(mediaId, profile.id.ifBlank { "default_user" })
+                .map { it?.isDropped == true && !it.isDeleted }
+        } ?: droppedMediaDao.observeDropped(mediaId, "default_user")
+            .map { it?.isDropped == true && !it.isDeleted }
+
+    suspend fun dropSeries(mediaId: String) {
+        val profileId = currentProfileId()
+        val now = System.currentTimeMillis()
+        droppedMediaDao.upsert(
+            com.catflix.data.local.DroppedMediaEntity(
+                mediaId = mediaId,
+                profileId = profileId,
+                isDropped = true,
+                isDirty = true,
+                isDeleted = false,
+                clientUpdatedAtMs = now
+            )
+        )
+        notifyCloudSync()
+    }
+
+    suspend fun restoreSeries(mediaId: String) {
+        val profileId = currentProfileId()
+        val now = System.currentTimeMillis()
+        droppedMediaDao.markDeleted(mediaId, profileId, now)
+        notifyCloudSync()
     }
 
     /** One-shot user-facing notices emitted by library mutations (e.g. partially completed series). */
@@ -470,9 +507,7 @@ class LibraryRepository(
         }
 
         val existing = playbackHistoryDao.getProgress(id)
-        val watchlistItem = if (posterUrl.isNullOrBlank() || backdropUrl.isNullOrBlank()) {
-            watchlistDao.getWatchlistItem(mediaId, profileId)
-        } else null
+        val watchlistItem = watchlistDao.getWatchlistItem(mediaId, profileId)
         val isTv = seasonNumber != null || episodeNumber != null ||
             mediaType?.contains("TV", ignoreCase = true) == true ||
             mediaType?.contains("ANIME", ignoreCase = true) == true
@@ -845,7 +880,7 @@ class LibraryRepository(
      * Fetches every regular episode (season >= 1) known to TMDB, keyed by season/episode.
      * Returns null when the network or the metadata cache cannot provide the list.
      */
-    private suspend fun resolveTmdbEpisodes(
+    suspend fun resolveTmdbEpisodes(
         mediaId: String
     ): Map<Pair<Int, Int>, com.catflix.core.util.TmdbBridge.EpisodeDetail>? {
         val client = com.catflix.core.network.DohDns.metadataClient
@@ -927,6 +962,7 @@ class LibraryRepository(
                     LibraryRepository(
                         db.watchlistDao(),
                         db.playbackHistoryDao(),
+                        db.droppedMediaDao(),
                         profileMgr,
                         syncManagerProvider = { com.catflix.data.sync.MediaSyncManager.getInstance(appContext) },
                         supabaseSyncManagerProvider = { com.catflix.data.sync.supabase.SupabaseSyncManager.getInstance(appContext) }

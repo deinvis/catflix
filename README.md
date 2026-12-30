@@ -2,7 +2,7 @@
 
 App Android para descobrir e assistir **filmes, séries e anime**, com visual escuro estilo vidro (Obsidian Glass), catálogos ricos e player próprio.
 
-> Versão do código-fonte: **0.3.17** (versionCode 38)
+> Versão do código-fonte: **0.3.25** (versionCode 46)
 
 > O Catflix é um fork/derivado do [Euthopiar](https://github.com/TheARCreactorGUY/Euthopiar), de TheARCreactorGUY, rebatizado e mantido por [@deinvis](https://github.com/deinvis). Todo o crédito do projeto original é do autor dele.
 
@@ -63,3 +63,8 @@ Se você é um agente de IA (ou uma pessoa) lendo este README antes de modificar
 5. Nunca reutilize um número de versão já publicado e nunca diminua `versionCode`. Ao migrar de uma série antiga (ex.: `1.9.x`) para a atual (`0.x`), mantenha o `versionCode` sempre crescente.
 
 Motivo: o atualizador automático do app compara a versão instalada com a tag da última release do GitHub. Se o código mudar sem a versão subir, ninguém recebe a atualização — e dois builds diferentes com o mesmo número viram uma bagunça impossível de diagnosticar.
+
+
+
+
+

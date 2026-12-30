@@ -17,9 +17,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         LiveStreamEntity::class,
         EpgProgramEntity::class,
         LiveSourceEntity::class,
-        MediaArtOverrideEntity::class
+        MediaArtOverrideEntity::class,
+        DroppedMediaEntity::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -30,6 +31,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun liveDao(): LiveDao
     abstract fun liveSourceDao(): LiveSourceDao
     abstract fun mediaArtOverrideDao(): MediaArtOverrideDao
+    abstract fun droppedMediaDao(): DroppedMediaDao
 
     companion object {
         @Volatile
@@ -272,6 +274,25 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `dropped_media` (
+                        `mediaId` TEXT NOT NULL,
+                        `profileId` TEXT NOT NULL,
+                        `isDropped` INTEGER NOT NULL DEFAULT 1,
+                        `isDirty` INTEGER NOT NULL DEFAULT 1,
+                        `isDeleted` INTEGER NOT NULL DEFAULT 0,
+                        `clientUpdatedAtMs` INTEGER NOT NULL DEFAULT 0,
+                        PRIMARY KEY(`mediaId`, `profileId`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_dropped_media_profileId_clientUpdatedAtMs` ON `dropped_media` (`profileId`, `clientUpdatedAtMs`)")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -279,7 +300,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "euthopiar_database"
                 )
-                .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
+                .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14)
                 .fallbackToDestructiveMigrationFrom(1, 2, 3, 4, 5, 6)
                 .build()
                 .also { instance = it }

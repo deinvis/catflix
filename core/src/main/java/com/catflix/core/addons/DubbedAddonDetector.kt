@@ -9,7 +9,7 @@ package com.catflix.core.addons
  */
 object DubbedAddonDetector {
 
-    /** Termos explícitos de dublagem. Buscados em nome + descrição. */
+    /** Termos explícitos de dublagem. Buscados em nome + descrição + URL de configuração. */
     private val DUBBED_KEYWORDS: List<String> = listOf(
         "dublado",
         "dublad",
@@ -19,7 +19,10 @@ object DubbedAddonDetector {
         "dobrado",
         "froststream",
         "pt-br dublado",
-        "ptbr dublado"
+        "ptbr dublado",
+        // Configurações de addon que pedem áudio dublado explicitamente
+        "alternativo=dublado",
+        "audio=dublado"
     )
 
     /** Termos regionais que indicam catálogo brasileiro. */
@@ -32,6 +35,32 @@ object DubbedAddonDetector {
         "pt-br",
         "pt_br",
         "ptbr"
+    )
+
+    /**
+     * Nomes de addons brasileiros/traduzidos que entregam stream em PT-BR mas não se
+     * anunciam como "dublado" no manifesto. Servem apenas como pré-marca: o usuário
+     * continua podendo desmarcar na tela de plugins.
+     */
+    private val KNOWN_BRAZILIAN_ADDONS: List<String> = listOf(
+        "mico-leão",
+        "mico-leao",
+        "brazuca",
+        "betor",
+        "cinelivre",
+        "cinetorrent",
+        "diretoflix",
+        "seedoca",
+        "fenixflix",
+        "pleiades",
+        "sessão fechada",
+        "sessao fechada",
+        "animesfhd",
+        "fastcine",
+        "redecanais",
+        "rede canais",
+        "nuvibox",
+        "cinebiel"
     )
 
     /** Sinais de que o addon é legendado, não dublado. */
@@ -47,30 +76,52 @@ object DubbedAddonDetector {
      */
     fun detect(addon: ManagedAddon): Boolean {
         val manifest = addon.manifest
-        return detect(manifest?.name ?: addon.userSetName, manifest?.description)
+        // Catálogos/metadados/legendas não entregam vídeo: nunca são "fonte de conteúdo dublado".
+        if (manifest != null && !manifest.resources.any { it.name.equals("stream", ignoreCase = true) }) {
+            return false
+        }
+        return detect(
+            name = manifest?.name ?: addon.userSetName,
+            description = manifest?.description,
+            manifestUrl = addon.manifestUrl
+        )
     }
 
-    fun detect(name: String?, description: String?): Boolean {
-        val haystack = listOfNotNull(name, description)
+    fun detect(name: String?, description: String?, manifestUrl: String? = null): Boolean {
+        val haystack = listOfNotNull(name, description, manifestUrl?.decodeForHints())
             .joinToString(" ")
-            .lowercase()
+            .lowercase(java.util.Locale.US)
             .trim()
         if (haystack.isEmpty()) return false
 
         val strongDub = DUBBED_KEYWORDS.any { haystack.contains(it) }
+        if (strongDub) return true
+
         val brazilSignal = BRAZIL_KEYWORDS.any { haystack.contains(it) }
         val subtitledSignal = SUBTITLED_KEYWORDS.any { haystack.contains(it) }
-
-        if (strongDub) return true
         // "Brasil"/"PT-BR" só conta como dublado quando o addon não se anuncia como legendado.
-        return brazilSignal && !subtitledSignal
+        if (brazilSignal && !subtitledSignal) return true
+
+        // Addons brasileiros conhecidos, sem sinal contrário de legendado.
+        return !subtitledSignal && KNOWN_BRAZILIAN_ADDONS.any { haystack.contains(it) }
     }
+
+    /** URL de configuração costuma carregar JSON percent-encoded com o idioma escolhido. */
+    private fun String.decodeForHints(): String =
+        try { java.net.URLDecoder.decode(this, "UTF-8") } catch (_: Throwable) { this }
 
     /**
      * Aplica a detecção em um addon já instalado, preservando a escolha explícita do usuário.
+     *
+     * `dubbedPtBrDetected` e o override são persistidos no `addons.json`, então a marca
+     * sobrevive a reinícios e não depende de recalcular a heurística a cada abertura.
      */
     fun withDetection(addon: ManagedAddon): ManagedAddon {
         val detected = detect(addon)
-        return if (detected == addon.dubbedPtBrDetected) addon else addon.copy(dubbedPtBrDetected = detected)
+        return if (detected == addon.dubbedPtBrDetected) {
+            addon
+        } else {
+            addon.copy(dubbedPtBrDetected = detected)
+        }
     }
 }

@@ -100,6 +100,10 @@ class EuthopiarApp : Application(), SingletonImageLoader.Factory {
             } catch (_: Exception) {}
 
             try {
+                com.catflix.core.streams.AudioPreferenceRepository.initialize(this@EuthopiarApp)
+            } catch (_: Exception) {}
+
+            try {
                 com.catflix.data.tv.TvCompanionManager.getInstance(this@EuthopiarApp)
             } catch (_: Exception) {}
 

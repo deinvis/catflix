@@ -271,6 +271,8 @@ data class PlayerUiState(
     val subtitleBackgroundEnabled: Boolean = false,
     val subtitleColor: String = "WHITE",
     val subtitleOutline: Boolean = true,
+    val preferredAudioMode: String = "dubbed",
+    val userSourceClassifications: String = "",
     val captionStyle: com.catflix.ui.player.subtitles.CaptionStyleConfig =
         com.catflix.ui.player.subtitles.CaptionStyleConfig(),
     val seekIntervalSeconds: Int = 10,
@@ -702,6 +704,26 @@ class PlayerViewModel(
             userPreferredAudioLanguage = initialPrefAudioLang.takeIf { it != "auto" }
         }
         userPreferredSubtitleLanguage = initialPrefSubLang
+        val initialAudioMode = kotlinx.coroutines.runBlocking {
+            try { preferencesRepository.preferredAudioMode.first() } catch (_: Throwable) { "dubbed" }
+        }
+        val initialUserRules = kotlinx.coroutines.runBlocking {
+            try { preferencesRepository.userSourceClassifications.first() } catch (_: Throwable) { "" }
+        }
+        _uiState.update {
+            it.copy(preferredAudioMode = initialAudioMode, userSourceClassifications = initialUserRules)
+        }
+        viewModelScope.launch {
+            preferencesRepository.preferredAudioMode.collect { mode ->
+                _uiState.update { it.copy(preferredAudioMode = mode) }
+                applyPreferredTrackLanguages()
+            }
+        }
+        viewModelScope.launch {
+            preferencesRepository.userSourceClassifications.collect { rules ->
+                _uiState.update { it.copy(userSourceClassifications = rules) }
+            }
+        }
         val audioPassthrough = kotlinx.coroutines.runBlocking {
             try {
                 preferencesRepository.audioPassthroughEnabled.first()
@@ -7305,13 +7327,13 @@ class PlayerViewModel(
             kotlinx.coroutines.runBlocking { preferencesRepository.preferredAudioMode.first() }
         }.getOrNull() ?: "dubbed"
 
-        val dubbedPriority = runCatching {
-            kotlinx.coroutines.runBlocking { preferencesRepository.dubbedSourcePriority.first() }
-        }.getOrNull() ?: "froststream,torrent,direct"
-
         val subtitledPriority = runCatching {
             kotlinx.coroutines.runBlocking { preferencesRepository.subtitledSourcePriority.first() }
         }.getOrNull() ?: "remux,webdl,torrent,direct"
+
+        runCatching {
+            com.catflix.core.streams.AudioPreferenceRepository.setPreferredAudioMode(preferredAudioMode)
+        }
 
         val userClassifications = runCatching {
             kotlinx.coroutines.runBlocking { preferencesRepository.userSourceClassifications.first() }
@@ -7322,27 +7344,17 @@ class PlayerViewModel(
         val dubbedAddonKeys = runCatching {
             com.catflix.core.addons.AddonRepository.getInstanceOrNull()?.dubbedAddonKeys()
         }.getOrNull().orEmpty()
-        val isDubbedFlags: Map<String, Boolean> = tier1Deduped.associate { opt ->
-            opt.id to classifySourceIsDubbed(opt, userClassifications, dubbedAddonKeys)
+        val languageRanks: Map<String, Int> = tier1Deduped.associate { opt ->
+            opt.id to StreamLanguageMetadata.dubbedOrderRank(opt, dubbedAddonKeys, userClassifications)
         }
-        fun isDubbedSource(opt: ServerSourceOption): Boolean = isDubbedFlags[opt.id] == true
 
         return tier1Deduped.sortedWith(
             compareBy<ServerSourceOption> { opt ->
-                val isDub = isDubbedSource(opt)
-                if (preferredAudioMode == "dubbed") {
-                    if (isDub) 0 else 1
-                } else if (preferredAudioMode == "original") {
-                    if (!isDub) 0 else 1
-                } else {
-                    0
-                }
+                // Fonte com idioma explicito em outro idioma vai sempre para o fim,
+                // mesmo vindo de um addon marcado como "pode ter dublado".
+                if (preferredAudioMode == "dubbed") languageRanks[opt.id] ?: 3 else 0
             }.thenBy { opt ->
-                if (isDubbedSource(opt)) {
-                    getDubbedPriorityRank(opt, dubbedPriority)
-                } else {
-                    getSubtitledPriorityRank(opt, subtitledPriority)
-                }
+                if (preferredAudioMode == "dubbed") 0 else getSubtitledPriorityRank(opt, subtitledPriority)
             }.thenBy { opt ->
                 val m = opt.streamSource.matchScore
                 when {
@@ -7381,71 +7393,6 @@ class PlayerViewModel(
                 opt.serverName.lowercase()
             }
         )
-    }
-
-    private fun isFrostStreamSource(opt: ServerSourceOption): Boolean {
-        val addonStr = opt.addonNames.joinToString(" ").lowercase()
-        val serverStr = opt.serverName.lowercase()
-        val urlStr = opt.streamSource.url.lowercase()
-        return addonStr.contains("froststream") || serverStr.contains("froststream") || urlStr.contains("froststream")
-    }
-
-    private fun classifySourceIsDubbed(
-        opt: ServerSourceOption,
-        userRules: String,
-        dubbedAddonKeys: Set<String> = emptySet()
-    ): Boolean {
-        val combined = "${opt.serverName} ${opt.description} ${opt.audioBadge} ${opt.languageBadge} ${opt.addonNames.joinToString(" ")}".lowercase()
-        if (userRules.isNotBlank()) {
-            for (rule in userRules.split(',')) {
-                val parts = rule.split(':')
-                if (parts.size == 2) {
-                    val kw = parts[0].trim().lowercase()
-                    val cat = parts[1].trim().lowercase()
-                    if (kw.isNotBlank() && combined.contains(kw)) {
-                        return cat == "dubbed" || cat == "dub" || cat == "pt"
-                    }
-                }
-            }
-        }
-        // Addon marcado ("Conteúdo dublado PT-BR") vence a heurística de texto.
-        if (isDubbedAddonSource(opt, dubbedAddonKeys)) return true
-        return isFrostStreamSource(opt) || combined.contains("dub") || combined.contains("dublado") || combined.contains("dublagem") ||
-            combined.contains("pt-br") || combined.contains(" por ") || combined.endsWith(" por") ||
-            combined.contains("portugues") || combined.contains("português") ||
-            combined.contains("dual") || combined.contains("multi") ||
-            opt.languageBadge?.contains("POR", ignoreCase = true) == true ||
-            opt.audioBadge?.contains("POR", ignoreCase = true) == true
-    }
-
-    /**
-     * A fonte veio de um addon que o usuário (ou a detecção automática) marcou como dublado PT-BR.
-     *
-     * As chaves são resolvidas uma vez por ordenação e passadas aqui para não consultar
-     * o repositório dentro do comparador.
-     */
-    private fun isDubbedAddonSource(opt: ServerSourceOption, dubbedKeys: Set<String>): Boolean {
-        if (dubbedKeys.isEmpty()) return false
-        return opt.addonNames.any { name ->
-            val normalized = name.trim().lowercase()
-            normalized.isNotBlank() && dubbedKeys.any { key ->
-                normalized.contains(key) || key.contains(normalized)
-            }
-        }
-    }
-
-    private fun getDubbedPriorityRank(opt: ServerSourceOption, priorityCsv: String): Int {
-        val tokens = priorityCsv.split(',').map { it.trim().lowercase() }
-        for ((index, token) in tokens.withIndex()) {
-            val matches = when (token) {
-                "froststream" -> isFrostStreamSource(opt)
-                "torrent" -> opt.isTorrent
-                "direct" -> !opt.isTorrent
-                else -> false
-            }
-            if (matches) return index
-        }
-        return tokens.size
     }
 
     private fun getSubtitledPriorityRank(opt: ServerSourceOption, priorityCsv: String): Int {

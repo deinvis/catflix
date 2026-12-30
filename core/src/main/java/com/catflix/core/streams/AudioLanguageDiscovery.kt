@@ -169,6 +169,22 @@ object AudioLanguageDiscovery {
             }
         }
 
+        // 4. Short ISO-639-1 / scene codes and PT-BR markers (pt, pt-BR, ptbr, en, fra, ...)
+        val shortLangs = StreamLanguageDetector.detectLanguages(text)
+        val codeToIso3 = mapOf(
+            "pt" to "POR", "en" to "ENG", "es" to "SPA", "fr" to "FRA", "de" to "GER",
+            "it" to "ITA", "ja" to "JPN", "ko" to "KOR", "ru" to "RUS", "zh" to "CHI",
+            "hi" to "HIN", "ar" to "ARA", "tr" to "TUR", "pl" to "POL", "nl" to "DUT",
+            "th" to "THA", "vi" to "VIE", "id" to "IND", "ta" to "TAM", "te" to "TEL"
+        )
+        val hasExplicitPt = Regex("""\b(?:pt|pt-br|pt_br|ptbr|por|pob|pb|br|brasil|brazil|dublado|dublagem|dub)\b""")
+            .containsMatchIn(text.lowercase())
+        for (code in shortLangs) {
+            // DUAL/MULTI sozinho nao prova portugues; a expansao acima ja cuida dele.
+            if (code == "pt" && !hasExplicitPt) continue
+            codeToIso3[code]?.let { found.add(it) }
+        }
+
         return found.toList()
     }
 
