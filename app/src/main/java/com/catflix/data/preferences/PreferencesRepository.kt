@@ -199,6 +199,7 @@ class PreferencesRepository private constructor(private val context: Context) {
         val STREMIO_SYNC_LIBRARY = booleanPreferencesKey("stremio_sync_library")
         val STREMIO_SYNC_HISTORY = booleanPreferencesKey("stremio_sync_history")
         val STREMIO_LAST_SYNC_TIMESTAMP = longPreferencesKey("stremio_last_sync_timestamp")
+        val STREMIO_LAST_SYNCED_ADDON_URLS = stringSetPreferencesKey("stremio_last_synced_addon_urls")
 
 
         // 1.3 Player Automations & External Subtitles
@@ -1143,6 +1144,16 @@ class PreferencesRepository private constructor(private val context: Context) {
         it[PreferencesKeys.STREMIO_LAST_SYNC_TIMESTAMP] ?: 0L
     }.distinctUntilChanged()
 
+    val stremioLastSyncedAddonUrls: Flow<Set<String>> = context.preferencesDataStore.data.map {
+        it[PreferencesKeys.STREMIO_LAST_SYNCED_ADDON_URLS] ?: emptySet()
+    }.distinctUntilChanged()
+
+    suspend fun setStremioLastSyncedAddonUrls(urls: Set<String>) {
+        context.preferencesDataStore.edit {
+            it[PreferencesKeys.STREMIO_LAST_SYNCED_ADDON_URLS] = urls
+        }
+    }
+
     suspend fun setStremioAuth(authKey: String, email: String) {
         context.preferencesDataStore.edit { prefs ->
             prefs[PreferencesKeys.STREMIO_AUTH_KEY] = authKey
@@ -1151,6 +1162,8 @@ class PreferencesRepository private constructor(private val context: Context) {
             prefs[PreferencesKeys.STREMIO_SYNC_ADDONS] = true
             prefs[PreferencesKeys.STREMIO_SYNC_LIBRARY] = true
             prefs[PreferencesKeys.STREMIO_SYNC_HISTORY] = true
+            // Linha de base pertence à conta anterior: não reuse ao trocar de conta.
+            prefs.remove(PreferencesKeys.STREMIO_LAST_SYNCED_ADDON_URLS)
         }
         pushCloudCredentialKeys(setOf("stremio_auth_key", "stremio_user_email", "stremio_sync_enabled"))
     }
@@ -1160,6 +1173,7 @@ class PreferencesRepository private constructor(private val context: Context) {
             prefs.remove(PreferencesKeys.STREMIO_AUTH_KEY)
             prefs.remove(PreferencesKeys.STREMIO_USER_EMAIL)
             prefs[PreferencesKeys.STREMIO_LAST_SYNC_TIMESTAMP] = 0L
+            prefs.remove(PreferencesKeys.STREMIO_LAST_SYNCED_ADDON_URLS)
         }
         clearCloudCredentialKeys(setOf("stremio_auth_key", "stremio_user_email", "stremio_sync_enabled"))
     }

@@ -76,6 +76,7 @@ class StremioSyncManager private constructor(private val context: Context) {
 
         val result = runCatching {
             val auth = stremioApi.login(email, password).getOrThrow()
+            ignoredRemoteUrls.clear()
             prefs.setStremioAuth(auth.authKey, auth.user.email)
             _syncStatus.value = "Login efetuado — baixando seus addons…"
             syncAll().getOrThrow()
@@ -112,17 +113,45 @@ class StremioSyncManager private constructor(private val context: Context) {
                 addonRepo.initialize()
                 _syncStatus.value = "Buscando addons da sua conta Stremio…"
 
-                val remote = stremioApi.getAddonCollection(authKey).getOrThrow()
-                val localBefore = addonRepo.uiState.value.addons
-                val localUrls = localBefore.map { AddonRepository.normalizeAddonUrl(it.manifestUrl) }.toSet()
+                val remoteDescriptors = stremioApi.getAddonCollection(authKey).getOrThrow()
+                val remoteMap = remoteDescriptors.associateBy { AddonRepository.normalizeAddonUrl(it.transportUrl) }
 
-                // 1) Importa da nuvem apenas addons que realmente instalam/validam.
-                //    Nunca removemos addon local com base na nuvem: isso evita apagar
-                //    addons por divergência de coleção e corromper a conta.
-                val toInstall = remote
-                    .map { AddonRepository.normalizeAddonUrl(it.transportUrl) }
-                    .filter { it.isNotBlank() && it !in localUrls && it !in ignoredRemoteUrls }
-                    .distinct()
+                val localAddons = addonRepo.uiState.value.addons
+                val localMap = localAddons.associateBy { AddonRepository.normalizeAddonUrl(it.manifestUrl) }
+
+                val defaultUrls = AddonRepository.defaultManifestUrls()
+                val lastSyncedEntries = prefs.stremioLastSyncedAddonUrls.first()
+                val hasBaseline = lastSyncedEntries.isNotEmpty()
+
+                // 1) Detect remote deletions (user uninstalled an addon on Stremio cloud)
+                var removedLocally = 0
+                if (hasBaseline) {
+                    for (url in localMap.keys) {
+                        val isDefault = url in defaultUrls
+                        val wasSyncedBefore = url in lastSyncedEntries
+                        val existsRemotely = remoteMap.containsKey(url)
+
+                        if (!existsRemotely && wasSyncedBefore && !isDefault) {
+                            addonRepo.removeAddon(url)
+                            removedLocally++
+                        }
+                    }
+                }
+
+                // Refresh local map after local removals
+                val refreshedLocalAddons = addonRepo.uiState.value.addons
+                val refreshedLocalMap = refreshedLocalAddons.associateBy { AddonRepository.normalizeAddonUrl(it.manifestUrl) }
+
+                // 2) Detect remote additions / installs (user installed an addon on Stremio web/TV/celular)
+                val toInstall = remoteMap.keys.filter { url ->
+                    if (url.isBlank()) return@filter false
+                    if (ignoredRemoteUrls.contains(url)) return@filter false
+                    if (refreshedLocalMap.containsKey(url)) return@filter false
+
+                    // If user explicitly deleted this addon locally, do not re-install it from remote.
+                    val explicitlyDeletedLocally = hasBaseline && url in lastSyncedEntries && !refreshedLocalMap.containsKey(url)
+                    if (explicitlyDeletedLocally) false else true
+                }
 
                 var installed = 0
                 for (url in toInstall) {
@@ -130,11 +159,10 @@ class StremioSyncManager private constructor(private val context: Context) {
                     delay(120)
                 }
 
-                // 2) Envia para a nuvem somente a coleção local válida/ativa.
-                //    Não reenviamos manifestos remotos quebrados nem duplicatas.
+                // 3) Push local active addons to Stremio cloud
                 _syncStatus.value = "Enviando sua coleção do Catflix para o Stremio…"
-                val localAfter = addonRepo.uiState.value.addons
-                val merged = localAfter
+                val finalLocalAddons = addonRepo.uiState.value.addons
+                val merged = finalLocalAddons
                     .filter { it.enabled }
                     .mapNotNull { addon -> addon.toSafeDescriptor() }
                     .distinctBy { AddonRepository.normalizeAddonUrl(it.transportUrl) }
@@ -142,14 +170,16 @@ class StremioSyncManager private constructor(private val context: Context) {
                 if (merged.isNotEmpty()) {
                     stremioApi.setAddonCollection(authKey, merged).getOrThrow()
                 } else {
-                    // Coleção local vazia: não sobrescreve a nuvem para evitar wipe acidental.
                     _syncStatus.value = "Nenhum addon local válido para enviar; coleção remota preservada"
                 }
 
+                val finalSyncedUrls = merged.map { AddonRepository.normalizeAddonUrl(it.transportUrl) }.toSet()
+                prefs.setStremioLastSyncedAddonUrls(finalSyncedUrls)
                 prefs.setStremioLastSyncTimestamp(System.currentTimeMillis())
                 _lastSyncedAddonCount.value = merged.size
+
                 _syncStatus.value = when {
-                    installed > 0 -> "Sincronizado — $installed addon(s) importado(s) do Stremio"
+                    installed > 0 || removedLocally > 0 -> "Sincronizado — $installed importado(s), $removedLocally removido(s) do Stremio"
                     merged.isEmpty() -> "Coleção remota preservada (sem addons locais válidos)"
                     else -> "Coleção local enviada ao Stremio (${merged.size})"
                 }

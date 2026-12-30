@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.3.26] - 2026-12-30
+
+### Corrigido e melhorado
+- **Sincronização de Addons Stremio (Bidirecional corrigida):** corrigidos os problemas onde addons excluídos no Catflix não saíam da conta ou voltavam a aparecer após o sync, e onde addons removidos no Stremio reapareciam ao sincronizar no app. A sincronização agora utiliza um histórico de linha de base (`lastSyncedAddonUrls`) para distinguir corretamente remoções locais de adições e remoções remotas (fontes da verdade para desinstalações).
+
 ## [0.3.25] - 2026-12-30
 
 ### Novidades e melhorias
