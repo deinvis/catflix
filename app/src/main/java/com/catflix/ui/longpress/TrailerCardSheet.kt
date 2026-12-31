@@ -83,6 +83,7 @@ import com.catflix.R
 import com.catflix.core.repository.ProviderRepository
 import com.catflix.ui.components.AppAsyncImage
 import com.catflix.ui.components.EuthopiarSheetDragHandle
+import com.catflix.ui.components.rememberMediaArtUrl
 import com.catflix.ui.components.PrimaryButton
 import com.catflix.ui.components.TrailerPlayerSurface
 import com.catflix.ui.components.rememberPosterTint
@@ -139,9 +140,19 @@ fun TrailerCardSheet(
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
     var isDismissing by remember { mutableStateOf(false) }
 
+    val resolvedPoster = rememberMediaArtUrl(
+        mediaId = item.id,
+        isBackdrop = false,
+        model = item.posterUrl
+    )
+    val resolvedBackdrop = rememberMediaArtUrl(
+        mediaId = item.id,
+        isBackdrop = true,
+        model = item.backdropUrl
+    )
     val posterTint = rememberPosterTint(
         itemId = item.id,
-        imageUrl = item.backdropUrl ?: item.posterUrl,
+        imageUrl = resolvedBackdrop ?: resolvedPoster,
         fallbackColor = Color.White
     )
 
@@ -313,6 +324,7 @@ fun TrailerCardSheet(
                     isResolvingTrailer = isResolvingTrailer,
                     isVideoStopped = isVideoStopped,
                     isMuted = isMuted,
+                    resolvedBackdrop = resolvedBackdrop ?: resolvedPoster,
                     hazeState = hazeState,
                     isAmoled = isAmoled,
                     onStopVideo = { isVideoStopped = true },
@@ -350,6 +362,7 @@ private fun TrailerCinemaStage(
     isResolvingTrailer: Boolean,
     isVideoStopped: Boolean,
     isMuted: Boolean,
+    resolvedBackdrop: String?,
     hazeState: HazeState?,
     isAmoled: Boolean,
     onStopVideo: () -> Unit,
@@ -384,10 +397,8 @@ private fun TrailerCinemaStage(
                 }
             }
     ) {
-        val backdropUrl = item.backdropUrl ?: item.posterUrl
-
         AppAsyncImage(
-            model = backdropUrl,
+            model = resolvedBackdrop,
             contentDescription = item.title,
             contentScale = ContentScale.Crop,
             alignment = Alignment.TopCenter,

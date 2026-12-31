@@ -21,6 +21,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.catflix.ui.components.rememberMediaArtUrl
 import com.catflix.ui.library.LibraryColors
 import com.catflix.ui.theme.EuthopiarColors
 
@@ -31,23 +32,29 @@ import com.catflix.ui.theme.EuthopiarColors
  * - 2 posters: 2 horizontal landscape bands (top/bottom) preserving faces & subjects
  * - 3 posters: 1 dominant left column + 2 stacked right columns (no duplicate 4th card)
  * - 4+ posters: balanced 2x2 mosaic
+ *
+ * [mediaIds] must be aligned with [posters] so user-selected custom artwork is reflected here too.
  */
 @Composable
 fun PlaylistMosaic(
     posters: List<String?>,
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 0.dp,
-    overlayAlpha: Float = 0.35f
+    overlayAlpha: Float = 0.35f,
+    mediaIds: List<String?> = emptyList(),
+    isBackdrop: Boolean = false
 ) {
     val shape: Shape = if (cornerRadius > 0.dp) RoundedCornerShape(cornerRadius) else RectangleShape
-    val validPosters = posters.filter { !it.isNullOrBlank() }
+    val tiles = posters.mapIndexedNotNull { index, url ->
+        if (url.isNullOrBlank()) null else PosterTile(url, mediaIds.getOrNull(index))
+    }
 
     Box(
         modifier = modifier
             .then(if (cornerRadius > 0.dp) Modifier.clip(shape) else Modifier)
             .background(LibraryColors.Surface)
     ) {
-        if (validPosters.isEmpty()) {
+        if (tiles.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -61,43 +68,35 @@ fun PlaylistMosaic(
                     modifier = Modifier.fillMaxSize(0.35f)
                 )
             }
-        } else if (validPosters.size == 1) {
-            AsyncImage(
-                model = validPosters[0],
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
+        } else if (tiles.size == 1) {
+            MosaicImage(
+                tile = tiles[0],
+                isBackdrop = isBackdrop,
                 modifier = Modifier.fillMaxSize()
             )
-        } else if (validPosters.size == 2) {
+        } else if (tiles.size == 2) {
             Column(modifier = Modifier.fillMaxSize()) {
-                AsyncImage(
-                    model = validPosters[0],
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
+                MosaicImage(
+                    tile = tiles[0],
+                    isBackdrop = isBackdrop,
+                    modifier = Modifier.fillMaxWidth().weight(1f)
                 )
-                AsyncImage(
-                    model = validPosters[1],
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
+                MosaicImage(
+                    tile = tiles[1],
+                    isBackdrop = isBackdrop,
+                    modifier = Modifier.fillMaxWidth().weight(1f)
                 )
             }
-        } else if (validPosters.size == 3) {
+        } else if (tiles.size == 3) {
             Row(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier
                         .weight(1.05f)
                         .fillMaxHeight()
                 ) {
-                    AsyncImage(
-                        model = validPosters[0],
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
+                    MosaicImage(
+                        tile = tiles[0],
+                        isBackdrop = isBackdrop,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -107,18 +106,16 @@ fun PlaylistMosaic(
                         .fillMaxHeight()
                 ) {
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        AsyncImage(
-                            model = validPosters[1],
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
+                        MosaicImage(
+                            tile = tiles[1],
+                            isBackdrop = isBackdrop,
                             modifier = Modifier.fillMaxSize()
                         )
                     }
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        AsyncImage(
-                            model = validPosters[2],
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
+                        MosaicImage(
+                            tile = tiles[2],
+                            isBackdrop = isBackdrop,
                             modifier = Modifier.fillMaxSize()
                         )
                     }
@@ -126,10 +123,10 @@ fun PlaylistMosaic(
             }
         } else {
             // 4+ posters -> 2x2 mosaic
-            val p0 = validPosters.getOrNull(0)
-            val p1 = validPosters.getOrNull(1)
-            val p2 = validPosters.getOrNull(2)
-            val p3 = validPosters.getOrNull(3)
+            val p0 = tiles.getOrNull(0)
+            val p1 = tiles.getOrNull(1)
+            val p2 = tiles.getOrNull(2)
+            val p3 = tiles.getOrNull(3)
 
             Column(modifier = Modifier.fillMaxSize()) {
                 Row(
@@ -139,20 +136,18 @@ fun PlaylistMosaic(
                 ) {
                     Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                         if (p0 != null) {
-                            AsyncImage(
-                                model = p0,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
+                            MosaicImage(
+                                tile = p0,
+                                isBackdrop = isBackdrop,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
                     }
                     Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                         if (p1 != null) {
-                            AsyncImage(
-                                model = p1,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
+                            MosaicImage(
+                                tile = p1,
+                                isBackdrop = isBackdrop,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
@@ -165,20 +160,18 @@ fun PlaylistMosaic(
                 ) {
                     Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                         if (p2 != null) {
-                            AsyncImage(
-                                model = p2,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
+                            MosaicImage(
+                                tile = p2,
+                                isBackdrop = isBackdrop,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
                     }
                     Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
                         if (p3 != null) {
-                            AsyncImage(
-                                model = p3,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
+                            MosaicImage(
+                                tile = p3,
+                                isBackdrop = isBackdrop,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
@@ -196,4 +189,25 @@ fun PlaylistMosaic(
             )
         }
     }
+}
+
+private data class PosterTile(val url: String, val mediaId: String?)
+
+@Composable
+private fun MosaicImage(
+    tile: PosterTile,
+    isBackdrop: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val resolved = rememberMediaArtUrl(
+        mediaId = tile.mediaId,
+        isBackdrop = isBackdrop,
+        model = tile.url
+    )
+    AsyncImage(
+        model = resolved,
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier
+    )
 }

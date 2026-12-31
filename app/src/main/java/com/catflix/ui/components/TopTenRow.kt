@@ -396,10 +396,12 @@ private fun TopTenRankCardPosterTinted(
                 .topTenPosterOpticalLip()
         ) {
             AppAsyncImage(
+                mediaId = item.id,
                 model = item.posterUrl ?: item.backdropUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 titleForFallback = item.title,
+                isBackdrop = false,
                 modifier = Modifier.fillMaxSize()
             )
 
@@ -561,10 +563,12 @@ private fun TopTenRankCardCinemaOutline(
                 .topTenPosterOpticalLip()
         ) {
             AppAsyncImage(
+                mediaId = item.id,
                 model = item.posterUrl ?: item.backdropUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 titleForFallback = item.title,
+                isBackdrop = false,
                 modifier = Modifier.fillMaxSize()
             )
 

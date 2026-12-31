@@ -358,7 +358,7 @@ object StreamsRepository {
                     )
                 }
 
-                effectiveImdbId = canonicalImdbId?.takeIf { it.startsWith("tt") }
+                val baseEffectiveImdb = canonicalImdbId?.takeIf { it.startsWith("tt") }
                     ?: cachedEnriched?.imdbId?.takeIf { it.startsWith("tt") }
                     ?: if (canonicalTmdbId.all { it.isDigit() }) {
                         com.catflix.core.util.TmdbBridge.resolveImdbId(
@@ -366,8 +366,27 @@ object StreamsRepository {
                             isTv = isTv
                         )
                     } else null
+
                 effectiveTitle = title ?: cachedEnriched?.title
                 effectiveYear = year ?: cachedEnriched?.year
+
+                effectiveImdbId = baseEffectiveImdb ?: run {
+                    val titleToSearch = effectiveTitle
+                    if (!titleToSearch.isNullOrBlank()) {
+                        val foundTmdb = com.catflix.core.util.TmdbBridge.searchTmdbId(
+                            client = com.catflix.core.network.DohDns.metadataClient,
+                            title = titleToSearch,
+                            year = effectiveYear,
+                            isTv = isTv
+                        )
+                        if (foundTmdb != null && foundTmdb.all { it.isDigit() }) {
+                            com.catflix.core.util.TmdbBridge.resolveImdbId(
+                                tmdbId = foundTmdb,
+                                isTv = isTv
+                            )
+                        } else null
+                    } else null
+                }
             }
 
             val isAnime = !isLiveTv && (normType == "anime" || effectiveOriginalLanguage.equals("ja", ignoreCase = true))
@@ -479,13 +498,18 @@ object StreamsRepository {
                                 originalLanguage = effectiveOriginalLanguage
                             )
                         }
-                        val verifiedStreams = com.catflix.core.matcher.MatchScorer.filterAndRankStreams(streamHints, streamItems)
-                            .filter { item ->
-                                com.catflix.core.p2p.P2pStreamPolicy.shouldIncludeStream(
-                                    isTorrentStream = item.isTorrentStream,
-                                    p2pEnabled = p2pEnabled
-                                )
+                        val verifiedStreams = streamItems.map { item ->
+                            if (item.matchScore <= 0.0) {
+                                item.copy(matchScore = 1.0, isLive = item.isLive || isLiveTv)
+                            } else {
+                                item.copy(isLive = item.isLive || isLiveTv)
                             }
+                        }.filter { item ->
+                            com.catflix.core.p2p.P2pStreamPolicy.shouldIncludeStream(
+                                isTorrentStream = item.isTorrentStream,
+                                p2pEnabled = p2pEnabled
+                            )
+                        }
 
                         completions.trySend(
                             StreamLoadCompletion.PluginScraper(
@@ -651,23 +675,25 @@ object StreamsRepository {
                 }
             }
 
-            // Fase 1: quando há addons dublados PT-BR, consulta SOMENTE eles — scrapers JS
-            // (geralmente legendados) não podem satisfazer a fase 1 e cancelar o fallback.
+            // Fase 1: quando há addons dublados PT-BR, consulta PRIMEIRO eles — scrapers JS
+            // (geralmente legendados) entram na fase 2 se necessário.
             val scrapersInPhaseOne = !useTwoPhase
             if (scrapersInPhaseOne) prioritizedScrapers.forEach(launchScraper)
             phaseOneAddons.forEach(launchAddon)
             val phaseOneTasks = (if (scrapersInPhaseOne) prioritizedScrapers.size else 0) + phaseOneAddons.size
 
             var foundInPhaseOne = false
-            repeat(phaseOneTasks) {
-                val completion = completions.receive()
-                if (completion is StreamLoadCompletion.PluginScraper) {
-                    if (completion.streams.isNotEmpty()) foundInPhaseOne = true
-                    onCompletion(completion)
+            withTimeoutOrNull(8_000L) {
+                repeat(phaseOneTasks) {
+                    val completion = completions.receive()
+                    if (completion is StreamLoadCompletion.PluginScraper) {
+                        if (completion.streams.isNotEmpty()) foundInPhaseOne = true
+                        onCompletion(completion)
+                    }
                 }
             }
 
-            // Fase 2: só roda se a fase 1 (fontes dubladas) não devolveu nenhum stream.
+            // Fase 2: roda se a fase 1 (fontes dubladas) não devolveu nenhum stream ou expirou o timeout de 8s.
             if (useTwoPhase && !foundInPhaseOne) {
                 prioritizedScrapers.forEach(launchScraper)
                 phaseTwoAddons.forEach(launchAddon)

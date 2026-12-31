@@ -92,6 +92,10 @@ class MediaDetailsViewModel(
     private val _isWatchlist = MutableStateFlow(false)
     val isWatchlist: StateFlow<Boolean> = _isWatchlist.asStateFlow()
 
+    private val _isDropped = MutableStateFlow(false)
+    val isDropped: StateFlow<Boolean> = _isDropped.asStateFlow()
+    private var droppedObserverJob: Job? = null
+
     private val _isInPlaylist = MutableStateFlow(false)
     val isInPlaylist: StateFlow<Boolean> = _isInPlaylist.asStateFlow()
 
@@ -274,6 +278,13 @@ class MediaDetailsViewModel(
                 // "WATCHING" is internal playback state, not a manual list category.
                 _watchlistStatus.value = if (entity?.status == "WATCHING") "TO_BE_WATCHED" else entity?.status
                 _isWatchlist.value = entity != null
+            }
+        }
+
+        droppedObserverJob?.cancel()
+        droppedObserverJob = viewModelScope.launch {
+            libraryRepository.observeIsDropped(mediaId).collect { dropped ->
+                _isDropped.value = dropped
             }
         }
 
@@ -806,6 +817,26 @@ class MediaDetailsViewModel(
             } catch (e: Exception) {
                 android.util.Log.w("MediaDetailsViewModel", "Failed to toggle watched", e)
                 onError?.invoke("Failed to update watched state")
+            }
+        }
+    }
+
+    fun dropSeries(detail: MediaDetail) {
+        viewModelScope.launch {
+            try {
+                libraryRepository.dropSeries(detail.id)
+            } catch (e: Exception) {
+                android.util.Log.w("MediaDetailsViewModel", "Failed to drop series", e)
+            }
+        }
+    }
+
+    fun restoreSeries(detail: MediaDetail) {
+        viewModelScope.launch {
+            try {
+                libraryRepository.restoreSeries(detail.id)
+            } catch (e: Exception) {
+                android.util.Log.w("MediaDetailsViewModel", "Failed to restore series", e)
             }
         }
     }

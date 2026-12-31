@@ -1,8 +1,13 @@
 package com.catflix.core.live
 
+import java.io.BufferedReader
+import java.io.InputStream
+import java.io.InputStreamReader
+import java.nio.charset.StandardCharsets
+
 /**
- * Lê playlists M3U/M3U8 estendidas (`#EXTINF`), linha a linha, sem carregar o
- * arquivo inteiro na memória.
+ * Lê playlists M3U/M3U8 estendidas (`#EXTINF`), linha a linha, direto do
+ * stream — o arquivo nunca é carregado inteiro na memória.
  *
  * Entende `tvg-id`, `tvg-name`, `tvg-logo`, `group-title`, `#EXTGRP` e os
  * headers `#EXTVLCOPT`/`#EXTHTTP` que muitos canais exigem (referer).
@@ -10,7 +15,12 @@ package com.catflix.core.live
  */
 object M3uPlaylist {
 
-    fun channels(text: String): List<LiveChannel> {
+    fun channels(text: String): List<LiveChannel> = channels(text.reader())
+
+    fun channels(input: InputStream): List<LiveChannel> =
+        channels(InputStreamReader(input, StandardCharsets.UTF_8))
+
+    fun channels(reader: java.io.Reader): List<LiveChannel> {
         val out = mutableListOf<LiveChannel>()
         var current: Draft? = null
 
@@ -19,7 +29,7 @@ object M3uPlaylist {
             current = null
         }
 
-        for (raw in text.lineSequence()) {
+        BufferedReader(reader).lineSequence().forEach { raw ->
             val line = raw.trim()
             when {
                 line.startsWith("#EXTINF", ignoreCase = true) -> {
@@ -46,7 +56,7 @@ object M3uPlaylist {
             }
         }
         flush()
-        return out.filter { it.streams.isNotEmpty() }
+        return out
     }
 
     private fun looksLikeUrl(line: String): Boolean =

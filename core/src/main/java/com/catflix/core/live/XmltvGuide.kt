@@ -1,5 +1,6 @@
 package com.catflix.core.live
 
+import java.io.BufferedInputStream
 import java.io.InputStream
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
@@ -15,28 +16,38 @@ import org.xmlpull.v1.XmlPullParser
  * Usa kxml2 em vez de `android.util.Xml` para rodar também em testes de JVM.
  * Aceita gzip, porque os guias reais chegam comprimidos.
  *
+ * O parser consome o stream conforme chega: nada de `readBytes()`. Um guia
+ * brasileiro passa de 15 MB descomprimido e, com várias fontes apontando para
+ * o mesmo arquivo, materializar o texto inteiro (e depois uma lista de
+ * programas para cada cópia) estourava o heap do aparelho.
+ *
+ * [fromMillis]/[toMillis] descartam programas fora da janela que o app guarda;
+ * eles são pulados sem virar objeto, o que reduz muito a memória nos guias
+ * que trazem vários dias de grade.
+ *
  * Os programas são anexados ao canal no fim: os guias não garantem que os
  * `<channel>` venham antes dos `<programme>`. Programas de canais ausentes do
  * arquivo são descartados.
  */
 object XmltvGuide {
 
-    fun read(input: InputStream): List<EpgChannel> {
-        val bytes = input.buffered(16384).let { buffered ->
-            buffered.mark(2)
-            val header = ByteArray(2)
-            val read = buffered.read(header)
-            buffered.reset()
-            val gzipped = read == 2 && header[0] == 0x1f.toByte() && header[1] == 0x8b.toByte()
-            (if (gzipped) GZIPInputStream(buffered) else buffered).readBytes()
-        }
+    /** Teto de segurança: guia malformado não pode virar consumo infinito. */
+    private const val MAX_PROGRAMS = 400_000
 
+    fun read(input: InputStream): List<EpgChannel> =
+        read(input, Long.MIN_VALUE, Long.MAX_VALUE)
+
+    /**
+     * Lê o guia mantendo apenas os programas que **encostam** a janela
+     * `fromMillis..toMillis` (inclusive nas pontas).
+     */
+    fun read(input: InputStream, fromMillis: Long, toMillis: Long): List<EpgChannel> {
         val channels = LinkedHashMap<String, EpgChannel>()
-        val programmes = mutableListOf<EpgProgram>()
+        val programmes = ArrayList<EpgProgram>()
 
         val parser = KXmlParser().apply {
             setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
-            setInput(bytes.inputStream(), null)
+            setInput(uncompressed(input), null)
         }
 
         var event = parser.next()
@@ -44,7 +55,11 @@ object XmltvGuide {
             if (event == XmlPullParser.START_TAG) {
                 when (parser.name) {
                     "channel" -> parser.channel()?.let { channels[it.id] = it }
-                    "programme" -> parser.programme()?.let { programmes += it }
+                    "programme" -> if (programmes.size < MAX_PROGRAMS) {
+                        parser.programme(fromMillis, toMillis)?.let { programmes += it }
+                    } else {
+                        parser.skipChildren("programme")
+                    }
                 }
             }
             event = parser.next()
@@ -57,6 +72,17 @@ object XmltvGuide {
     }
 
     fun read(text: String): List<EpgChannel> = read(text.byteInputStream())
+
+    /** Detecta o gzip pelo cabeçalho sem perder os bytes já lidos. */
+    private fun uncompressed(input: InputStream): InputStream {
+        val buffered = if (input is BufferedInputStream) input else BufferedInputStream(input, 16384)
+        buffered.mark(2)
+        val header = ByteArray(2)
+        val read = buffered.read(header)
+        buffered.reset()
+        val gzipped = read == 2 && header[0] == 0x1f.toByte() && header[1] == 0x8b.toByte()
+        return if (gzipped) GZIPInputStream(buffered, 16384) else buffered
+    }
 
     // ── Elementos ─────────────────────────────────────────────────────────
 
@@ -86,11 +112,17 @@ object XmltvGuide {
         return EpgChannel(id = id, name = display.ifBlank { id }, iconUrl = icon)
     }
 
-    private fun KXmlParser.programme(): EpgProgram? {
+    private fun KXmlParser.programme(fromMillis: Long, toMillis: Long): EpgProgram? {
         val channelId = attribute("channel")
         val start = parseTime(attribute("start"))
         val stop = parseTime(attribute("stop"))
         if (channelId == null || start <= 0 || stop <= start) {
+            skipChildren("programme")
+            return null
+        }
+        // Fora da janela guardada: pula o corpo sem alocar título/descrição.
+        // O app só mostra "agora", "em seguida" e alguns dias à frente.
+        if (stop < fromMillis || start > toMillis) {
             skipChildren("programme")
             return null
         }

@@ -312,8 +312,11 @@ private fun StaggeredPlaylistTile(
     onLongClick: (() -> Unit)? = null,
     onBoundsChanged: ((Rect) -> Unit)? = null
 ) {
-    val posters = remember(playlist.items) {
-        playlist.items.mapNotNull { it.posterUrl ?: it.backdropUrl }.take(4)
+    val posterTiles = remember(playlist.items) {
+        playlist.items.mapNotNull { item ->
+            val url = item.posterUrl ?: item.backdropUrl
+            if (url.isNullOrBlank()) null else url to item.mediaId
+        }.take(4)
     }
 
     Column(
@@ -343,7 +346,8 @@ private fun StaggeredPlaylistTile(
                 .background(LibraryColors.Surface)
         ) {
             PlaylistMosaic(
-                posters = posters,
+                posters = posterTiles.map { it.first },
+                mediaIds = posterTiles.map { it.second },
                 cornerRadius = 0.dp,
                 overlayAlpha = 0.28f,
                 modifier = Modifier.fillMaxSize()

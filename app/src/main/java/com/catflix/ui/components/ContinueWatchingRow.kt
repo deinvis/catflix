@@ -357,10 +357,12 @@ fun ContinueWatchingCard(
                 .background(SurfaceLow)
         ) {
             AppAsyncImage(
+                mediaId = item.mediaId,
                 model = item.backdropUrl ?: item.posterUrl,
                 contentDescription = item.title,
                 contentScale = ContentScale.Crop,
                 titleForFallback = item.title,
+                isBackdrop = true,
                 modifier = Modifier.fillMaxSize()
             )
         }

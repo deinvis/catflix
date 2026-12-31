@@ -50,6 +50,9 @@ interface LiveDao {
     @Query("SELECT COUNT(*) FROM live_channel")
     suspend fun channelCount(): Int
 
+    @Query("SELECT * FROM live_channel WHERE id = :channelId")
+    suspend fun channel(channelId: String): LiveChannelEntity?
+
     @Query("SELECT * FROM live_stream WHERE channelId = :channelId ORDER BY sortOrder")
     suspend fun streamsOf(channelId: String): List<LiveStreamEntity>
 

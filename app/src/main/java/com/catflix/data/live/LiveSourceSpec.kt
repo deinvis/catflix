@@ -48,8 +48,22 @@ data class LiveSourceSpec(
 }
 
 /** O que o importador precisa para baixar uma fonte. */
-fun interface LiveFetcher {
+interface LiveFetcher {
 
     /** Texto do arquivo em [url]. Lança [java.io.IOException] em falha. */
     suspend fun text(url: String): String
+
+    /**
+     * Baixa [url] para um arquivo temporário, sem passar pelo heap.
+     *
+     * É o caminho usado por playlists e guias XMLTV, que passam de dezenas de
+     * megabytes descomprimidos. O padrão delega para [text] e atende a
+     * implementações simples (testes, fontes pequenas).
+     */
+    suspend fun open(url: String): Downloaded {
+        val body = text(url)
+        val file = java.io.File.createTempFile("live-", ".src")
+        file.writeText(body)
+        return Downloaded(file)
+    }
 }

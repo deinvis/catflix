@@ -14,6 +14,7 @@ import java.io.IOException
 
 class SimklClient(
     private val clientId: String = DEFAULT_CLIENT_ID,
+    private val clientSecret: String = DEFAULT_CLIENT_SECRET,
     private val httpClient: OkHttpClient = DohDns.createOkHttpClient()
 ) {
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
@@ -53,13 +54,10 @@ class SimklClient(
         payload: SimklScrobblePayload
     ): Result<Boolean> = withContext(Dispatchers.IO) {
         if (token.isBlank()) return@withContext Result.failure(IllegalArgumentException("No token"))
-        val safeAction = when (action.lowercase()) {
-            "start", "pause", "stop" -> action.lowercase()
-            else -> "stop"
-        }
+        val endpoint = if (payload.movie != null) "$BASE_URL/movies/scrobble" else "$BASE_URL/tv/scrobble"
         try {
             val request = Request.Builder()
-                .url("$BASE_URL/scrobble/$safeAction")
+                .url(endpoint)
                 .header("Content-Type", "application/json")
                 .header("simkl-api-key", clientId)
                 .header("Authorization", "Bearer $token")
@@ -70,7 +68,7 @@ class SimklClient(
                 if (response.isSuccessful) {
                     Result.success(true)
                 } else {
-                    Result.failure(IOException("Simkl scrobble $safeAction failed: HTTP ${response.code}"))
+                    Result.failure(IOException("Simkl scrobble failed: HTTP ${response.code}"))
                 }
             }
         } catch (e: Exception) {
@@ -143,13 +141,13 @@ class SimklClient(
 
     /**
      * Adds items to Simkl library/watchlist.
-     * Endpoint: POST /sync/add-to-list
+     * Endpoint: POST /sync/add
      */
     suspend fun addToLibrary(token: String, payload: SimklSyncPayload): Result<Boolean> = withContext(Dispatchers.IO) {
         if (token.isBlank()) return@withContext Result.failure(IllegalArgumentException("No token"))
         try {
             val request = Request.Builder()
-                .url("$BASE_URL/sync/add-to-list")
+                .url("$BASE_URL/sync/add")
                 .header("Content-Type", "application/json")
                 .header("simkl-api-key", clientId)
                 .header("Authorization", "Bearer $token")
@@ -160,7 +158,7 @@ class SimklClient(
                 if (response.isSuccessful) {
                     Result.success(true)
                 } else {
-                    Result.failure(IOException("Simkl add to list failed: HTTP ${response.code}"))
+                    Result.failure(IOException("Simkl add failed: HTTP ${response.code}"))
                 }
             }
         } catch (e: Exception) {
@@ -170,13 +168,13 @@ class SimklClient(
 
     /**
      * Removes items from Simkl library.
-     * Endpoint: POST /sync/delete
+     * Endpoint: POST /sync/remove
      */
     suspend fun removeFromLibrary(token: String, payload: SimklSyncPayload): Result<Boolean> = withContext(Dispatchers.IO) {
         if (token.isBlank()) return@withContext Result.failure(IllegalArgumentException("No token"))
         try {
             val request = Request.Builder()
-                .url("$BASE_URL/sync/delete")
+                .url("$BASE_URL/sync/remove")
                 .header("Content-Type", "application/json")
                 .header("simkl-api-key", clientId)
                 .header("Authorization", "Bearer $token")
@@ -206,7 +204,7 @@ class SimklClient(
     /**
      * Constructs the Simkl OAuth 2.0 (Auth V2) authorization URL with mandatory PKCE (S256).
      * Endpoint: https://simkl.com/oauth2/authorize
-     * Default redirect URI is "Euthopiar://auth/simkl".
+     * Default redirect URI is "catflix://auth/simkl".
      */
     fun getAuthorizationUrl(
         redirectUri: String = REDIRECT_URI,
@@ -250,12 +248,15 @@ class SimklClient(
                 "redirect_uri" to redirectUri,
                 "code" to code
             )
+            if (clientSecret.isNotBlank()) {
+                body["client_secret"] = clientSecret
+            }
             if (!verifier.isNullOrBlank()) {
                 body["code_verifier"] = verifier
             }
 
             val request = Request.Builder()
-                .url("$BASE_URL/oauth2/token")
+                .url(OAUTH_TOKEN_URL)
                 .header("Content-Type", "application/json")
                 .header("simkl-api-key", clientId)
                 .post(json.encodeToString(body).toRequestBody(jsonMediaType))
@@ -280,8 +281,10 @@ class SimklClient(
     companion object {
         const val BASE_URL = "https://api.simkl.com"
         const val OAUTH_AUTHORIZE_URL = "https://simkl.com/oauth2/authorize"
+        const val OAUTH_TOKEN_URL = "https://simkl.com/oauth/token"
         const val REDIRECT_URI = "catflix://auth/simkl"
         val DEFAULT_CLIENT_ID: String = if (BuildConfig.SIMKL_CLIENT_ID.isNotBlank()) BuildConfig.SIMKL_CLIENT_ID else "f4ac5a33c07709d4e9bb0ad4c153f347afd14a96e9f3addd27bac8ac97f464e2"
+        val DEFAULT_CLIENT_SECRET: String = if (BuildConfig.SIMKL_CLIENT_SECRET.isNotBlank()) BuildConfig.SIMKL_CLIENT_SECRET else ""
 
         @Volatile
         private var instance: SimklClient? = null

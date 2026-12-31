@@ -16,6 +16,26 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.catflix.data.repository.MediaArtRepository
 import com.catflix.ui.theme.*
+import kotlinx.coroutines.flow.flowOf
+
+/**
+ * Resolves a user-selected custom poster/backdrop for [mediaId], falling back to [model].
+ * Observes the datastore so a local save or remote sync updates every surface immediately.
+ */
+@Composable
+fun rememberMediaArtUrl(
+    mediaId: String?,
+    isBackdrop: Boolean,
+    model: String?
+): String? {
+    val context = LocalContext.current
+    val repo = remember(context) { MediaArtRepository.getInstance(context) }
+    val override by remember(mediaId, context) {
+        if (mediaId.isNullOrBlank()) flowOf(null) else repo.observeOverride(mediaId)
+    }.collectAsState(initial = null)
+    val custom = if (isBackdrop) override?.backdropUrl else override?.posterUrl
+    return custom?.takeIf { it.isNotBlank() } ?: model
+}
 
 /**
  * Standard Velvet AsyncImage component ensuring:
@@ -31,16 +51,17 @@ fun AppAsyncImage(
     modifier: Modifier = Modifier,
     titleForFallback: String? = null,
     contentScale: ContentScale = ContentScale.Crop,
-    alignment: Alignment = Alignment.Center
+    alignment: Alignment = Alignment.Center,
+    isBackdrop: Boolean = false
 ) {
     val context = LocalContext.current
-    val resolvedModel = if (!mediaId.isNullOrBlank()) {
-        val repo = remember(context) { MediaArtRepository.getInstance(context) }
-        val override by repo.observeOverride(mediaId).collectAsState(initial = null)
-        override?.posterUrl?.takeIf { it.isNotBlank() } ?: model
-    } else {
-        model
-    }
+    val fallbackUrl = model as? String
+    val overrideResolved = rememberMediaArtUrl(
+        mediaId = mediaId.takeUnless { it.isNullOrBlank() || fallbackUrl == null },
+        isBackdrop = isBackdrop,
+        model = fallbackUrl
+    )
+    val resolvedModel = if (mediaId.isNullOrBlank() || fallbackUrl == null) model else overrideResolved
 
     val isBlankModel = resolvedModel == null || (resolvedModel is String && resolvedModel.isBlank())
     var isError by remember(resolvedModel) { mutableStateOf(isBlankModel) }

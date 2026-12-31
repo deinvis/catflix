@@ -210,6 +210,19 @@ interface PlaybackHistoryDao {
     @Query("UPDATE playback_history SET isDeleted = 1, isDirty = 1, clientUpdatedAtMs = MAX(:now, MAX(clientUpdatedAtMs, lastWatchedTimestamp) + 1) WHERE profileId = :profileId")
     suspend fun softClearHistory(profileId: String = "default_user", now: Long = System.currentTimeMillis())
 
+    /**
+     * Removes clean rows whose primary key uses a pre-canonical legacy format
+     * (e.g. "tt123_s1_e1" instead of "default_user::tmdb::tt123_s1_e1").
+     * Those rows can never be matched by cloud sync and linger as unsynced duplicates.
+     */
+    @Query("""
+        DELETE FROM playback_history
+        WHERE profileId = :profileId
+          AND isDirty = 0
+          AND id NOT LIKE :canonicalPattern
+    """)
+    suspend fun deleteLegacyCleanRows(profileId: String, canonicalPattern: String)
+
     @Query("DELETE FROM playback_history WHERE id = :id")
     suspend fun delete(id: String)
 

@@ -258,7 +258,8 @@ fun SavedWallTab(
                 horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SavedFilter.entries.forEach { filter ->
+                val availableFilters = if (savedMediaKind == SavedMediaKind.SERIES) SavedFilter.entries else SavedFilter.entries.filter { it != SavedFilter.DROPPED }
+                availableFilters.forEach { filter ->
                     SavedFilterChip(
                         label = stringResource(filter.labelRes),
                         count = savedCounts.filterCount(savedMediaKind, filter),
@@ -332,6 +333,8 @@ fun SavedWallTab(
                         stringResource(R.string.library_empty_completed_subtitle)
                     savedFilter == SavedFilter.WATCHLIST -> stringResource(R.string.library_empty_watchlist_title) to
                         stringResource(R.string.library_empty_watchlist_subtitle)
+                    savedFilter == SavedFilter.DROPPED -> "Nenhuma série abandonada" to
+                        "Séries que você decidir abandonar aparecerão aqui."
                     else -> stringResource(R.string.library_empty_favorites_title) to
                         stringResource(R.string.library_empty_favorites_subtitle)
                 }
@@ -483,10 +486,12 @@ private fun StaggeredPosterItem(
             ) {
                 val posterUrl = item.posterUrl ?: item.backdropUrl
                 AppAsyncImage(
+                    mediaId = item.mediaId,
                     model = posterUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     titleForFallback = sanitizeTitle(item.title),
+                    isBackdrop = false,
                     modifier = Modifier.fillMaxSize()
                 )
             }

@@ -260,9 +260,11 @@ class PreferencesRepository private constructor(private val context: Context) {
         val SUPABASE_LAST_SYNCED_USER_ID = stringPreferencesKey("supabase_last_synced_user_id")
         val SUPABASE_PLAYBACK_WATERMARK = stringPreferencesKey("supabase_playback_watermark")
         val SUPABASE_WATCHLIST_WATERMARK = stringPreferencesKey("supabase_watchlist_watermark")
+        val SUPABASE_DROPPED_WATERMARK = stringPreferencesKey("supabase_dropped_watermark")
         val SUPABASE_PLAYLISTS_WATERMARK = stringPreferencesKey("supabase_playlists_watermark")
         val SUPABASE_ADDONS_WATERMARK = stringPreferencesKey("supabase_addons_watermark")
         val SUPABASE_MEDIA_ART_WATERMARK = stringPreferencesKey("supabase_media_art_watermark")
+        val SUPABASE_FULL_RECONCILE_VERSION = stringPreferencesKey("supabase_full_reconcile_version")
         val VIDEO_UPSCALE_MODE = stringPreferencesKey("video_upscale_mode")
         val SUPABASE_SYNC_ADDONS = booleanPreferencesKey("supabase_sync_addons")
         val SUPABASE_PENDING_DELETED_ADDON_URLS = stringSetPreferencesKey("supabase_pending_deleted_addon_urls")
@@ -2093,6 +2095,9 @@ class PreferencesRepository private constructor(private val context: Context) {
             prefs.remove(PreferencesKeys.SUPABASE_HASH_SETTINGS)
             prefs.remove(PreferencesKeys.SUPABASE_HASH_ADDONS)
             prefs.remove(PreferencesKeys.SUPABASE_HASH_PLAYLISTS)
+            prefs.remove(PreferencesKeys.SUPABASE_DROPPED_WATERMARK)
+            prefs.remove(PreferencesKeys.SUPABASE_MEDIA_ART_WATERMARK)
+            prefs.remove(PreferencesKeys.SUPABASE_FULL_RECONCILE_VERSION)
         }
     }
 
@@ -2168,6 +2173,21 @@ class PreferencesRepository private constructor(private val context: Context) {
     suspend fun setSupabaseWatchlistWatermark(watermark: String?) {
         context.preferencesDataStore.edit { preferences ->
             if (watermark != null) preferences[PreferencesKeys.SUPABASE_WATCHLIST_WATERMARK] = watermark else preferences.remove(PreferencesKeys.SUPABASE_WATCHLIST_WATERMARK)
+        }
+    }
+
+    val supabaseDroppedWatermark: Flow<String?> = context.preferencesDataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences()) else throw exception
+        }
+        .map { preferences ->
+            preferences[PreferencesKeys.SUPABASE_DROPPED_WATERMARK]
+        }
+        .distinctUntilChanged()
+
+    suspend fun setSupabaseDroppedWatermark(watermark: String?) {
+        context.preferencesDataStore.edit { preferences ->
+            if (watermark != null) preferences[PreferencesKeys.SUPABASE_DROPPED_WATERMARK] = watermark else preferences.remove(PreferencesKeys.SUPABASE_DROPPED_WATERMARK)
         }
     }
 
@@ -2273,6 +2293,21 @@ class PreferencesRepository private constructor(private val context: Context) {
     suspend fun setSupabaseMediaArtWatermark(watermark: String?) {
         context.preferencesDataStore.edit { preferences ->
             if (watermark != null) preferences[PreferencesKeys.SUPABASE_MEDIA_ART_WATERMARK] = watermark else preferences.remove(PreferencesKeys.SUPABASE_MEDIA_ART_WATERMARK)
+        }
+    }
+
+    val supabaseFullReconcileVersion: Flow<String?> = context.preferencesDataStore.data
+        .catch { exception ->
+            if (exception is IOException) emit(emptyPreferences()) else throw exception
+        }
+        .map { preferences ->
+            preferences[PreferencesKeys.SUPABASE_FULL_RECONCILE_VERSION]
+        }
+        .distinctUntilChanged()
+
+    suspend fun setSupabaseFullReconcileVersion(version: String) {
+        context.preferencesDataStore.edit { preferences ->
+            preferences[PreferencesKeys.SUPABASE_FULL_RECONCILE_VERSION] = version
         }
     }
 

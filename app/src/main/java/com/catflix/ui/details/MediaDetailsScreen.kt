@@ -206,6 +206,7 @@ import com.catflix.data.preferences.GlassStyle
 import com.catflix.data.preferences.MediaDetailsLayoutStyle
 import com.catflix.ui.components.AnchoredInWindowGlassPopup
 import com.catflix.ui.components.AppAsyncImage
+import com.catflix.ui.components.rememberMediaArtUrl
 import com.catflix.ui.components.AppTabRow
 import com.catflix.ui.components.EuthopiarHeaderBackdrop
 import com.catflix.ui.components.EuthopiarStickyHeaderBar
@@ -383,6 +384,7 @@ fun MediaDetailsScreen(
     val batchDownloadState by viewModel.batchDownloadState.collectAsState()
     val selectedAudioType by viewModel.selectedAudioType.collectAsState()
     val isInPlaylist by viewModel.isInPlaylist.collectAsState()
+    val isDropped by viewModel.isDropped.collectAsState()
     var showArtworkSheet by remember { mutableStateOf(false) }
     val snackbarController = LocalSnackbarController.current
     LaunchedEffect(viewModel, snackbarController) {
@@ -395,7 +397,7 @@ fun MediaDetailsScreen(
             when (notice) {
                 is com.catflix.data.repository.LibraryRepository.LibraryNotice.SeriesPartiallyCompleted -> {
                     snackbarController.show(
-                        context.getString(
+                        context.resources.getString(
                             R.string.library_marked_watched_partial,
                             notice.watchedCount,
                             notice.totalCount
@@ -681,21 +683,57 @@ fun MediaDetailsScreen(
                     }
                     when (seriesConfirmAction) {
                         SeriesConfirmAction.ACTIONS_MENU -> {
-                            VelvetAlertDialog(
-                                onDismissRequest = { seriesConfirmAction = null },
+                            EuthopiarGlassDialog(
                                 title = "Progresso da série",
-                                message = if (watchedEpisodesCount > 0) "Série em andamento ($watchedEpisodesCount episódios vistos). Deseja marcar todos como assistidos ou desmarcar todos?" else "Deseja marcar todos os episódios desta série como assistidos?",
-                                confirmText = "Marcar tudo",
-                                dismissText = "Desmarcar todos",
-                                onConfirm = {
-                                    seriesConfirmAction = null
-                                    viewModel.markAllEpisodesWatched(detail, true)
-                                    snackbarController.show("Série marcada como assistida")
-                                },
-                                onDismiss = {
-                                    seriesConfirmAction = null
-                                    viewModel.markAllEpisodesWatched(detail, false)
-                                    snackbarController.show("Série marcada como não assistida")
+                                message = if (watchedEpisodesCount > 0) "Série em andamento ($watchedEpisodesCount de ${releasedEps.size} episódios vistos)." else "Gerenciar progresso da série",
+                                confirmText = stringResource(R.string.action_cancel),
+                                dismissText = null,
+                                onConfirm = { seriesConfirmAction = null },
+                                onDismiss = { seriesConfirmAction = null },
+                                itemPreview = {
+                                    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        EpisodeActionRow(
+                                            icon = Icons.Default.CheckCircle,
+                                            title = "Marcar todos os episódios como assistidos",
+                                            onClick = {
+                                                seriesConfirmAction = null
+                                                viewModel.markAllEpisodesWatched(detail, true)
+                                                snackbarController.show("Série marcada como assistida")
+                                            }
+                                        )
+                                        EpisodeActionRow(
+                                            icon = Icons.Outlined.CheckCircle,
+                                            title = "Desmarcar todos os episódios",
+                                            onClick = {
+                                                seriesConfirmAction = null
+                                                viewModel.markAllEpisodesWatched(detail, false)
+                                                snackbarController.show("Série marcada como não assistida")
+                                            }
+                                        )
+                                        if (watchedEpisodesCount > 0 && watchedEpisodesCount < releasedEps.size) {
+                                            if (isDropped) {
+                                                EpisodeActionRow(
+                                                    icon = Icons.Outlined.Refresh,
+                                                    title = "Retomar série (Voltar a assistir)",
+                                                    onClick = {
+                                                        seriesConfirmAction = null
+                                                        viewModel.restoreSeries(detail)
+                                                        snackbarController.show("Série retomada com sucesso")
+                                                    }
+                                                )
+                                            } else {
+                                                EpisodeActionRow(
+                                                    icon = Icons.Default.DeleteOutline,
+                                                    title = "Abandonar série (Drop)",
+                                                    onClick = {
+                                                        seriesConfirmAction = null
+                                                        viewModel.dropSeries(detail)
+                                                        snackbarController.show("Série marcada como abandonada (dropada)")
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             )
                         }
@@ -954,6 +992,7 @@ fun MediaDetailsScreen(
                                                     isInPlaylist = isInPlaylist,
                                                     isFavorite = isFavorite,
                                                     isWatched = isTitleWatched,
+                                                    isDropped = isDropped,
                                                     seriesWatchState = seriesWatchState,
                                                     downloads = downloads,
                                                     hasStreamEngine = hasAnyStreamProviders,
@@ -1007,8 +1046,13 @@ fun MediaDetailsScreen(
                                                     isDownloadPaused = resolvedTabletActions.isPaused,
                                                     downloadProgress = resolvedTabletActions.progressFraction,
                                                     watchlistLabel = resolvedTabletActions.watchlistLabel,
-                                                    watchedLabel = if (seriesWatchState == WatchState.WATCHING) stringResource(R.string.library_status_watching) else null,
-                                                    isWatchingState = seriesWatchState == WatchState.WATCHING
+                                                    watchedLabel = when {
+                                                        isDropped -> "Abandonada"
+                                                        seriesWatchState == WatchState.WATCHING -> stringResource(R.string.library_status_watching)
+                                                        else -> null
+                                                    },
+                                                    isWatchingState = seriesWatchState == WatchState.WATCHING,
+                                                    isDropped = isDropped
                                                 )
                                             }
                                         }
@@ -1517,6 +1561,7 @@ fun MediaDetailsScreen(
                                                         isInPlaylist = isInPlaylist,
                                                         isFavorite = isFavorite,
                                                         isWatched = isTitleWatched,
+                                                        isDropped = isDropped,
                                                         seriesWatchState = seriesWatchState,
                                                         downloads = downloads,
                                                         hasStreamEngine = hasAnyStreamProviders,
@@ -1571,8 +1616,13 @@ fun MediaDetailsScreen(
                                                         isDownloadPaused = resolvedDetailsActions.isPaused,
                                                         downloadProgress = resolvedDetailsActions.progressFraction,
                                                         watchlistLabel = resolvedDetailsActions.watchlistLabel,
-                                                        watchedLabel = if (seriesWatchState == WatchState.WATCHING) stringResource(R.string.library_status_watching) else null,
-                                                        isWatchingState = seriesWatchState == WatchState.WATCHING
+                                                        watchedLabel = when {
+                                                            isDropped -> "Abandonada"
+                                                            seriesWatchState == WatchState.WATCHING -> stringResource(R.string.library_status_watching)
+                                                            else -> null
+                                                        },
+                                                        isWatchingState = seriesWatchState == WatchState.WATCHING,
+                                                        isDropped = isDropped
                                                     )
                                                 }
                                             }
@@ -2767,8 +2817,18 @@ private fun DetailsBackdropHero(
         (configuration.screenHeightDp * 0.38f).coerceIn(240f, 340f).dp
     }
 
-    val baseArtworkUrl = backdropUrl?.takeIf { it.isNotBlank() } ?: posterUrl?.takeIf { it.isNotBlank() }
-    val overlayBackdropUrl = backdropUrl?.takeIf { it.isNotBlank() && it != baseArtworkUrl }
+    val resolvedBackdropUrl = rememberMediaArtUrl(
+        mediaId = mediaId,
+        isBackdrop = true,
+        model = backdropUrl
+    )
+    val resolvedPosterUrl = rememberMediaArtUrl(
+        mediaId = mediaId,
+        isBackdrop = false,
+        model = posterUrl
+    )
+    val baseArtworkUrl = resolvedBackdropUrl?.takeIf { it.isNotBlank() } ?: resolvedPosterUrl?.takeIf { it.isNotBlank() }
+    val overlayBackdropUrl = resolvedBackdropUrl?.takeIf { it.isNotBlank() && it != baseArtworkUrl }
     var isOverlayBackdropLoaded by remember(overlayBackdropUrl) { mutableStateOf(false) }
     val backdropLayerAlpha by animateFloatAsState(
         targetValue = if (showBackdropLayer && overlayBackdropUrl != null && isOverlayBackdropLoaded) 1f else 0f,
@@ -3476,6 +3536,7 @@ private fun DetailsActionBlock(
     isInPlaylist: Boolean = false,
     isFavorite: Boolean = false,
     isWatched: Boolean = false,
+    isDropped: Boolean = false,
     seriesWatchState: com.catflix.domain.watch.WatchState? = null,
     downloads: List<DownloadItem> = emptyList(),
     hasStreamEngine: Boolean = true,
@@ -3596,14 +3657,16 @@ private fun DetailsActionBlock(
         val favoriteLabel = stringResource(
             if (isFavorite) R.string.details_favorited else R.string.details_favorite
         )
-        val watchedLabel = when (seriesWatchState) {
-            WatchState.WATCHING -> "Assistindo"
-            WatchState.WATCHED -> "Assistido"
+        val watchedLabel = when {
+            isDropped -> "Abandonada"
+            seriesWatchState == WatchState.WATCHING -> "Assistindo"
+            seriesWatchState == WatchState.WATCHED -> "Assistido"
             else -> "Não assistido"
         }
         val watchlistIcon = if (isInWatchlist) Icons.Outlined.Check else LucideIcons.Bookmark
         val favoriteIcon = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder
         val watchedIcon = when {
+            isDropped -> LucideIcons.EyeOff
             isWatched -> LucideIcons.EyeFilled
             seriesWatchState == WatchState.WATCHING -> LucideIcons.EyeWatching
             else -> LucideIcons.Eye
@@ -3613,7 +3676,11 @@ private fun DetailsActionBlock(
 
         // 5 distinct active colors: Watchlist (Sky Blue), Playlist (Purple), Assistindo (Orange), Assistido (Green), Favorite (Rose)
         val listActiveColor = if (isInPlaylist && !isInWatchlist) Color(0xFFC084FC) else Color(0xFF38BDF8)
-        val watchedActiveColor = if (isWatched) Color(0xFF34D399) else Color(0xFFFB923C) // Laranja para Assistindo
+        val watchedActiveColor = when {
+            isDropped -> Color(0xFFA78BFA)
+            isWatched -> Color(0xFF34D399)
+            else -> Color(0xFFFB923C)
+        }
         val favoriteActiveColor = Color(0xFFF43F5E)
 
         // Action row: Minha lista, Favoritar, Assistido. Download sits next to Play (icon-only).
@@ -3637,7 +3704,7 @@ private fun DetailsActionBlock(
                     label = watchedLabel,
                     onClick = onToggleWatched,
                     onLongClick = onLongPressWatched,
-                    isActive = isWatched || seriesWatchState == WatchState.WATCHING || resolvedActions.isWatchingState,
+                    isActive = isWatched || isDropped || seriesWatchState == WatchState.WATCHING || resolvedActions.isWatchingState,
                     activeColor = watchedActiveColor,
                     hazeState = hazeState,
                     modifier = Modifier.weight(1f)

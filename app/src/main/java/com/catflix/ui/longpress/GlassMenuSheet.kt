@@ -330,6 +330,7 @@ fun GlassMenuSheet(
                     }
             ) {
                 AppAsyncImage(
+                    mediaId = item.id,
                     model = item.posterUrl ?: item.backdropUrl,
                     contentDescription = cleanTitle,
                     contentScale = ContentScale.Crop,

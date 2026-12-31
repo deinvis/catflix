@@ -123,7 +123,7 @@ class LiveViewModel(application: Application) : AndroidViewModel(application) {
     /** Abre o canal: carrega os endereços, a grade e começa a tocar. */
     fun play(channel: LiveChannelWithNow) = viewModelScope.launch {
         _channel.value = channel
-        val streams = dao.streamsOf(channel.id)
+        val streams = repository.streamsFor(channel.id)
         _streams.value = streams
         _schedule.value = dao.scheduleOf(channel.id, System.currentTimeMillis() - HOUR)
         _streamIndex.value = 0

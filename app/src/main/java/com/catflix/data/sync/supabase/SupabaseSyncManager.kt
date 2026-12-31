@@ -65,6 +65,8 @@ enum class SyncStatus {
  */
 internal object SyncEfficiencyPolicy {
     const val AUTO_PULL_COOLDOWN_MS: Long = 5L * 60L * 1000L
+    /** Bump to trigger a one-time full cloud reconciliation on all signed-in devices. */
+    const val FULL_RECONCILE_VERSION = "2026-12-31-legacy-playback-heal"
 
     fun shouldRunDownstreamPull(
         forceFull: Boolean,
@@ -212,6 +214,7 @@ class SupabaseSyncManager private constructor(
     private val db = AppDatabase.getInstance(context)
     private val playbackHistoryDao = db.playbackHistoryDao()
     private val watchlistDao = db.watchlistDao()
+    private val droppedMediaDao = db.droppedMediaDao()
     private val json = Json { ignoreUnknownKeys = true }
 
     val authClient = SupabaseAuthClient()
@@ -446,6 +449,8 @@ class SupabaseSyncManager private constructor(
                 // Always reset watermarks and efficiency caches on fresh sign-in so we pull complete cloud state
                 preferencesRepository.setSupabasePlaybackWatermark(null)
                 preferencesRepository.setSupabaseWatchlistWatermark(null)
+                preferencesRepository.setSupabaseDroppedWatermark(null)
+                preferencesRepository.setSupabaseMediaArtWatermark(null)
                 preferencesRepository.setSupabasePlaylistsWatermark(null)
                 preferencesRepository.setSupabaseAddonsWatermark(null)
                 preferencesRepository.clearSupabaseSyncCache()
@@ -965,33 +970,28 @@ class SupabaseSyncManager private constructor(
     }
 
     private suspend fun applyRemoteMediaArt(
-        remoteItems: List<CloudMediaArt>,
-        initialWatermark: String?
+        remoteItems: List<CloudMediaArt>
     ) {
         if (remoteItems.isEmpty()) return
         val dao = db.mediaArtOverrideDao()
-        var maxWatermark = initialWatermark
         for (remote in remoteItems) {
-            val remoteWm = remote.updatedAt
-            if (remoteWm != null && (maxWatermark == null || remoteWm > maxWatermark)) maxWatermark = remoteWm
             val local = dao.get(remote.mediaId, normalizeProfileId(remote.profileId))
-            val shouldApply = local == null || !local.isDirty || remote.clientUpdatedAtMs >= local.clientUpdatedAtMs
+            val shouldApply = local == null ||
+                remote.clientUpdatedAtMs > local.clientUpdatedAtMs ||
+                (remote.clientUpdatedAtMs == local.clientUpdatedAtMs && !local.isDirty)
             if (!shouldApply) continue
             dao.upsert(
                 MediaArtOverrideEntity(
                     mediaId = remote.mediaId,
                     profileId = normalizeProfileId(remote.profileId),
                     mediaType = remote.mediaType,
-                    posterUrl = remote.posterUrl ?: local?.posterUrl,
-                    backdropUrl = remote.backdropUrl ?: local?.backdropUrl,
+                    posterUrl = remote.posterUrl,
+                    backdropUrl = remote.backdropUrl,
                     isDeleted = remote.isDeleted,
                     isDirty = false,
                     clientUpdatedAtMs = remote.clientUpdatedAtMs
                 )
             )
-        }
-        if (maxWatermark != null) {
-            preferencesRepository.setSupabaseMediaArtWatermark(maxWatermark)
         }
     }
 
@@ -1094,9 +1094,14 @@ class SupabaseSyncManager private constructor(
         val cloudSyncEnabled = preferencesRepository.supabaseCloudSyncEnabled.first()
         if (!cloudSyncEnabled) return@withContext Result.success(Unit)
 
+        // One-time full reconciliation heals rows left behind by an already-advanced incremental
+        // watermark (e.g. COMPLETED watchlist entries or soft-deleted episodes older than the watermark).
+        val needsFullReconcile = preferencesRepository.supabaseFullReconcileVersion.first() != SyncEfficiencyPolicy.FULL_RECONCILE_VERSION
+        val effectiveForceFull = forceFull || needsFullReconcile
+
         // If a non-forced background sync arrives while syncMutex is already locked, mark a pending follow-up
         // so recent dirty writes/deletions are never silently dropped.
-        if (!forceFull && !isInitialSignInRestore && syncMutex.isLocked) {
+        if (!effectiveForceFull && !isInitialSignInRestore && syncMutex.isLocked) {
             hasPendingDirtySync.set(true)
             return@withContext Result.success(Unit)
         }
@@ -1126,7 +1131,7 @@ class SupabaseSyncManager private constructor(
 
                 val lastPullMs = preferencesRepository.supabaseLastPullTimestamp.first()
                 val shouldPull = SyncEfficiencyPolicy.shouldRunDownstreamPull(
-                    forceFull = forceFull,
+                    forceFull = effectiveForceFull,
                     isInitialSignInRestore = isInitialSignInRestore,
                     lastPullMs = lastPullMs,
                     nowMs = now
@@ -1141,15 +1146,21 @@ class SupabaseSyncManager private constructor(
 
                 var pulledProfiles: List<CloudUserProfile>? = null
 
+                val resetWatermarks = effectiveForceFull || isInitialSignInRestore
+                val playbackWatermark = if (resetWatermarks) null else preferencesRepository.supabasePlaybackWatermark.first()
+                val watchlistWatermark = if (resetWatermarks) null else preferencesRepository.supabaseWatchlistWatermark.first()
+                // Dropped media and custom artwork are small per-user override tables: always pull them
+                // in full so equal-timestamp conflicts and stale rows converge instead of being hidden
+                // behind an already-advanced incremental watermark.
+                val droppedWatermark: String? = null
+                val playlistsWatermark = if (resetWatermarks) null else preferencesRepository.supabasePlaylistsWatermark.first()
+                val addonsWatermark = if (resetWatermarks) null else preferencesRepository.supabaseAddonsWatermark.first()
+                val mediaArtWatermark: String? = null
+
                 // =========================================================================
                 // PHASE 1 & 2: DOWNSTREAM PULL (Single-RPC bundle when due, cooldown-gated)
                 // =========================================================================
                 if (shouldPull) {
-                    val resetWatermarks = forceFull || isInitialSignInRestore
-                    val playbackWatermark = if (resetWatermarks) null else preferencesRepository.supabasePlaybackWatermark.first()
-                    val watchlistWatermark = if (resetWatermarks) null else preferencesRepository.supabaseWatchlistWatermark.first()
-                    val playlistsWatermark = if (resetWatermarks) null else preferencesRepository.supabasePlaylistsWatermark.first()
-                    val addonsWatermark = if (resetWatermarks) null else preferencesRepository.supabaseAddonsWatermark.first()
 
                     val bundleRes = restClient.pullSyncBundle(
                         playbackSince = if (syncPlayback) playbackWatermark else null,
@@ -1198,6 +1209,25 @@ class SupabaseSyncManager private constructor(
                             }
                             if (syncWatchlist) {
                                 applyRemoteWatchlistItems(bundle.watchlist, watchlistWatermark)
+                                if (bundle.dropped.isNotEmpty()) {
+                                    applyRemoteDroppedItems(bundle.dropped)
+                                }
+                                val pullDroppedRes = restClient.pullDroppedDelta(userId, droppedWatermark)
+                                if (pullDroppedRes.isSuccess) {
+                                    applyRemoteDroppedItems(pullDroppedRes.getOrThrow())
+                                } else {
+                                    recordFailure(pullDroppedRes.exceptionOrNull())
+                                }
+                            }
+                            if (bundle.mediaArt.isNotEmpty()) {
+                                applyRemoteMediaArt(bundle.mediaArt)
+                            } else {
+                                val artRes = restClient.pullMediaArtDelta(userId, mediaArtWatermark)
+                                if (artRes.isSuccess) {
+                                    applyRemoteMediaArt(artRes.getOrThrow())
+                                } else {
+                                    recordFailure(artRes.exceptionOrNull())
+                                }
                             }
                             if (syncPlaylists) {
                                 applyRemotePlaylists(userId, bundle.playlists, playlistsWatermark, isInitialSignInRestore)
@@ -1271,13 +1301,21 @@ class SupabaseSyncManager private constructor(
                                     fallbackHadPullError = true
                                     recordFailure(pullWatchlistRes.exceptionOrNull())
                                 }
+                                val pullDroppedRes = restClient.pullDroppedDelta(userId, droppedWatermark)
+                                if (pullDroppedRes.isSuccess) {
+                                    applyRemoteDroppedItems(pullDroppedRes.getOrThrow())
+                                } else {
+                                    fallbackHadPullError = true
+                                    recordFailure(pullDroppedRes.exceptionOrNull())
+                                }
                             }
 
-                            val mediaArtWatermark = if (resetWatermarks) null
-                            else preferencesRepository.supabaseMediaArtWatermark.first()
-                            runCatching {
-                                val artRes = restClient.pullMediaArtDelta(userId, mediaArtWatermark)
-                                if (artRes.isSuccess) applyRemoteMediaArt(artRes.getOrThrow(), mediaArtWatermark)
+                            val artRes = restClient.pullMediaArtDelta(userId, mediaArtWatermark)
+                            if (artRes.isSuccess) {
+                                applyRemoteMediaArt(artRes.getOrThrow())
+                            } else {
+                                fallbackHadPullError = true
+                                recordFailure(artRes.exceptionOrNull())
                             }
 
                             if (syncPlaylists) {
@@ -1345,15 +1383,42 @@ class SupabaseSyncManager private constructor(
                     }
                 }
 
+                var pushedDropped = false
+                var pushedMediaArt = false
                 if (syncWatchlist) {
                     val pushWatchlistRes = pushDirtyWatchlistBatches(userId)
                     if (pushWatchlistRes.isFailure) {
                         recordFailure(pushWatchlistRes.exceptionOrNull())
                     }
+                    val pushDroppedRes = runCatching { pushDirtyDroppedBatches(userId) }.getOrElse { Result.failure(it) }
+                    pushedDropped = pushDroppedRes.isSuccess
+                    if (!pushedDropped) {
+                        recordFailure(pushDroppedRes.exceptionOrNull())
+                    }
                 }
 
-                runCatching { pushDirtyMediaArtBatch(userId) }
-                    .onFailure { Log.w(TAG, "Media art push skipped: ${it.message}") }
+                val pushArtRes = runCatching { pushDirtyMediaArtBatch(userId) }.getOrElse { Result.failure(it) }
+                pushedMediaArt = pushArtRes.isSuccess
+                if (!pushedMediaArt) {
+                    recordFailure(pushArtRes.exceptionOrNull())
+                }
+
+                // When our local dirty rows were just accepted by the cloud, pull once more in the
+                // same cycle so both devices converge without waiting for another sync trigger.
+                if (shouldPull) {
+                    if (pushedDropped && syncWatchlist) {
+                        val pullDroppedRes = restClient.pullDroppedDelta(userId, droppedWatermark)
+                        if (pullDroppedRes.isSuccess) {
+                            applyRemoteDroppedItems(pullDroppedRes.getOrThrow())
+                        }
+                    }
+                    if (pushedMediaArt) {
+                        val artRes = restClient.pullMediaArtDelta(userId, mediaArtWatermark)
+                        if (artRes.isSuccess) {
+                            applyRemoteMediaArt(artRes.getOrThrow())
+                        }
+                    }
+                }
 
                 if (syncPlaylists) {
                     val pushPlaylistsRes = syncPlaylistsUpstreamIfDirty(userId)
@@ -1385,6 +1450,7 @@ class SupabaseSyncManager private constructor(
                     Result.failure(err)
                 } else {
                     preferencesRepository.setSupabaseLastSyncTimestamp(System.currentTimeMillis())
+                    preferencesRepository.setSupabaseFullReconcileVersion(SyncEfficiencyPolicy.FULL_RECONCILE_VERSION)
                     _syncStatus.value = SyncStatus.SUCCESS
                     Result.success(Unit)
                 }
@@ -1485,6 +1551,13 @@ class SupabaseSyncManager private constructor(
                 maxWatermark = serverUpdatedAt
             }
         }
+        // Full pulls are the safe moment to purge pre-canonical clean duplicate rows;
+        // their canonical counterparts have just been applied from cloud above.
+        if (initialWatermark == null) {
+            for (profileId in remoteItems.map { it.profileId }.distinct()) {
+                playbackHistoryDao.deleteLegacyCleanRows(profileId, "$profileId::%")
+            }
+        }
         if (maxWatermark != null) {
             preferencesRepository.setSupabasePlaybackWatermark(maxWatermark)
         }
@@ -1537,6 +1610,71 @@ class SupabaseSyncManager private constructor(
         }
         if (maxWatermark != null) {
             preferencesRepository.setSupabaseWatchlistWatermark(maxWatermark)
+        }
+    }
+
+    private suspend fun pushDirtyDroppedBatches(userId: String): Result<Unit> {
+        val dirtyRows = droppedMediaDao.getDirtyRows()
+            .sortedByDescending { it.clientUpdatedAtMs }
+        if (dirtyRows.isEmpty()) return Result.success(Unit)
+
+        for (chunk in dirtyRows.chunked(100)) {
+            val cloudItems = chunk.map { entity ->
+                CloudDroppedItem(
+                    userId = userId,
+                    profileId = normalizeProfileId(entity.profileId),
+                    mediaId = entity.mediaId,
+                    isDropped = entity.isDropped,
+                    isDeleted = entity.isDeleted,
+                    clientUpdatedAtMs = entity.clientUpdatedAtMs
+                )
+            }
+            val pushRes = restClient.upsertDroppedBatch(cloudItems)
+            if (pushRes.isSuccess) {
+                Log.i(TAG, "Successfully pushed ${chunk.size} dropped media items to cloud")
+                for (row in chunk) {
+                    droppedMediaDao.markCleanExact(row.mediaId, row.profileId, row.clientUpdatedAtMs)
+                }
+            } else {
+                val err = pushRes.exceptionOrNull() ?: IOException("Push dropped media failed")
+                Log.e(TAG, "Failed to push dropped media batch: ${err.message}")
+                return Result.failure(err)
+            }
+        }
+        return Result.success(Unit)
+    }
+
+    private suspend fun applyRemoteDroppedItems(
+        remoteDropped: List<CloudDroppedItem>
+    ) {
+        if (remoteDropped.isEmpty()) return
+        Log.i(TAG, "Applying ${remoteDropped.size} dropped items from cloud")
+        for (remote in remoteDropped) {
+            val profileId = normalizeProfileId(remote.profileId)
+            val local = droppedMediaDao.getRawItem(remote.mediaId, profileId)
+            val shouldUpdate = if (local == null) {
+                true
+            } else {
+                SyncEfficiencyPolicy.shouldApplyRemoteWatchlist(
+                    localIsDirty = local.isDirty,
+                    localIsDeleted = local.isDeleted,
+                    localClientUpdatedAtMs = local.clientUpdatedAtMs,
+                    remoteIsDeleted = remote.isDeleted,
+                    remoteClientUpdatedAtMs = remote.clientUpdatedAtMs
+                )
+            }
+
+            if (shouldUpdate) {
+                val merged = com.catflix.data.local.DroppedMediaEntity(
+                    mediaId = remote.mediaId,
+                    profileId = profileId,
+                    isDropped = remote.isDropped,
+                    isDirty = false,
+                    isDeleted = remote.isDeleted,
+                    clientUpdatedAtMs = remote.clientUpdatedAtMs
+                )
+                droppedMediaDao.upsert(merged)
+            }
         }
     }
 

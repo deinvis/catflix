@@ -18,6 +18,8 @@ object DubbedAddonDetector {
         "dobragem",
         "dobrado",
         "froststream",
+        "frost stream",
+        "frost",
         "pt-br dublado",
         "ptbr dublado",
         // Configurações de addon que pedem áudio dublado explicitamente
@@ -60,7 +62,9 @@ object DubbedAddonDetector {
         "redecanais",
         "rede canais",
         "nuvibox",
-        "cinebiel"
+        "cinebiel",
+        "froststream",
+        "frost stream"
     )
 
     /** Sinais de que o addon é legendado, não dublado. */

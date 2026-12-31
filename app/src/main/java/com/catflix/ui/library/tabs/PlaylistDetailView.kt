@@ -212,8 +212,11 @@ fun PlaylistDetailView(
         )
     }
 
-    val posters = remember(playlist.items) {
-        playlist.items.mapNotNull { it.backdropUrl ?: it.posterUrl }.take(4)
+    val posterTiles = remember(playlist.items) {
+        playlist.items.mapNotNull { item ->
+            val url = item.backdropUrl ?: item.posterUrl
+            if (url.isNullOrBlank()) null else url to item.mediaId
+        }.take(4)
     }
 
     val totalRemainingMinutes = remember(playlist.items, historyMap) {
@@ -307,7 +310,9 @@ fun PlaylistDetailView(
                         .height(if (windowDimensions.isCompactHeight) 116.dp else 156.dp)
                 ) {
                     PlaylistMosaic(
-                        posters = posters,
+                        posters = posterTiles.map { it.first },
+                        mediaIds = posterTiles.map { it.second },
+                        isBackdrop = true,
                         cornerRadius = 0.dp,
                         overlayAlpha = 0.75f,
                         modifier = Modifier.fillMaxSize()

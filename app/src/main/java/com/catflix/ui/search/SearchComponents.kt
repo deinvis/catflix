@@ -723,9 +723,11 @@ fun TrendingRankedRow(
             ) {
                 val poster = item.posterUrl ?: item.backdropUrl
                 AppAsyncImage(
+                    mediaId = item.id,
                     model = poster,
                     contentDescription = item.title,
                     titleForFallback = item.title,
+                    isBackdrop = false,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -806,9 +808,11 @@ fun BestMatchResultRow(
             ) {
                 val poster = item.posterUrl ?: item.backdropUrl
                 AppAsyncImage(
+                    mediaId = item.id,
                     model = poster,
                     contentDescription = item.title,
                     titleForFallback = item.title,
+                    isBackdrop = false,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -966,9 +970,11 @@ fun CompactResultRow(
             ) {
                 val poster = item.posterUrl ?: item.backdropUrl
                 AppAsyncImage(
+                    mediaId = item.id,
                     model = poster,
                     contentDescription = item.title,
                     titleForFallback = item.title,
+                    isBackdrop = false,
                     modifier = Modifier.fillMaxSize()
                 )
             }

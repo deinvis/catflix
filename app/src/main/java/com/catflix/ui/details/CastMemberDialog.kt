@@ -575,6 +575,7 @@ private fun CastCreditPosterCard(
             )
     ) {
         AppAsyncImage(
+            mediaId = item.id,
             model = item.posterUrl,
             contentDescription = item.title,
             contentScale = ContentScale.Crop,

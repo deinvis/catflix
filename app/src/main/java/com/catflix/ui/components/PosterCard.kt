@@ -113,10 +113,12 @@ fun PosterCard(
                 }
         ) {
             AppAsyncImage(
+                mediaId = id,
                 model = posterUrl,
                 contentDescription = null, // decorative - merged in parent semantics
                 contentScale = ContentScale.Crop,
                 titleForFallback = cleanTitle,
+                isBackdrop = false,
                 modifier = Modifier.fillMaxSize()
             )
 

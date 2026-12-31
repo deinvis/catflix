@@ -11,14 +11,29 @@ import com.catflix.data.local.PlaybackHistoryEntity
 import com.catflix.data.local.WatchlistDao
 import com.catflix.data.local.WatchlistEntity
 import com.catflix.data.profile.ProfileManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeoutOrNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LibraryRepository(
@@ -29,6 +44,8 @@ class LibraryRepository(
     private val syncManagerProvider: (() -> com.catflix.data.sync.MediaSyncManager)? = null,
     private val supabaseSyncManagerProvider: (() -> com.catflix.data.sync.supabase.SupabaseSyncManager)? = null
 ) {
+    private val resolverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     private fun notifyCloudSync() {
         supabaseSyncManagerProvider?.invoke()?.scheduleSync()
     }
@@ -101,14 +118,36 @@ class LibraryRepository(
         } ?: watchlistDao.observeWatchlist("default_user")
 
     val continueWatching: Flow<List<PlaybackHistoryEntity>> =
-        profileManager?.activeProfile?.flatMapLatest { profile ->
-            playbackHistoryDao.observeAllContinueWatching(profile.id)
-        } ?: playbackHistoryDao.observeAllContinueWatching("default_user")
+        combine(
+            profileManager?.activeProfile?.flatMapLatest { profile ->
+                playbackHistoryDao.observeAllContinueWatching(profile.id)
+            } ?: playbackHistoryDao.observeAllContinueWatching("default_user"),
+            droppedMediaIds
+        ) { history, droppedIds ->
+            val droppedSet = droppedIds.toSet()
+            history.filter { it.mediaId !in droppedSet }
+        }
 
     val history: Flow<List<PlaybackHistoryEntity>> =
         profileManager?.activeProfile?.flatMapLatest { profile ->
             playbackHistoryDao.observeHistory(profileId = profile.id)
         } ?: playbackHistoryDao.observeHistory(profileId = "default_user")
+
+    /**
+     * Single source of truth for "Maratonando" (Home) and "Assistindo" (Library -> Saved -> Series).
+     * Uses all episode rows with WatchStateResolver, excludes dropped and fully completed series,
+     * and emits an immediate offline estimate before refining against TMDB released episodes.
+     */
+    val watchingSeriesIds: kotlinx.coroutines.flow.StateFlow<Set<String>> =
+        combine(watchlist, history, droppedMediaIds) { watchlistRows, historyRows, dropped ->
+            Triple(watchlistRows, historyRows, dropped.toSet())
+        }
+            .distinctUntilChanged()
+            .flatMapLatest { (watchlistRows, historyRows, dropped) ->
+                flow { resolveWatchingSeriesIds(watchlistRows, historyRows, dropped, ::emit) }
+                    .flowOn(Dispatchers.IO)
+            }
+            .stateIn(resolverScope, SharingStarted.WhileSubscribed(5000), emptySet())
 
     val completed: Flow<List<PlaybackHistoryEntity>> =
         profileManager?.activeProfile?.flatMapLatest { profile ->
@@ -116,9 +155,13 @@ class LibraryRepository(
         } ?: playbackHistoryDao.observeCompleted(profileId = "default_user")
 
     fun getContinueWatching(provider: String? = null): Flow<List<PlaybackHistoryEntity>> {
-        return profileManager?.activeProfile?.flatMapLatest { profile ->
+        val base = profileManager?.activeProfile?.flatMapLatest { profile ->
             playbackHistoryDao.observeContinueWatching(provider, profile.id)
         } ?: playbackHistoryDao.observeContinueWatching(provider, "default_user")
+        return combine(base, droppedMediaIds) { history, droppedIds ->
+            val droppedSet = droppedIds.toSet()
+            history.filter { it.mediaId !in droppedSet }
+        }
     }
 
     fun isWatchlisted(mediaId: String): Flow<Boolean> {
@@ -551,6 +594,10 @@ class LibraryRepository(
         )
 
         playbackHistoryDao.upsert(entity)
+        val dropped = droppedMediaDao.get(mediaId, profileId)
+        if (dropped != null && dropped.isDropped && !dropped.isDeleted) {
+            droppedMediaDao.markDeleted(mediaId, profileId, ts)
+        }
         if (notifyCloud) {
             notifyCloudSync()
         }
@@ -874,6 +921,104 @@ class LibraryRepository(
             )
         }
         return result
+    }
+
+    /**
+     * Resolves the series currently in "Maratonando" / "Assistindo" state from playback history.
+     * Emits a local-only estimate first, then refines it with TMDB released episode lists.
+     */
+    private suspend fun resolveWatchingSeriesIds(
+        watchlistRows: List<WatchlistEntity>,
+        historyRows: List<PlaybackHistoryEntity>,
+        droppedIds: Set<String>,
+        emit: suspend (Set<String>) -> Unit
+    ) {
+        fun isSeriesType(type: String?): Boolean {
+            val t = type?.uppercase() ?: return false
+            return t.contains("TV") || t.contains("SERIES") || t.contains("ANIME")
+        }
+
+        fun progressOf(row: PlaybackHistoryEntity) = com.catflix.domain.watch.WatchStateResolver.Progress(
+            currentPositionMs = row.currentPositionMs,
+            durationMs = row.durationMs,
+            isCompleted = row.isCompleted
+        )
+
+        val watchlistMap = watchlistRows.associateBy { it.mediaId }
+        val completedWatchlistIds = watchlistRows
+            .filter { it.status == "COMPLETED" }
+            .map { it.mediaId }
+            .toSet()
+
+        val candidates = historyRows
+            .filter { !it.isDeleted && it.mediaId !in completedWatchlistIds && it.mediaId !in droppedIds }
+            .groupBy { it.mediaId }
+            .filter { (mediaId, rows) ->
+                val watchEntity = watchlistMap[mediaId]
+                val mediaTypeStr = watchEntity?.mediaType ?: rows.firstOrNull()?.mediaType
+                if (mediaTypeStr != null && !isSeriesType(mediaTypeStr)) return@filter false
+                val parsedType = runCatching { MediaType.valueOf(mediaTypeStr.orEmpty()) }.getOrNull()
+                if (parsedType == MediaType.MOVIE || parsedType == MediaType.LIVE_TV) return@filter false
+                if (!isSeriesType(mediaTypeStr) && rows.none { it.seasonNumber != null || it.episodeNumber != null }) {
+                    return@filter false
+                }
+                rows.any { row ->
+                    val season = row.seasonNumber ?: return@any false
+                    val episode = row.episodeNumber ?: return@any false
+                    season > 0 && episode > 0 && progressOf(row).isStarted
+                }
+            }
+            .toList()
+
+        if (candidates.isEmpty()) {
+            emit(emptySet())
+            return
+        }
+
+        fun progressMapOf(rows: List<PlaybackHistoryEntity>) = rows.mapNotNull { row ->
+            val season = row.seasonNumber ?: return@mapNotNull null
+            val episode = row.episodeNumber ?: return@mapNotNull null
+            if (season <= 0 || episode <= 0) return@mapNotNull null
+            (season to episode) to progressOf(row)
+        }.toMap()
+
+        val offlineWatching = candidates.filter { (mediaId, rows) ->
+            val progressMap = progressMapOf(rows)
+            progressMap.isNotEmpty() && (
+                progressMap.values.any { !it.isFinished } || watchlistMap[mediaId]?.status == "WATCHING"
+                )
+        }.map { it.first }.toSet()
+        emit(offlineWatching)
+
+        val semaphore = Semaphore(6)
+        val releasedEpisodeKeys = coroutineScope {
+            candidates.map { (mediaId, _) ->
+                async(Dispatchers.IO) {
+                    semaphore.withPermit {
+                        runCatching {
+                            withTimeoutOrNull(4000L) { resolveTmdbEpisodes(mediaId) }
+                        }.getOrNull()?.keys?.toSet()
+                    }
+                }
+            }.awaitAll()
+        }
+
+        val refined = mutableSetOf<String>()
+        candidates.forEachIndexed { index, (mediaId, rows) ->
+            val progressMap = progressMapOf(rows)
+            if (progressMap.isEmpty()) return@forEachIndexed
+            val released = releasedEpisodeKeys[index]
+            val isWatching = if (released != null && released.isNotEmpty()) {
+                com.catflix.domain.watch.WatchStateResolver.resolveSeriesState(
+                    seasonEpisodes = released,
+                    episodeProgress = progressMap
+                ) == com.catflix.domain.watch.WatchState.WATCHING
+            } else {
+                mediaId in offlineWatching
+            }
+            if (isWatching) refined += mediaId
+        }
+        emit(refined)
     }
 
     /**

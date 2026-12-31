@@ -83,14 +83,16 @@ class MediaArtRepository private constructor(context: Context) {
         val session = supabase.sessionFlow.first() ?: return getOverride(mediaId)
         val remote = supabase.restClient.pullMediaArtForItem(session.userId, profileId(), mediaId).getOrNull() ?: return getOverride(mediaId)
         val local = dao.get(mediaId, profileId())
-        val shouldApply = local == null || !local.isDirty || remote.clientUpdatedAtMs >= local.clientUpdatedAtMs
+        val shouldApply = local == null ||
+            remote.clientUpdatedAtMs > local.clientUpdatedAtMs ||
+            (remote.clientUpdatedAtMs == local.clientUpdatedAtMs && !local.isDirty)
         if (shouldApply) {
             val merged = MediaArtOverrideEntity(
                 mediaId = mediaId,
                 profileId = profileId(),
                 mediaType = remote.mediaType.ifBlank { mediaTypeHint ?: local?.mediaType ?: "MOVIE" },
-                posterUrl = remote.posterUrl ?: local?.posterUrl,
-                backdropUrl = remote.backdropUrl ?: local?.backdropUrl,
+                posterUrl = remote.posterUrl,
+                backdropUrl = remote.backdropUrl,
                 isDeleted = remote.isDeleted,
                 isDirty = false,
                 clientUpdatedAtMs = remote.clientUpdatedAtMs

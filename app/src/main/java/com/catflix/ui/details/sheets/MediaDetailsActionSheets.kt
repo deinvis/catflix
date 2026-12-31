@@ -92,6 +92,7 @@ import coil3.compose.AsyncImage
 import com.catflix.data.repository.Playlist
 import com.catflix.data.repository.PlaylistItem
 import com.catflix.data.repository.PlaylistRepository
+import com.catflix.ui.components.rememberMediaArtUrl
 import com.catflix.ui.library.sanitizeTitle
 import com.catflix.ui.navigation.LocalNavbarVisible
 import com.catflix.ui.theme.AppFontFamily
@@ -673,9 +674,14 @@ private fun AddToPlaylistContent(
                         playlist.items.any { it.uniqueKey == playlistItem.uniqueKey }
                     }
 
-                    val firstPoster = remember(playlist.items) {
-                        playlist.items.firstNotNullOfOrNull { it.posterUrl ?: it.backdropUrl }
+                    val firstItemWithArt = remember(playlist.items) {
+                        playlist.items.firstOrNull { !it.posterUrl.isNullOrBlank() || !it.backdropUrl.isNullOrBlank() }
                     }
+                    val firstPoster = rememberMediaArtUrl(
+                        mediaId = firstItemWithArt?.mediaId,
+                        isBackdrop = false,
+                        model = firstItemWithArt?.posterUrl ?: firstItemWithArt?.backdropUrl
+                    )
 
                     SheetPlaylistRow(
                         playlist = playlist,

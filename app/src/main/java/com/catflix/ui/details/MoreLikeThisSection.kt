@@ -380,19 +380,23 @@ private fun RelatedSceneCard(
                 when (backdropMode) {
                     SceneBackdropMode.LANDSCAPE -> {
                         AppAsyncImage(
+                            mediaId = item.id,
                             model = item.backdropUrl,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             titleForFallback = cleanTitle,
+                            isBackdrop = true,
                             modifier = Modifier.fillMaxSize()
                         )
                     }
                     SceneBackdropMode.PORTRAIT_FALLBACK -> {
                         // Ambient dimmed backdrop + uncropped centered 2:3 poster avoids chopping heads when landscape art is missing
                         AppAsyncImage(
+                            mediaId = item.id,
                             model = posterFallbackUrl,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
+                            isBackdrop = true,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .then(
@@ -408,10 +412,12 @@ private fun RelatedSceneCard(
                         )
                         val innerPosterShape = RoundedCornerShape(6.dp)
                         AppAsyncImage(
+                            mediaId = item.id,
                             model = posterFallbackUrl,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             titleForFallback = cleanTitle,
+                            isBackdrop = false,
                             modifier = Modifier
                                 .align(Alignment.Center)
                                 .fillMaxHeight()
@@ -423,10 +429,12 @@ private fun RelatedSceneCard(
                     }
                     SceneBackdropMode.EMPTY -> {
                         AppAsyncImage(
+                            mediaId = item.id,
                             model = null,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             titleForFallback = cleanTitle,
+                            isBackdrop = true,
                             modifier = Modifier.fillMaxSize()
                         )
                     }

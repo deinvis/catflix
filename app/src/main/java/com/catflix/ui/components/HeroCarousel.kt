@@ -1194,10 +1194,12 @@ private fun HeroBackdropLayer(
     val isAmoled = LocalAmoledMode.current
     val screenBg = if (isAmoled) Color.Black else Background
 
+    val resolvedPoster = rememberMediaArtUrl(mediaId = item.id, isBackdrop = false, model = item.posterUrl)
+    val resolvedBackdrop = rememberMediaArtUrl(mediaId = item.id, isBackdrop = true, model = item.backdropUrl)
     val rawArtworkUrl = if (isLandscapeOrLarge) {
-        item.backdropUrl ?: item.posterUrl
+        resolvedBackdrop ?: resolvedPoster
     } else {
-        item.posterUrl ?: item.backdropUrl
+        resolvedPoster ?: resolvedBackdrop
     }
 
     val artworkUrl = remember(rawArtworkUrl, isLandscapeOrLarge) {

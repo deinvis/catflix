@@ -25,4 +25,13 @@ interface DroppedMediaDao {
 
     @Query("UPDATE dropped_media SET isDeleted = 1, isDirty = 1, clientUpdatedAtMs = :now WHERE mediaId = :mediaId AND profileId = :profileId")
     suspend fun markDeleted(mediaId: String, profileId: String, now: Long)
+
+    @Query("SELECT * FROM dropped_media WHERE isDirty = 1")
+    suspend fun getDirtyRows(): List<DroppedMediaEntity>
+
+    @Query("UPDATE dropped_media SET isDirty = 0 WHERE mediaId = :mediaId AND profileId = :profileId AND clientUpdatedAtMs = :clientUpdatedAtMs")
+    suspend fun markCleanExact(mediaId: String, profileId: String, clientUpdatedAtMs: Long)
+
+    @Query("SELECT * FROM dropped_media WHERE mediaId = :mediaId AND profileId = :profileId LIMIT 1")
+    suspend fun getRawItem(mediaId: String, profileId: String): DroppedMediaEntity?
 }

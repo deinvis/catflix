@@ -519,6 +519,7 @@ fun MediaDetailsPresetBlock(
     isInPlaylist: Boolean,
     isFavorite: Boolean,
     isWatched: Boolean,
+    isDropped: Boolean = false,
     hasStreamEngine: Boolean,
     onPlay: () -> Unit,
     onWatchlist: () -> Unit,
@@ -552,20 +553,34 @@ fun MediaDetailsPresetBlock(
     val dlLabel: String = downloadLabel?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.details_download)
     val watchedText: String = watchedLabel?.takeIf { it.isNotBlank() }
-        ?: stringResource(if (isWatched) R.string.details_mark_unwatched else R.string.details_mark_watched)
+        ?: when {
+            isDropped -> "Abandonada"
+            isWatched -> stringResource(R.string.details_mark_unwatched)
+            else -> stringResource(R.string.details_mark_watched)
+        }
     val favoriteLabel = stringResource(
         if (isFavorite) R.string.details_favorited else R.string.details_favorite
     )
     val saveIcon = if (isInWatchlist) Icons.Outlined.Check else LucideIcons.Bookmark
     val favoriteIcon = if (isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder
-    val watchedIcon = if (isWatched) Icons.Filled.CheckCircle else if (isWatchingState) LucideIcons.EyeWatching else Icons.Outlined.CheckCircle
+    val watchedIcon = when {
+        isDropped -> LucideIcons.EyeOff
+        isWatched -> Icons.Filled.CheckCircle
+        isWatchingState -> LucideIcons.EyeWatching
+        else -> Icons.Outlined.CheckCircle
+    }
     // "Minha lista" is active once the title sits in the watchlist or in any playlist.
     val isListActive = isInWatchlist || isInPlaylist
-    val isWatchedOrWatching = isWatched || isWatchingState
+    val isWatchedOrWatching = isWatched || isWatchingState || isDropped
 
     val listActiveColor = if (isInPlaylist && !isInWatchlist) Color(0xFFC084FC) else Color(0xFF38BDF8)
     val favoriteActiveColor = Color(0xFFF43F5E)
-    val watchedActiveColor = if (isWatched) Color(0xFF34D399) else if (isWatchingState) Color(0xFFFB923C) else Color(0xFF34D399)
+    val watchedActiveColor = when {
+        isDropped -> Color(0xFFA78BFA)
+        isWatched -> Color(0xFF34D399)
+        isWatchingState -> Color(0xFFFB923C)
+        else -> Color(0xFF34D399)
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -656,6 +671,7 @@ fun MediaDetailsPresetBlock(
                 ) {
                     val posterShape = RoundedCornerShape(10.dp)
                     AppAsyncImage(
+                        mediaId = detail.id,
                         model = detail.posterUrl ?: detail.backdropUrl,
                         contentDescription = cleanTitle,
                         contentScale = ContentScale.Crop,

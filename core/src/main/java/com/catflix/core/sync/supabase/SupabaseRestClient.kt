@@ -332,7 +332,8 @@ class SupabaseRestClient(
             val encodedUserId = URLEncoder.encode(userId, Charsets.UTF_8.name())
             val selectProjection = "user_id,profile_id,provider,media_id,title,episode_title,season_number,episode_number,poster_url,backdrop_url,current_position_ms,duration_ms,is_completed,is_dismissed,is_deleted,media_type,episode_data,last_watched_timestamp,updated_at"
 
-            while (pageCount < 10) {
+            // Allow up to 12.500 rows so one-time full reconciliations cover large histories.
+            while (pageCount < 25) {
                 pageCount++
                 var url = "$supabaseUrl/rest/v1/playback_history?user_id=eq.$encodedUserId&select=$selectProjection"
                 if (!currentWatermark.isNullOrBlank()) {
@@ -453,6 +454,13 @@ class SupabaseRestClient(
         }
     }
 
+    private fun missingTableGrantMessage(table: String, httpCode: Int, body: String): String? {
+        if (httpCode != 403 || (!body.contains("42501") && !body.contains("permission denied", ignoreCase = true))) {
+            return null
+        }
+        return "Supabase: tabela $table sem GRANT para authenticated (403). Execute supabase/fix_sync_grants.sql no SQL Editor do projeto."
+    }
+
     suspend fun upsertMediaArtBatch(items: List<CloudMediaArt>): Result<Unit> = withContext(Dispatchers.IO) {
         if (items.isEmpty()) return@withContext Result.success(Unit)
         try {
@@ -473,6 +481,11 @@ class SupabaseRestClient(
             httpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     val err = response.body?.string() ?: ""
+                    val grantMsg = missingTableGrantMessage("user_media_art", response.code, err)
+                    if (grantMsg != null) {
+                        android.util.Log.e("SupabaseRestClient", "$grantMsg [$err]")
+                        return@withContext Result.failure(IOException(grantMsg))
+                    }
                     android.util.Log.e("SupabaseRestClient", "Upsert media art batch failed [${response.code}]: $err")
                     return@withContext Result.failure(IOException("Upsert media art batch failed [${response.code}]: $err"))
                 }
@@ -512,6 +525,11 @@ class SupabaseRestClient(
                 val pageList = httpClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
                         val err = response.body?.string() ?: ""
+                        val grantMsg = missingTableGrantMessage("user_media_art", response.code, err)
+                        if (grantMsg != null) {
+                            android.util.Log.e("SupabaseRestClient", "$grantMsg [$err]")
+                            return@withContext Result.failure(IOException(grantMsg))
+                        }
                         android.util.Log.e("SupabaseRestClient", "Pull media art failed [${response.code}]: $err")
                         return@withContext Result.failure(IOException("Pull media art failed [${response.code}]: $err"))
                     }
@@ -551,6 +569,11 @@ class SupabaseRestClient(
             httpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
                     val err = response.body?.string() ?: ""
+                    val grantMsg = missingTableGrantMessage("user_media_art", response.code, err)
+                    if (grantMsg != null) {
+                        android.util.Log.e("SupabaseRestClient", "$grantMsg [$err]")
+                        return@withContext Result.failure(IOException(grantMsg))
+                    }
                     android.util.Log.e("SupabaseRestClient", "Pull media art item failed [${response.code}]: $err")
                     return@withContext Result.failure(IOException("Pull media art item failed [${response.code}]: $err"))
                 }
@@ -806,4 +829,97 @@ class SupabaseRestClient(
         profilesArray.map { element ->
             json.decodeFromJsonElement(CloudUserProfile.serializer(), element)
         }
+
+    suspend fun upsertDroppedBatch(items: List<CloudDroppedItem>): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
+            val deduped = items.distinctBy { "${it.userId}::${it.profileId}::${it.mediaId}" }
+            val body = encodeUniformPostgrestBatchString(deduped, CloudDroppedItem.serializer())
+            val request = buildAuthorizedRequest(
+                Request.Builder()
+                    .url("$supabaseUrl/rest/v1/dropped_media?on_conflict=user_id,profile_id,media_id")
+                    .header("Content-Type", "application/json")
+                    .header("Prefer", "resolution=merge-duplicates")
+                    .post(body.toRequestBody(jsonMediaType))
+            ).build()
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    val err = response.body?.string() ?: ""
+                    if (response.code == 404 || (response.code == 400 && (err.contains("PGRST202") || err.contains("PGRST204") || err.contains("42P01")))) {
+                        android.util.Log.i("SupabaseRestClient", "Table dropped_media not present in Supabase backend (404); skipping cloud push.")
+                        return@withContext Result.success(Unit)
+                    }
+                    val grantMsg = missingTableGrantMessage("dropped_media", response.code, err)
+                    if (grantMsg != null) {
+                        android.util.Log.e("SupabaseRestClient", "$grantMsg [$err]")
+                        return@withContext Result.failure(IOException(grantMsg))
+                    }
+                    android.util.Log.e("SupabaseRestClient", "Upsert dropped batch failed [${response.code}]: $err")
+                    return@withContext Result.failure(IOException("Upsert dropped batch failed [${response.code}]: $err"))
+                }
+            }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            android.util.Log.e("SupabaseRestClient", "Upsert dropped batch exception", e)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun pullDroppedDelta(
+        userId: String,
+        sinceWatermark: String? = null
+    ): Result<List<CloudDroppedItem>> = withContext(Dispatchers.IO) {
+        try {
+            val allResults = mutableListOf<CloudDroppedItem>()
+            var currentWatermark = sinceWatermark
+            val pageSize = 500
+            var pageCount = 0
+            val encodedUserId = URLEncoder.encode(userId, Charsets.UTF_8.name())
+            val selectProjection = "user_id,profile_id,media_id,is_dropped,is_deleted,client_updated_at_ms,updated_at"
+
+            while (pageCount < 10) {
+                pageCount++
+                var url = "$supabaseUrl/rest/v1/dropped_media?user_id=eq.$encodedUserId&select=$selectProjection"
+                if (!currentWatermark.isNullOrBlank()) {
+                    val encodedWatermark = URLEncoder.encode(currentWatermark, Charsets.UTF_8.name())
+                    url += "&updated_at=gt.$encodedWatermark"
+                }
+                url += "&order=updated_at.asc&limit=$pageSize"
+
+                val request = buildAuthorizedRequest(
+                    Request.Builder().url(url).get()
+                ).build()
+
+                val pageList = httpClient.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        val err = response.body?.string() ?: ""
+                        if (response.code == 404 || (response.code == 400 && (err.contains("PGRST202") || err.contains("PGRST204") || err.contains("42P01")))) {
+                            android.util.Log.i("SupabaseRestClient", "Table dropped_media not present in Supabase backend (404); skipping cloud pull.")
+                            return@withContext Result.success(emptyList())
+                        }
+                        val grantMsg = missingTableGrantMessage("dropped_media", response.code, err)
+                        if (grantMsg != null) {
+                            android.util.Log.e("SupabaseRestClient", "$grantMsg [$err]")
+                            return@withContext Result.failure(IOException(grantMsg))
+                        }
+                        android.util.Log.e("SupabaseRestClient", "Pull dropped failed [${response.code}]: $err")
+                        return@withContext Result.failure(IOException("Pull dropped failed [${response.code}]: $err"))
+                    }
+                    val raw = response.body?.string() ?: "[]"
+                    json.decodeFromString<List<CloudDroppedItem>>(raw)
+                }
+
+                allResults.addAll(pageList)
+                val nextWatermark = pageList.lastOrNull()?.updatedAt
+                if (pageList.size < pageSize || nextWatermark.isNullOrBlank() || nextWatermark == currentWatermark) {
+                    break
+                }
+                currentWatermark = nextWatermark
+            }
+
+            Result.success(allResults)
+        } catch (e: Exception) {
+            android.util.Log.e("SupabaseRestClient", "Pull dropped exception", e)
+            Result.failure(e)
+        }
+    }
 }

@@ -2,12 +2,6 @@ package com.catflix.core.live
 
 /**
  * Uma fonte de guia consultável por nome de canal.
- *
- * Existe porque as duas famílias de guia que o app lê chegam em formatos
- * diferentes: o `epg.json` do Saimo vem indexado por chave curta (`globo-sp`,
- * `band`) e precisa das tabelas do `guia.txt` para chegar no nome, enquanto o
- * XMLTV já vem com nomes. Para quem monta o catálogo, as duas respondem à
- * mesma pergunta.
  */
 interface GuideLookup {
 
@@ -16,51 +10,39 @@ interface GuideLookup {
 
     /**
      * Canais que o guia declara, em ordem de confiança.
-     *
-     * É daqui que saem os canais que só existem no guia — as playlists M3U
-     * podem não ter nenhuma fonte para eles.
      */
     fun declared(): List<Pair<String, List<EpgProgram>>>
 }
 
 /** Guia XMLTV já lido, indexado por identidade de canal. */
-class NameGuide(entries: List<Pair<String, List<EpgProgram>>>) : GuideLookup {
+class NameGuide(private val epgChannels: List<EpgChannel>) : GuideLookup {
 
-    private val ordered: List<Pair<String, List<EpgProgram>>> = entries
-        .filter { (name, programs) -> name.isNotBlank() && programs.isNotEmpty() }
+    private val ordered: List<EpgChannel> = epgChannels
+        .filter { it.name.isNotBlank() && it.programs.isNotEmpty() }
 
-    private val byIdentity: Map<String, List<EpgProgram>> = buildMap {
-        for ((name, programs) in ordered) putIfAbsent(ChannelName.identity(name), programs)
+    private val byIdentity: Map<String, EpgChannel> = buildMap {
+        for (ch in ordered) putIfAbsent(ch.identity, ch)
     }
 
-    /**
-     * A marca também serve de ponte: o guia declara `BAND`, a playlist oferece
-     * `Band SP` e a grade é a mesma. Região só é considerada quando o guia tem
-     * uma entrada para aquela praça específica.
-     */
-    private val byBase: Map<String, List<EpgProgram>> = buildMap {
-        for ((name, programs) in ordered) putIfAbsent(ChannelName.baseKey(name), programs)
+    private val byBase: Map<String, EpgChannel> = buildMap {
+        for (ch in ordered) putIfAbsent(ChannelName.baseKey(ch.name), ch)
     }
 
     override fun programsFor(name: String): List<EpgProgram> =
+        channelFor(name)?.programs.orEmpty()
+
+    fun channelFor(name: String): EpgChannel? =
         byIdentity[ChannelName.identity(name)]
             ?: byBase[ChannelName.baseKey(name)]
-            ?: emptyList()
 
-    override fun declared(): List<Pair<String, List<EpgProgram>>> = ordered
+    override fun declared(): List<Pair<String, List<EpgProgram>>> =
+        ordered.map { it.name to it.programs }
+
+    val allChannels: List<EpgChannel> get() = ordered
 }
 
 /**
- * Monta o catálogo final juntando todas as playlists e todos os guias.
- *
- * A ordem importa: **o guia manda**. Primeiro a programação é atribuída aos
- * canais que as playlists oferecem; só depois os canais que existem apenas no
- * guia entram na lista, e mesmo assim apenas se a grade deles ainda não tiver
- * sido usada por outra grafia do mesmo canal. É isso que impede `BAND`, da
- * chave `band`, de aparecer do lado de `BAND SP`, que já recebeu a mesma grade.
- *
- * Canais sem stream continuam na lista: aparecem com "agora / em seguida" e
- * simplesmente não abrem.
+ * Monta o catálogo de canais diretamente do EPG (guia), com busca de streams sob demanda nas playlists.
  */
 object LiveMerge {
 
@@ -70,55 +52,37 @@ object LiveMerge {
         val programs: Map<String, List<EpgProgram>>
     )
 
-    fun build(playlists: List<LiveChannel>, guides: List<GuideLookup>): Result {
-        val catalog = LiveCatalog.build(playlists)
+    fun build(guides: List<GuideLookup>): Result {
         val programs = LinkedHashMap<String, MutableList<EpgProgram>>()
+        val channelsMap = LinkedHashMap<String, LiveChannel>()
         val claimed = HashSet<Signature>()
 
-        for (channel in catalog) {
-            val schedule = lookup(guides, channel) ?: continue
-            programs.getOrPut(channel.identity) { mutableListOf() } += schedule
-            claimed += Signature.of(schedule)
-        }
-
-        val onlyInGuide = LinkedHashMap<String, LiveChannel>()
         for (guide in guides) {
-            for ((name, schedule) in guide.declared()) {
-                val identity = ChannelName.identity(name)
-                if (identity.isBlank() || identity in programs) continue
-                if (schedule.isEmpty()) continue
-                val signature = Signature.of(schedule)
-                // A mesma grade já foi entregue a outro canal: é a mesma
-                // afiliada escrita de outro jeito, não um canal novo.
+            val epgChannels = when (guide) {
+                is NameGuide -> guide.allChannels
+                else -> guide.declared().map { (name, prog) -> EpgChannel(id = ChannelName.identity(name), name = name, programs = prog) }
+            }
+            for (ch in epgChannels) {
+                val identity = ch.identity
+                if (identity.isBlank() || ch.programs.isEmpty()) continue
+                val signature = Signature.of(ch.programs)
                 if (signature in claimed) continue
-                onlyInGuide[identity] = LiveChannel(name = name)
-                programs[identity] = schedule.toMutableList()
+
+                channelsMap.putIfAbsent(identity, LiveChannel(name = ch.name, logoUrl = ch.iconUrl))
+                programs.getOrPut(identity) { mutableListOf() } += ch.programs
                 claimed += signature
             }
         }
 
-        val channels = (catalog + onlyInGuide.values)
+        val channels = channelsMap.values
             .distinctBy { it.identity }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.displayName })
 
         return Result(channels, programs)
     }
 
-    private fun lookup(guides: List<GuideLookup>, channel: LiveChannel): List<EpgProgram>? {
-        for (guide in guides) {
-            guide.programsFor(channel.name).takeIf { it.isNotEmpty() }?.let { return it }
-            for (alias in channel.guideNames) {
-                guide.programsFor(alias).takeIf { it.isNotEmpty() }?.let { return it }
-            }
-        }
-        return null
-    }
-
     /**
      * Impressão digital de um bloco de programas.
-     *
-     * Dois canais diferentes quase nunca começam e terminam os programas nos
-     * mesmos milissegundos; quando começam, é a mesma grade compartilhada.
      */
     private data class Signature(val start: Long, val stop: Long, val count: Int) {
         companion object {

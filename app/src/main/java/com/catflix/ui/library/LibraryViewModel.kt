@@ -68,7 +68,8 @@ enum class SavedFilter(@param:androidx.annotation.StringRes val labelRes: Int) {
     WATCHING(com.catflix.R.string.library_status_watching),
     WATCHED(com.catflix.R.string.library_status_watched),
     WATCHLIST(com.catflix.R.string.library_filter_watchlist),
-    FAVORITES(com.catflix.R.string.library_filter_favorites);
+    FAVORITES(com.catflix.R.string.library_filter_favorites),
+    DROPPED(com.catflix.R.string.library_filter_dropped);
 
     companion object {
         /** Starting bucket when the Saved tab opens or the media kind changes. */
@@ -198,6 +199,7 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             SavedFilter.FAVORITES -> LibraryFilter.FAVORITES
             SavedFilter.WATCHED -> LibraryFilter.COMPLETED
             SavedFilter.WATCHING -> LibraryFilter.WATCHING
+            SavedFilter.DROPPED -> LibraryFilter.ALL
         }
     }
 
@@ -382,8 +384,16 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             LibraryFilter.TO_BE_WATCHED to fromWatchlist.count { it == "TO_BE_WATCHED" },
             LibraryFilter.COMPLETED to allStatuses.count { it == "COMPLETED" }
         )
-    }.combine(repository.continueWatching) { counts, activeContinueWatching ->
-        counts + (LibraryFilter.WATCHING to activeContinueWatching.map { it.mediaId }.toSet().size)
+    }.combine(repository.watchingSeriesIds) { counts, watchingSeriesIds ->
+        counts to watchingSeriesIds
+    }.combine(repository.continueWatching) { (counts, seriesIds), activeContinueWatching ->
+        val watchingMovieIds = activeContinueWatching
+            .filter { it.mediaType?.contains("MOVIE", ignoreCase = true) == true }
+            .map { it.mediaId }
+        counts to (seriesIds + watchingMovieIds)
+    }.combine(repository.droppedMediaIds) { (counts, watchingIds), droppedIds ->
+        val dropped = droppedIds.toSet()
+        counts + (LibraryFilter.WATCHING to (watchingIds - dropped).size)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     private val _pendingRemovalIds = MutableStateFlow<Set<String>>(emptySet())
@@ -400,7 +410,9 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         val completeds: List<com.catflix.data.local.PlaybackHistoryEntity>,
         val favoriteIds: Set<String>,
         val downloads: List<com.catflix.download.DownloadItem> = emptyList(),
-        val activeContinueWatching: List<com.catflix.data.local.PlaybackHistoryEntity> = emptyList()
+        val activeContinueWatching: List<com.catflix.data.local.PlaybackHistoryEntity> = emptyList(),
+        val droppedMediaIds: Set<String> = emptySet(),
+        val watchingSeriesIds: Set<String> = emptySet()
     )
 
     private val libraryDataFlow = combine(
@@ -411,8 +423,12 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         downloadRepository.downloads
     ) { watchlists, histories, completeds, favoriteIds, downloads ->
         LibraryData(watchlists, histories, completeds, favoriteIds, downloads)
+    }.combine(repository.droppedMediaIds) { data, droppedIds ->
+        data.copy(droppedMediaIds = droppedIds.toSet())
     }.combine(repository.continueWatching) { data, activeContinueWatching ->
         data.copy(activeContinueWatching = activeContinueWatching)
+    }.combine(repository.watchingSeriesIds) { data, watchingSeriesIds ->
+        data.copy(watchingSeriesIds = watchingSeriesIds)
     }
 
     val isDataLoaded: StateFlow<Boolean> = libraryDataFlow
@@ -424,12 +440,22 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         val allCombined: List<LibraryItem>,
         val fromWatchlist: List<LibraryItem>,
         val historyItems: List<LibraryItem>,
-        /** "Assistindo" follows "Continuar assistindo"; dismissing removes the title. */
-        val activeContinueWatchingIds: Set<String> = emptySet()
+        /** Movies currently in "Continuar assistindo". */
+        val activeContinueWatchingIds: Set<String> = emptySet(),
+        val droppedMediaIds: Set<String> = emptySet(),
+        /** Series in "Assistindo" — shared single source of truth with Home's "Maratonando". */
+        val watchingSeriesIds: Set<String> = emptySet()
     )
 
     private fun buildLibrarySnapshot(data: LibraryData, sortOrder: LibrarySortOrder): LibrarySnapshot {
-        val (watchlists, histories, completeds, favoriteIds, downloads) = data
+        val watchlists = data.watchlists
+        val histories = data.histories
+        val completeds = data.completeds
+        val favoriteIds = data.favoriteIds
+        val downloads = data.downloads
+        val activeContinueWatching = data.activeContinueWatching
+        val droppedMediaIds = data.droppedMediaIds
+        val watchingSeriesIds = data.watchingSeriesIds
         val historyMap = mutableMapOf<String, com.catflix.data.local.PlaybackHistoryEntity>()
         for (h in histories) {
             historyMap.putIfAbsent(h.mediaId, h)
@@ -441,7 +467,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
         // 1. Build unified models for watchlist items: the list is manual-only ("Quero ver").
         val fromWatchlist = watchlists.map { w ->
             val hist = historyMap[w.mediaId]
-            val isDone = w.status == "COMPLETED" || completedMediaIds.contains(w.mediaId)
+            val isDone = w.status == "COMPLETED" || completedMediaIds.contains(w.mediaId) ||
+                (hist != null && (hist.isCompleted || (hist.durationMs > 0L && hist.currentPositionMs.toFloat() / hist.durationMs >= SAVED_WATCHED_RATIO)))
             val computedStatus = when {
                 isDone -> "COMPLETED"
                 w.status == "WATCHING" -> "TO_BE_WATCHED"
@@ -593,7 +620,9 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
             allCombined = sortItems(fromWatchlist + fromHistoryOnly + fromDownloadsOnly, sortOrder),
             fromWatchlist = sortItems(fromWatchlist, sortOrder),
             historyItems = sortItems(historyItems, sortOrder),
-            activeContinueWatchingIds = data.activeContinueWatching.map { it.mediaId }.toSet()
+            activeContinueWatchingIds = activeContinueWatching.map { it.mediaId }.toSet(),
+            droppedMediaIds = droppedMediaIds,
+            watchingSeriesIds = watchingSeriesIds
         )
     }
 
@@ -611,8 +640,8 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun SavedMediaKind.matches(item: LibraryItem): Boolean = when (this) {
-        SavedMediaKind.MOVIES -> item.mediaType == MediaType.MOVIE
-        SavedMediaKind.SERIES -> item.mediaType == MediaType.TV_SERIES || item.mediaType == MediaType.ANIME
+        SavedMediaKind.MOVIES -> item.mediaType == MediaType.MOVIE && item.seasonNumber == null && item.episodeNumber == null
+        SavedMediaKind.SERIES -> item.mediaType == MediaType.TV_SERIES || item.mediaType == MediaType.ANIME || item.seasonNumber != null || item.episodeNumber != null
     }
 
     private fun isWatchedForSavedTab(item: LibraryItem, kind: SavedMediaKind): Boolean {
@@ -624,18 +653,24 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun isWatchingForSavedTab(item: LibraryItem, kind: SavedMediaKind, snapshot: LibrarySnapshot): Boolean {
+        if (item.mediaId in snapshot.droppedMediaIds) return false
         if (isWatchedForSavedTab(item, kind)) return false
-        return item.mediaId in snapshot.activeContinueWatchingIds
+        return if (kind == SavedMediaKind.SERIES) {
+            item.mediaId in snapshot.watchingSeriesIds
+        } else {
+            item.mediaId in snapshot.activeContinueWatchingIds
+        }
     }
 
     private fun savedItems(snapshot: LibrarySnapshot, kind: SavedMediaKind, filter: SavedFilter): List<LibraryItem> {
         val ofKind = snapshot.allCombined.filter { kind.matches(it) }
         return when (filter) {
             SavedFilter.WATCHING -> ofKind.filter { isWatchingForSavedTab(it, kind, snapshot) }
-            SavedFilter.WATCHED -> ofKind.filter { isWatchedForSavedTab(it, kind) }
-            // "Minha lista" is manual-only: queued titles ("Quero ver") of this media kind.
-            SavedFilter.WATCHLIST -> snapshot.fromWatchlist.filter { kind.matches(it) }
-            SavedFilter.FAVORITES -> ofKind.filter { it.isFavorite }
+            SavedFilter.WATCHED -> ofKind.filter { isWatchedForSavedTab(it, kind) && it.mediaId !in snapshot.droppedMediaIds }
+            // "Minha lista" is manual-only: queued titles ("Quero ver") of this media kind that are NOT yet watched.
+            SavedFilter.WATCHLIST -> snapshot.fromWatchlist.filter { kind.matches(it) && !isWatchedForSavedTab(it, kind) && it.mediaId !in snapshot.droppedMediaIds }
+            SavedFilter.FAVORITES -> ofKind.filter { it.isFavorite && it.mediaId !in snapshot.droppedMediaIds }
+            SavedFilter.DROPPED -> ofKind.filter { it.mediaId in snapshot.droppedMediaIds }
         }
     }
 
@@ -707,8 +742,14 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                 LibraryFilter.FAVORITES -> snapshot.allCombined.filter { it.isFavorite }
                 LibraryFilter.HISTORY -> snapshot.historyItems
                 LibraryFilter.ALL, LibraryFilter.DOWNLOADS -> snapshot.allCombined
-                LibraryFilter.WATCHING -> snapshot.allCombined.filter {
-                    it.mediaId in snapshot.activeContinueWatchingIds
+                LibraryFilter.WATCHING -> snapshot.allCombined.filter { item ->
+                    item.mediaId !in snapshot.droppedMediaIds &&
+                        !isWatchedForSavedTab(item, SavedMediaKind.MOVIES) &&
+                        if (item.mediaType == MediaType.MOVIE) {
+                            item.mediaId in snapshot.activeContinueWatchingIds
+                        } else {
+                            item.mediaId in snapshot.watchingSeriesIds
+                        }
                 }
                 LibraryFilter.TO_BE_WATCHED -> snapshot.fromWatchlist.filter {
                     it.status == "TO_BE_WATCHED"
@@ -928,6 +969,11 @@ class LibraryViewModel(application: Application) : AndroidViewModel(application)
                 repository.removeFromHistoryByMediaIdsBatch(mediaIds)
                 repository.removeFromHistoryBatch(historyIds)
                 repository.removeFromWatchlistBatch(mediaIds)
+            }
+            SavedFilter.DROPPED -> {
+                for (item in itemsToRemove) {
+                    repository.restoreSeries(item.mediaId)
+                }
             }
         }
     }

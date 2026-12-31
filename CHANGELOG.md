@@ -1,5 +1,81 @@
 # Changelog
 
+## [0.3.41] - 2026-12-31
+
+### TV ao vivo baseada no EPG com busca de fontes sob demanda
+- **Catálogo de canais reformulado:** passa a ser alimentado diretamente pelo guia EPG (XMLTV / JSON), eliminando o bulk-importing de centenas de milhares de linhas de playlists e resolvendo definitivamente os crashes de OutOfMemory (OOM) no refresh de fontes.
+- **Busca de streams sob demanda e desduplicação:** ao selecionar um canal, o app busca nas listas M3U configuradas os streams correspondentes, com desduplicação automática de URLs repetidas entre diferentes listas.
+- **Atualização de fontes padrão:** fontes Saimo desativadas removidas e URLs da Ramys migradas de `main` para `master`.
+
+## [0.3.40] - 2026-12-31
+
+### Correções e melhorias nos Syncs
+- **Limpeza de linhas legadas de histórico:** registros de `playback_history` com IDs de formato antigo (que não eram reconhecidos pelo sync e ficavam como duplicatas não sincronizadas) são removidos durante a reconciliação integral, eliminando divergências persistentes entre aparelhos.
+- **Cobertura total de capas/banners personalizados:** o sheet de prévia com trailer e os mosaicos de playlists passam a respeitar a arte personalizada sincronizada.
+
+## [0.3.39] - 2026-12-31
+
+### Correções e melhorias nos Syncs
+- **Reconciliação completa única de watermarks:** primeira sincronização após a atualização faz um pull integral (versionado) de histórico, lista, dropadas e artes, recuperando registros antigos ficaram aquém de watermarks já avançados (séries `COMPLETED` e episódios removidos). Limite de paginação do histórico ampliado para cobrir bases grandes.
+- **Convergência de "Assistindo" / "Maratonando":** com o histórico e a lista reconciliados, ambos os aparelhos passam a resolver o mesmo conjunto de séries em andamento.
+
+## [0.3.38] - 2026-12-31
+
+### Correções e melhorias nos Syncs
+- **Convergência definitiva de dropadas e artes personalizadas:** `dropped_media` e `user_media_art` passam a ser consultados integralmente em cada ciclo de sincronização (sem depender de watermark incremental), garantindo que linhas com mesmo timestamp e conteúdo divergente sejam sempre reconciliadas com a nuvem entre os aparelhos.
+
+## [0.3.37] - 2026-12-31
+
+### Correções e melhorias nos Syncs
+- **Convergência de capas/banners personalizados:** ao aplicar uma arte da nuvem, `poster_url`/`backdrop_url` nulos passam a limpar o slot correspondente (em vez de preservar uma capa antiga local), e a resolução de conflitos entre linhas limpas usa apenas timestamps mais recentes, eliminando divergências entre aparelhos após a sincronização.
+
+## [0.3.36] - 2026-12-31
+
+### Correções e melhorias nos Syncs
+- **Sincronização de séries dropadas e capas/banners personalizados (Supabase):** convergência corrigida entre aparelhos com push de linhas `isDirty`,Pull incremental por watermark e re-pull no mesmo ciclo após aceitação na nuvem; erros `403 (42501)` de falta de `GRANT` agora aparecem com instrução clara no status de sincronização. Adicionado o script `supabase/fix_sync_grants.sql` para aplicar os privilégios/RLS de `dropped_media` e `user_media_art` no SQL Editor do Supabase.
+- **Consistência "Assistindo" / "Maratonando":** Home e Biblioteca passam a usar a mesma resolução de séries em andamento (`WatchStateResolver` sobre todo o histórico + TMDB), eliminando a divergência em que a Biblioteca mostrava apenas 1 série.
+- **Capas e banners personalizados em todo o app:** override aplicado também no hero carousel, detalhes, long-press, lista de reprodução e demais cards; capa e banner personalizados são independentes e atualizam em tempo real quando salvos ou sincronizados.
+
+## [0.3.35] - 2026-12-30
+
+### Correções e melhorias nos Syncs
+- **Correção Crítica no Token Exchange do Simkl:** corrigida a URL do endpoint de troca de token OAuth do Simkl de `/oauth2/token` (`api.simkl.com`) para o endpoint oficial correto `https://simkl.com/oauth/token`, resolvendo o erro 404 e permitindo que o login e sincronização com o Simkl funcionem com sucesso.
+- **Inclusão de Client Secret no Simkl OAuth:** adicionado o envio do `client_secret` no corpo da requisição de troca de token do Simkl.
+
+## [0.3.34] - 2026-12-30
+
+### Correções e melhorias nos Syncs
+- **Correção da Integração com Simkl:** corrigidos os endpoints da API do Simkl (`/sync/add`, `/sync/remove`, `/tv/scrobble`, `/movies/scrobble`) e adicionado o parâmetro `client_secret` obrigatório na troca de token OAuth, permitindo que a autenticação e sincronização com o Simkl funcionem perfeitamente.
+
+## [0.3.33] - 2026-12-30
+
+### Novidades e melhorias
+- **Restauração da Busca em Duas Fases (Prioridade de Dublados) com Timeout de Segurança:** restaurada a consulta prioritária de addons dublados PT-BR (como FrostStream) na Fase 1 quando a preferência de áudio está em "Dublado", garantindo que conteúdo dublado seja buscado primeiro. Adicionado um timeout de segurança de 8 segundos na Fase 1 para que, caso um addon dublado demore ou falhe, a Fase 2 execute imediatamente sem travamentos.
+- **Detecção aprimorada de FrostStream:** garantida a marcação automática de FrostStream e variações como fonte dublada PT-BR.
+
+## [0.3.32] - 2026-12-30
+
+### Novidades e melhorias
+- **Consulta simultânea de 100% das fontes (Fim da restrição de duas fases):** removida a gificação em duas fases que impedia addons como FrostStream de serem consultados caso a primeira fase retornasse resultados. Agora **todos** os addons Stremio e scrapers de plugins são consultados **em paralelo e simultaneamente** desde o primeiro instante (exatamente como no Stremio).
+- **Preservação total de streams (Bypass de descarte estrito):** removido o filtro do MatchScorer que descartava streams com pontuação zero. Todos os streams retornados pelas fontes (incluindo FrostStream e Torrentio) são preservados e exibidos, com ordenação inteligente priorizando áudio dublado PT-BR no topo.
+
+## [0.3.31] - 2026-12-30
+
+### Novidades e melhorias
+- **Resolução robusta de IMDb ID para lançamentos e filmes futuros (ex.: Supergirl 2026):** adicionado fallback inteligente por busca de título e ano quando o mapeamento externo direto não possui IMDb ID (`tt...`), garantindo que addons Stremio (como Torrentio) retornem fontes e streams com a mesma facilidade do Stremio oficial.
+- **Depuração e refinamento de fontes dubladas:** melhorada a robustez na descoberta de IDs e consulta de fontes PT-BR em duas fases.
+
+## [0.3.30] - 2026-12-30
+
+### Novidades e melhorias
+- **Séries Dropadas na Biblioteca e Detalhes:** adicionada indicação visual de "Abandonada" na tela de detalhes da série, além de um novo filtro "Dropadas" na aba Salvos da Biblioteca para listar todas as séries abandonadas.
+- **Personalização de capas e banners multi-dispositivo:** corrigido o carregamento e observação de imagens customizadas (pós-edição e sincronização via Supabase/MediaArtRepository) em todos os cards de catálogo, grade da Biblioteca, tela inicial, histórico e busca.
+
+## [0.3.29] - 2026-12-30
+
+### Novidades e melhorias
+- **Gerenciamento de Séries Dropadas na Tela de Detalhes:** adicionada a opção de abandonar (drop) ou restaurar séries no menu de contexto (long-press no botão assistido), disponível quando a série possui progresso parcial (pelo menos 1 episódio visto e não todos vistos), com sincronização automática via Supabase.
+
 ## [0.3.28] - 2026-12-30
 
 ### Novidades e melhorias

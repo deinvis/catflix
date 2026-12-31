@@ -195,11 +195,24 @@ data class CloudMediaArt(
 )
 
 @Serializable
+data class CloudDroppedItem(
+    @SerialName("user_id") val userId: String,
+    @SerialName("profile_id") val profileId: String = "default_user",
+    @SerialName("media_id") val mediaId: String,
+    @SerialName("is_dropped") val isDropped: Boolean = true,
+    @SerialName("is_deleted") val isDeleted: Boolean = false,
+    @SerialName("client_updated_at_ms") val clientUpdatedAtMs: Long = System.currentTimeMillis(),
+    @SerialName("updated_at") val updatedAt: String? = null
+)
+
+@Serializable
 data class CloudSyncBundle(
     val profiles: List<CloudUserProfile> = emptyList(),
     val settings: CloudUserSettings? = null,
     val addons: List<CloudUserAddon> = emptyList(),
     val playback: List<CloudPlaybackItem> = emptyList(),
     val watchlist: List<CloudWatchlistItem> = emptyList(),
-    val playlists: List<CloudPlaylist> = emptyList()
+    val playlists: List<CloudPlaylist> = emptyList(),
+    val dropped: List<CloudDroppedItem> = emptyList(),
+    @SerialName("media_art") val mediaArt: List<CloudMediaArt> = emptyList()
 )

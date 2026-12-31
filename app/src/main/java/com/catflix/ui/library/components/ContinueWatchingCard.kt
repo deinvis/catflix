@@ -157,6 +157,7 @@ fun ContinueWatchingCard(
             contentDescription = null,
             contentScale = ContentScale.Crop,
             titleForFallback = sanitizeTitle(historyItem.title),
+            isBackdrop = true,
             modifier = Modifier.fillMaxSize()
         )
 
