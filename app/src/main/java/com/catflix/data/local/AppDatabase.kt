@@ -18,9 +18,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         EpgProgramEntity::class,
         LiveSourceEntity::class,
         MediaArtOverrideEntity::class,
-        DroppedMediaEntity::class
+        DroppedMediaEntity::class,
+        TrackingPendingActionEntity::class
     ],
-    version = 16,
+    version = 17,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -32,6 +33,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun liveSourceDao(): LiveSourceDao
     abstract fun mediaArtOverrideDao(): MediaArtOverrideDao
     abstract fun droppedMediaDao(): DroppedMediaDao
+    abstract fun trackingPendingActionDao(): TrackingPendingActionDao
 
     companion object {
         @Volatile
@@ -310,6 +312,39 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_16_17 = object : Migration(16, 17) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `tracking_pending_actions` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `profileId` TEXT NOT NULL,
+                        `provider` TEXT,
+                        `action` TEXT NOT NULL,
+                        `itemKey` TEXT NOT NULL,
+                        `mediaKind` TEXT NOT NULL,
+                        `tmdbId` INTEGER,
+                        `imdbId` TEXT,
+                        `title` TEXT,
+                        `posterUrl` TEXT,
+                        `year` INTEGER,
+                        `season` INTEGER,
+                        `episode` INTEGER,
+                        `favorite` INTEGER,
+                        `watched` INTEGER,
+                        `progress` REAL,
+                        `durationMs` INTEGER,
+                        `scrobbleKind` TEXT,
+                        `updatedAt` INTEGER NOT NULL,
+                        `attempts` INTEGER NOT NULL DEFAULT 0,
+                        `lastError` TEXT
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_tracking_pending_actions_itemKey` ON `tracking_pending_actions` (`itemKey`)")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -317,7 +352,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "euthopiar_database"
                 )
-                .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16)
+                .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17)
                 .fallbackToDestructiveMigrationFrom(1, 2, 3, 4, 5, 6)
                 .build()
                 .also { instance = it }

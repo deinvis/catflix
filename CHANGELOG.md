@@ -2,6 +2,19 @@
 
 ## [0.3.44] - 2027-01-02
 
+### Melhorias no modo TV / controle remoto
+- **Foco DPAD mais confiável:** 	vFocusable agora reconhece seleção por Enter/DPAD Center/Numpad Enter/Espaço no KeyDown (com consumo no KeyUp), evitando falhas de clique com controles de TV.
+- **Navegação por controle:** botões/itens com foco TV mantêm comportamento consistente em Android TV/Google TV (foco visual + acionamento por controle).
+- **Base existente preservada:** manifest já declara suporte Leanback/touchscreen opcional; melhorias aplicadas sem alterar fluxo mobile.
+## [0.3.45] - 2027-01-02
+
+### Novas Funcionalidades (TV Advanced, TmdbEnrichment & Offline Sync Queue)
+- **Módulo Android TV Avançado:** Suporte a Leanback, focus navigation e estruturas para servidor de gerenciamento local.
+- **Enriquecimento TMDB (`TmdbEnrichmentService`):** Enriquecimento automático de metadados para itens de IPTV e catálogos.
+- **Fila de Sincronização Offline (`TrackingPendingActionEntity`):** Persistência Room para ações de tracking pendentes (favoritos, progresso, scrobble) com suporte offline-first e resiliência LWW.
+
+## [0.3.44] - 2027-01-02
+
 ### Novas Funcionalidades (Zoomable Stills & TV Management)
 - **Visualizador de Stills com Zoom/Pinch:** Adicionado `ZoomableStillDialog` e `ZoomableImagePage` para visualização em tela cheia, zoom por pinçamento/gestos e compartilhamento de cenas e artes de filmes e séries.
 - **Servidor de Gerenciamento Local (TV):** Implementadas as bases do servidor HTTP local e endpoints de companion para Android TV.

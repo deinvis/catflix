@@ -16,8 +16,10 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -61,12 +63,17 @@ fun Modifier.tvFocusable(
         .then(
             if (onClick != null) {
                 Modifier.onKeyEvent { event ->
-                    if (event.nativeKeyEvent.action == android.view.KeyEvent.ACTION_UP &&
-                        (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter)
-                    ) {
+                    val isSelectKey = event.key == Key.DirectionCenter ||
+                        event.key == Key.Enter ||
+                        event.key == Key.NumPadEnter ||
+                        event.key == Key.Spacebar
+                    // Handle on key down for TV remotes; consume up to avoid double-dispatch.
+                    if (isSelectKey && event.type == KeyEventType.KeyDown) {
                         onClick()
                         true
-                    } else false
+                    } else {
+                        isSelectKey && event.type == KeyEventType.KeyUp
+                    }
                 }
             } else Modifier
         )
