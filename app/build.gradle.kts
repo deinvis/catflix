@@ -13,8 +13,8 @@ android {
         applicationId = "com.catflix"
         minSdk = 26
         targetSdk = 35
-        versionCode = 62
-        versionName = "0.3.41"
+        versionCode = 64
+        versionName = "0.3.43"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     } // defaultConfig
     buildTypes {

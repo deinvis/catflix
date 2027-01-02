@@ -20,7 +20,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         MediaArtOverrideEntity::class,
         DroppedMediaEntity::class
     ],
-    version = 15,
+    version = 16,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -300,6 +300,16 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_15_16 = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_watchlist_profileId_isDeleted ON watchlist (profileId, isDeleted)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_watchlist_profileId_isDirty ON watchlist (profileId, isDirty)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_playback_history_profileId_isDeleted ON playback_history (profileId, isDeleted)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_playback_history_profileId_isDirty ON playback_history (profileId, isDirty)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_playback_history_profileId_clientUpdatedAtMs ON playback_history (profileId, clientUpdatedAtMs)")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(
@@ -307,7 +317,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "euthopiar_database"
                 )
-                .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
+                .addMigrations(MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16)
                 .fallbackToDestructiveMigrationFrom(1, 2, 3, 4, 5, 6)
                 .build()
                 .also { instance = it }

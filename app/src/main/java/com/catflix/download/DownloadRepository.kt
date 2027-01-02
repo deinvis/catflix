@@ -176,19 +176,7 @@ class DownloadRepository private constructor(private val context: Context) {
         }
     }
 
-    internal fun isWifiOnlyEnabled(): Boolean {
-        return if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
-            isWifiOnlyDownloads
-        } else {
-            try {
-                kotlinx.coroutines.runBlocking {
-                    preferencesRepository.wifiOnlyDownloads.first()
-                }
-            } catch (_: Throwable) {
-                isWifiOnlyDownloads
-            }
-        }
-    }
+    internal fun isWifiOnlyEnabled(): Boolean = isWifiOnlyDownloads
 
     private fun pauseActiveDownloadsForNetwork(reason: String) {
         val active = _downloads.value.filter { it.state == DownloadState.DOWNLOADING || it.state == DownloadState.QUEUED }
@@ -217,11 +205,9 @@ class DownloadRepository private constructor(private val context: Context) {
         }
     }
 
-    private fun sanitizeStaleCustomDownloadDir() {
+    private suspend fun sanitizeStaleCustomDownloadDir() {
         try {
-            val customPath = kotlinx.coroutines.runBlocking {
-                preferencesRepository.customDownloadDir.first()
-            }
+            val customPath = preferencesRepository.customDownloadDir.first()
             if (!customPath.isNullOrBlank()) {
                 val resolved = File(engine.resolveWritableCustomPath(customPath))
                 if (!engine.isDirectoryWritable(resolved) && !engine.isAppManagedDirectory(resolved)) {
@@ -229,9 +215,7 @@ class DownloadRepository private constructor(private val context: Context) {
                         "DownloadRepository",
                         "Clearing unwritable Scoped Storage download path from v1.1.0: $customPath"
                     )
-                    kotlinx.coroutines.runBlocking {
-                        preferencesRepository.setCustomDownloadDir(null)
-                    }
+                    preferencesRepository.setCustomDownloadDir(null)
                 }
             }
         } catch (_: Exception) {}

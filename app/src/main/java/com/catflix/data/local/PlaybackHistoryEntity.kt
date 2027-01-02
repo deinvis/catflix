@@ -10,7 +10,10 @@ import kotlinx.serialization.Serializable
     tableName = "playback_history",
     indices = [
         Index(value = ["profileId", "mediaId", "provider"]),
-        Index(value = ["profileId", "lastWatchedTimestamp"])
+        Index(value = ["profileId", "lastWatchedTimestamp"]),
+        Index(value = ["profileId", "isDeleted"]),
+        Index(value = ["profileId", "isDirty"]),
+        Index(value = ["profileId", "clientUpdatedAtMs"])
     ]
 )
 data class PlaybackHistoryEntity(

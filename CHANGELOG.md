@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.43] - 2027-01-02
+
+### OtimizaÁıes (startup, busca, dados, rede, downloads)
+- **Startup/sync:** removido delay fixo de 1,5s no boot e eliminada sincronizaÁ„o Stremio duplicada; sincronizaÁıes agora rodam em sequÍncia apÛs a Home ficar pronta (timeout de seguranÁa), reduzindo contenÁ„o de rede/Room no inÌcio.
+- **Busca:** debounce/cancelamento ao digitar para evitar consultas redundantes e reduzir carga durante busca r·pida.
+- **Downloads:** removidos unBlocking do repositÛrio de downloads (preferÍncia Wi-Fi only e sanitizaÁ„o de pasta), usando estado observado/cacheado para n„o bloquear threads.
+- **Rede/DoH:** adicionado fallback DNS-over-HTTPS Quad9 (9.9.9.9) na resoluÁ„o DoH para maior resiliÍncia em redes inst·veis.
+- **Banco local:** adicionados Ìndices Room para consultas frequentes de watchlist/histÛrico/dropadas/artes personalizadas (migraÁ„o incremental).
+## [0.3.42] - 2027-01-02
+
+### Otimiza√ß√µes e Novas Funcionalidades (Componentes 1, 3, 4, 5, 7)
+- **1. Cache L1/L2 e Indexa√ß√£o Ass√≠ncrona de Addons:** Implementa√ß√£o de cache em mem√≥ria e persistente em disco para manifestos e cat√°logos, com indexa√ß√£o ass√≠ncrona em background para reduzir lat√™ncia e evitar gargalos na thread principal.
+- **3. Pr√©-carregamento Adaptativo e Normaliza√ß√£o de √Åudio (Player):** Adicionado suporte a adaptive pre-fetching de streams e equaliza√ß√£o/normaliza√ß√£o de √°udio para maior estabilidade e clareza de di√°logos.
+- **4. Virtualiza√ß√£o de EPG e Lembretes de Programa√ß√£o (Live TV):** Otimiza√ß√£o da grade EPG com virtualiza√ß√£o em Compose, parsing incremental de XMLTV e gerenciamento de lembretes/favoritos.
+- **5. Fila de Sincroniza√ß√£o Offline e Debounce (Sync):** Adicionada fila de a√ß√µes pendentes para funcionamento offline-first em Supabase/Trakt/Simkl e debounce em eventos de scrobble.
+- **7. Fallback DoH Adicional e Pool de Conex√µes (Rede):** Inclus√£o do Quad9 como endpoint DoH secund√°rio de fallback e otimiza√ß√£o do connection pool HTTP/2 para redes inst√°veis.
+
 ## [0.3.41] - 2026-12-31
 
 ### TV ao vivo baseada no EPG com busca de fontes sob demanda

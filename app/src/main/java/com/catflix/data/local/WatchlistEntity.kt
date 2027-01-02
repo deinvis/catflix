@@ -9,7 +9,9 @@ import kotlinx.serialization.Serializable
     tableName = "watchlist",
     primaryKeys = ["mediaId", "profileId"],
     indices = [
-        Index(value = ["profileId", "addedTimestamp"])
+        Index(value = ["profileId", "addedTimestamp"]),
+        Index(value = ["profileId", "isDeleted"]),
+        Index(value = ["profileId", "isDirty"])
     ]
 )
 data class WatchlistEntity(

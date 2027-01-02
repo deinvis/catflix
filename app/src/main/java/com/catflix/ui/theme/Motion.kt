@@ -24,6 +24,11 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -794,6 +799,15 @@ fun Modifier.pressable(
     }
 
     this
+        .focusable(enabled = enabled)
+        .onKeyEvent { event ->
+            if (enabled && event.nativeKeyEvent.action == android.view.KeyEvent.ACTION_UP &&
+                (event.key == Key.DirectionCenter || event.key == Key.Enter || event.key == Key.NumPadEnter)
+            ) {
+                debouncedOnClick()
+                true
+            } else false
+        }
         .graphicsLayer {
             scaleX = scale
             scaleY = scale

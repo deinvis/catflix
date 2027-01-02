@@ -91,6 +91,9 @@ class DohDns(
         if (trimmed == "8.8.4.4") {
             return listOf(InetAddress.getByAddress(trimmed, byteArrayOf(8, 8, 4, 4)))
         }
+        if (trimmed == "9.9.9.9" || trimmed == "dns.quad9.net") {
+            return listOf(InetAddress.getByAddress(trimmed, byteArrayOf(9, 9, 9, 9)))
+        }
 
         // 3. In-memory TTL Cache
         val cached = cache[trimmed]
@@ -167,7 +170,8 @@ class DohDns(
         val tasks = listOf<Callable<List<InetAddress>>>(
             Callable { queryCloudflare(hostname, calls) },
             Callable { queryGoogle(hostname, calls) },
-            Callable { queryCloudflareSecondary(hostname, calls) }
+            Callable { queryCloudflareSecondary(hostname, calls) },
+            Callable { queryQuad9(hostname, calls) }
         )
         val ecs = ExecutorCompletionService<List<InetAddress>>(dohExecutor)
         val futures = tasks.map { task -> ecs.submit(task) }
@@ -221,6 +225,16 @@ class DohDns(
             .build()
         return executeDohRequest(request, hostname, calls)
     }
+
+    private fun queryQuad9(hostname: String, calls: ConcurrentLinkedQueue<Call>): List<InetAddress> {
+        val url = "https://9.9.9.9/dns-query?name=$hostname&type=A"
+        val request = Request.Builder()
+            .url(url)
+            .header("Accept", "application/dns-json")
+            .build()
+        return executeDohRequest(request, hostname, calls)
+    }
+
 
     private fun executeDohRequest(
         request: Request,

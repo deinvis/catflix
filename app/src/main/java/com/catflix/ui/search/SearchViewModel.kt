@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.Dispatchers
 
 enum class SearchSortOption(
     val displayName: String,
@@ -253,11 +254,13 @@ class SearchViewModel(
     }
 
     fun onQueryChange(newQuery: String) {
+        val previous = currentQuery.value
         currentQuery.value = newQuery
-        searchJob?.cancel()
+        if (newQuery == previous) return
 
         val clean = newQuery.trim()
         if (clean.isBlank()) {
+            searchJob?.cancel()
             isRefining.value = false
             canExpandSearch.value = false
             correctedQuery.value = null
@@ -270,13 +273,22 @@ class SearchViewModel(
             return
         }
 
-        if (clean.length >= 2 && !isResultsActive.value) {
-            val catalogHits = com.catflix.core.util.TmdbBridge.searchLocalCachedCatalogs(clean, limit = 24)
-            val trendingHits = _cachedTrendingItems.value.filter { matchesSearchTokens(it.title, clean) }
-            val deduped = (catalogHits + trendingHits).distinctBy { it.type to it.id }
-            _localMatches.value = rankSearchResultsBestMatch(deduped, clean).take(8)
-        } else {
-            _localMatches.value = emptyList()
+        // Debounce local suggestion work to avoid redundant catalog scans while typing fast.
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            delay(180L)
+            if (clean.length >= 2 && !isResultsActive.value) {
+                val catalogHits = withTimeoutOrNull(1_500L) {
+                    kotlinx.coroutines.withContext(Dispatchers.IO) {
+                        com.catflix.core.util.TmdbBridge.searchLocalCachedCatalogs(clean, limit = 24)
+                    }
+                }.orEmpty()
+                val trendingHits = _cachedTrendingItems.value.filter { matchesSearchTokens(it.title, clean) }
+                val deduped = (catalogHits + trendingHits).distinctBy { it.type to it.id }
+                _localMatches.value = rankSearchResultsBestMatch(deduped, clean).take(8)
+            } else {
+                _localMatches.value = emptyList()
+            }
         }
     }
 

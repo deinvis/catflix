@@ -162,27 +162,30 @@ class MainActivity : ComponentActivity() {
             com.catflix.ui.splash.AppLaunchCoordinator.notifyIgnitionFinished()
         }
 
-        // Ordered startup reconciliation: wait until Home hydrates (or max 5s) so startup network &
-        // Room bandwidth stay dedicated to Home catalog & posters, then pull cloud tombstones first,
-        // followed by Trakt & Simkl sync.
+        // Ordered startup reconciliation: wait until Home hydrates (or timeout) so startup network &
+        // Room bandwidth stay dedicated to Home catalog & posters, then run syncs sequentially.
+        // No fixed delay: we proceed as soon as home is ready and avoid redundant sync passes.
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 PreferencesRepository.getInstance(applicationContext).ensureLiquidGlassDefaultV170()
             } catch (_: Exception) {}
-            withTimeoutOrNull(5_000L) {
+
+            withTimeoutOrNull(8_000L) {
                 com.catflix.ui.splash.AppLaunchCoordinator.isHomeDataReady.first { it }
             }
-            delay(1_500L)
-            try {
+
+            // Small yield to let first frame/catalog requests settle without a fixed blind delay.
+            delay(300L)
+
+            runCatching {
                 com.catflix.data.sync.supabase.SupabaseSyncManager.getInstance(applicationContext).syncAll()
-            } catch (_: Exception) {}
-            try {
+            }
+            runCatching {
                 com.catflix.data.sync.MediaSyncManager.getInstance(applicationContext).syncAll()
-            } catch (_: Exception) {}
-            try {
+            }
+            runCatching {
                 com.catflix.data.stremio.StremioSyncManager.getInstance(applicationContext).syncAll()
-                com.catflix.data.sync.MediaSyncManager.getInstance(applicationContext).syncStremioNow()
-            } catch (_: Exception) {}
+            }
         }
         setContent {
             val preferencesRepository = remember { PreferencesRepository.getInstance(applicationContext) }
