@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.44] - 2027-01-02
+
+### Novas Funcionalidades (Zoomable Stills & TV Management)
+- **Visualizador de Stills com Zoom/Pinch:** Adicionado `ZoomableStillDialog` e `ZoomableImagePage` para visualiza��o em tela cheia, zoom por pin�amento/gestos e compartilhamento de cenas e artes de filmes e s�ries.
+- **Servidor de Gerenciamento Local (TV):** Implementadas as bases do servidor HTTP local e endpoints de companion para Android TV.
+
 ## [0.3.43] - 2027-01-02
 
 ### Otimiza��es (startup, busca, dados, rede, downloads)
@@ -12,7 +18,7 @@
 
 ### Otimizações e Novas Funcionalidades (Componentes 1, 3, 4, 5, 7)
 - **1. Cache L1/L2 e Indexação Assíncrona de Addons:** Implementação de cache em memória e persistente em disco para manifestos e catálogos, com indexação assíncrona em background para reduzir latência e evitar gargalos na thread principal.
-- **3. Pré-carregamento Adaptativo e Normalização de Áudio (Player):** Adicionado suporte a adaptive pre-fetching de streams e equalização/normalização de áudio para maior estabilidade e clareza de diálogos.
+- **3. Pré-carregamento Adaptativo e Normalização de Ýudio (Player):** Adicionado suporte a adaptive pre-fetching de streams e equalização/normalização de áudio para maior estabilidade e clareza de diálogos.
 - **4. Virtualização de EPG e Lembretes de Programação (Live TV):** Otimização da grade EPG com virtualização em Compose, parsing incremental de XMLTV e gerenciamento de lembretes/favoritos.
 - **5. Fila de Sincronização Offline e Debounce (Sync):** Adicionada fila de ações pendentes para funcionamento offline-first em Supabase/Trakt/Simkl e debounce em eventos de scrobble.
 - **7. Fallback DoH Adicional e Pool de Conexões (Rede):** Inclusão do Quad9 como endpoint DoH secundário de fallback e otimização do connection pool HTTP/2 para redes instáveis.
@@ -232,20 +238,20 @@
 
 ## 0.3.4
 
-- **Ícone de lista no hero banner:** o ícone de tique (checkmark) indicando que o título já está na watchlist no hero banner da home foi alterado de vermelho para azul (`#7DD3FC`), mantendo consistência com o restante da interface.
+- **Ýcone de lista no hero banner:** o ícone de tique (checkmark) indicando que o título já está na watchlist no hero banner da home foi alterado de vermelho para azul (`#7DD3FC`), mantendo consistência com o restante da interface.
 
 ## 0.3.3
 
 - **Estado "Assistindo" derivado do progresso:** o botão "Marcar como assistido" agora usa 3 estados (não assistido / assistindo / já assistido) calculados a partir do histórico de playback, sem gravar "WATCHING" na watchlist. Série ganha o terceiro estado automaticamente quando há episódio assistido; clique no botão completa todos episódios restantes. Filmes apenas alternam entre assistido/não assistido, sem exibir "assistindo" manualmente. O ícone do botão muda para olho (Eye Off / Eye / Eye Filled).
 - **Watchlist ("Minha lista") simplificada:** a categoria "Assistindo" foi removida da aba de seleção. Agora exibe apenas "Quero ver" (toggle) e "Adicionar a uma playlist". Tocar no item já selecionado remove-o da lista.
 - **Hero banner sem tique indevido:** como "Assistindo" não grava mais linha na watchlist, títulos já assistidos deixam de aparecer marcados no herobanner por conta de status derivado. O badge de "Quero ver" aparece apenas para títulos manualmente adicionados à lista.
-- **Ícone de olho com 3 estados:** o botão de assistido na tela de detalhes passou a usar `Eye` (não assistido), `EyeWatching` (assistindo) e `EyeFilled` (já assistido), substituindo o antigo `CheckCircle`.
+- **Ýcone de olho com 3 estados:** o botão de assistido na tela de detalhes passou a usar `Eye` (não assistido), `EyeWatching` (assistindo) e `EyeFilled` (já assistido), substituindo o antigo `CheckCircle`.
 - **Biblioteca e Simkl ajustados:** as abas de "Assistindo" agora derivam exclusivamente do progresso em `playback_history`; remover "Assistindo" limpa apenas o progresso, mantendo a manual list intacta. `moveToWatching` agora encaminha para `TO_BE_WATCHED` (listagem) em vez de gravar `WATCHING` na coluna.
 - **Migração segura:** linhas `status = 'WATCHING'` antigas na watchlist são removidas na migração; o estado passa a ser puramente derivado, eliminando desincronia entre playback e lista.
 
 ## 0.3.2
 
-- **Estatísticas para Nerds expandidas e roláveis no player:** o overlay de estatísticas técnicas agora é totalmente rolável e exibe dados detalhados divididos por categorias (Vídeo com resolução base/final, FPS, codecs e upscaling; Áudio com idioma, canais e taxa de amostragem; Rede/Conexão com bitrate, buffer, provedor e dados P2P/torrent; Sistema e Memória com ABI, arquitetura e uso de RAM).
+- **Estatísticas para Nerds expandidas e roláveis no player:** o overlay de estatísticas técnicas agora é totalmente rolável e exibe dados detalhados divididos por categorias (Vídeo com resolução base/final, FPS, codecs e upscaling; Ýudio com idioma, canais e taxa de amostragem; Rede/Conexão com bitrate, buffer, provedor e dados P2P/torrent; Sistema e Memória com ABI, arquitetura e uso de RAM).
 
 ## 0.3.1
 
