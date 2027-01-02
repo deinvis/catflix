@@ -1551,11 +1551,22 @@ class SupabaseSyncManager private constructor(
                 maxWatermark = serverUpdatedAt
             }
         }
-        // Full pulls are the safe moment to purge pre-canonical clean duplicate rows;
-        // their canonical counterparts have just been applied from cloud above.
+        // Full pulls are the safe moment to purge pre-canonical clean duplicate rows.
+        // IMPORTANT: only delete a legacy row when an equivalent canonical row exists (same profile/media/episode),
+        // otherwise we can wipe local progress that was never represented in cloud canonical form.
         if (initialWatermark == null) {
             for (profileId in remoteItems.map { it.profileId }.distinct()) {
-                playbackHistoryDao.deleteLegacyCleanRows(profileId, "$profileId::%")
+                val legacyRows = playbackHistoryDao.getLegacyCleanRows(profileId, "$profileId::%")
+                if (legacyRows.isEmpty()) continue
+                val canonicalRows = playbackHistoryDao.getAllHistoryIncludingDeleted(profileId)
+                    .filter { it.id.startsWith("$profileId::") }
+                val canonicalKeys = canonicalRows.map { canonicalPlaybackKey(it) }.toHashSet()
+                val safeToDelete = legacyRows.filter { legacy ->
+                    canonicalPlaybackKey(legacy) in canonicalKeys
+                }
+                if (safeToDelete.isNotEmpty()) {
+                    playbackHistoryDao.deleteBatch(safeToDelete.map { it.id })
+                }
             }
         }
         if (maxWatermark != null) {
@@ -1854,6 +1865,14 @@ class SupabaseSyncManager private constructor(
             return Triple(base, s, e)
         }
         return Triple(cloudMediaId, explicitSeason, explicitEpisode)
+    }
+
+    private fun canonicalPlaybackKey(entity: PlaybackHistoryEntity): String {
+        val profile = entity.profileId.trim().ifBlank { "default_user" }.lowercase()
+        val media = entity.mediaId.trim().lowercase()
+        val season = entity.seasonNumber?.toString() ?: "_"
+        val episode = entity.episodeNumber?.toString() ?: "_"
+        return "$profile|$media|$season|$episode"
     }
 
     private fun generateRawNonce(): String {

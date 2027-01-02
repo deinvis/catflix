@@ -1,32 +1,37 @@
+ï»¿## [0.3.46] - 2027-01-02
+
+### CorreÃ§Ãµes (continuar assistindo e sincronizaÃ§Ã£o)
+- **Continuar assistindo duplicado:** deduplicaÃ§Ã£o de itens por tÃ­tulo/mÃ­dia/episÃ³dio ao montar a lista, evitando cartÃµes repetidos entre dispositivos (inclusive quando o mesmo progresso existe com provider/ID legado diferente ou minutagens divergentes).
+- **ProteÃ§Ã£o contra perda de progresso no sync:** a limpeza de registros legados de playback no pull completo agora sÃ³ remove linhas antigas quando jÃ¡ existe equivalente canÃ´nico, evitando sumiÃ§o/ressurreiÃ§Ã£o indevida de estado assistido entre aparelhos.
 # Changelog
 
 ## [0.3.44] - 2027-01-02
 
 ### Melhorias no modo TV / controle remoto
-- **Foco DPAD mais confiável:** 	vFocusable agora reconhece seleção por Enter/DPAD Center/Numpad Enter/Espaço no KeyDown (com consumo no KeyUp), evitando falhas de clique com controles de TV.
-- **Navegação por controle:** botões/itens com foco TV mantêm comportamento consistente em Android TV/Google TV (foco visual + acionamento por controle).
-- **Base existente preservada:** manifest já declara suporte Leanback/touchscreen opcional; melhorias aplicadas sem alterar fluxo mobile.
+- **Foco DPAD mais confiï¿½vel:** 	vFocusable agora reconhece seleï¿½ï¿½o por Enter/DPAD Center/Numpad Enter/Espaï¿½o no KeyDown (com consumo no KeyUp), evitando falhas de clique com controles de TV.
+- **Navegaï¿½ï¿½o por controle:** botï¿½es/itens com foco TV mantï¿½m comportamento consistente em Android TV/Google TV (foco visual + acionamento por controle).
+- **Base existente preservada:** manifest jï¿½ declara suporte Leanback/touchscreen opcional; melhorias aplicadas sem alterar fluxo mobile.
 ## [0.3.45] - 2027-01-02
 
 ### Novas Funcionalidades (TV Advanced, TmdbEnrichment & Offline Sync Queue)
-- **Módulo Android TV Avançado:** Suporte a Leanback, focus navigation e estruturas para servidor de gerenciamento local.
-- **Enriquecimento TMDB (`TmdbEnrichmentService`):** Enriquecimento automático de metadados para itens de IPTV e catálogos.
-- **Fila de Sincronização Offline (`TrackingPendingActionEntity`):** Persistência Room para ações de tracking pendentes (favoritos, progresso, scrobble) com suporte offline-first e resiliência LWW.
+- **Mï¿½dulo Android TV Avanï¿½ado:** Suporte a Leanback, focus navigation e estruturas para servidor de gerenciamento local.
+- **Enriquecimento TMDB (`TmdbEnrichmentService`):** Enriquecimento automï¿½tico de metadados para itens de IPTV e catï¿½logos.
+- **Fila de Sincronizaï¿½ï¿½o Offline (`TrackingPendingActionEntity`):** Persistï¿½ncia Room para aï¿½ï¿½es de tracking pendentes (favoritos, progresso, scrobble) com suporte offline-first e resiliï¿½ncia LWW.
 
 ## [0.3.44] - 2027-01-02
 
 ### Novas Funcionalidades (Zoomable Stills & TV Management)
-- **Visualizador de Stills com Zoom/Pinch:** Adicionado `ZoomableStillDialog` e `ZoomableImagePage` para visualização em tela cheia, zoom por pinçamento/gestos e compartilhamento de cenas e artes de filmes e séries.
+- **Visualizador de Stills com Zoom/Pinch:** Adicionado `ZoomableStillDialog` e `ZoomableImagePage` para visualizaï¿½ï¿½o em tela cheia, zoom por pinï¿½amento/gestos e compartilhamento de cenas e artes de filmes e sï¿½ries.
 - **Servidor de Gerenciamento Local (TV):** Implementadas as bases do servidor HTTP local e endpoints de companion para Android TV.
 
 ## [0.3.43] - 2027-01-02
 
-### Otimizações (startup, busca, dados, rede, downloads)
-- **Startup/sync:** removido delay fixo de 1,5s no boot e eliminada sincronização Stremio duplicada; sincronizações agora rodam em sequência após a Home ficar pronta (timeout de segurança), reduzindo contenção de rede/Room no início.
-- **Busca:** debounce/cancelamento ao digitar para evitar consultas redundantes e reduzir carga durante busca rápida.
-- **Downloads:** removidos unBlocking do repositório de downloads (preferência Wi-Fi only e sanitização de pasta), usando estado observado/cacheado para não bloquear threads.
-- **Rede/DoH:** adicionado fallback DNS-over-HTTPS Quad9 (9.9.9.9) na resolução DoH para maior resiliência em redes instáveis.
-- **Banco local:** adicionados índices Room para consultas frequentes de watchlist/histórico/dropadas/artes personalizadas (migração incremental).
+### Otimizaï¿½ï¿½es (startup, busca, dados, rede, downloads)
+- **Startup/sync:** removido delay fixo de 1,5s no boot e eliminada sincronizaï¿½ï¿½o Stremio duplicada; sincronizaï¿½ï¿½es agora rodam em sequï¿½ncia apï¿½s a Home ficar pronta (timeout de seguranï¿½a), reduzindo contenï¿½ï¿½o de rede/Room no inï¿½cio.
+- **Busca:** debounce/cancelamento ao digitar para evitar consultas redundantes e reduzir carga durante busca rï¿½pida.
+- **Downloads:** removidos unBlocking do repositï¿½rio de downloads (preferï¿½ncia Wi-Fi only e sanitizaï¿½ï¿½o de pasta), usando estado observado/cacheado para nï¿½o bloquear threads.
+- **Rede/DoH:** adicionado fallback DNS-over-HTTPS Quad9 (9.9.9.9) na resoluï¿½ï¿½o DoH para maior resiliï¿½ncia em redes instï¿½veis.
+- **Banco local:** adicionados ï¿½ndices Room para consultas frequentes de watchlist/histï¿½rico/dropadas/artes personalizadas (migraï¿½ï¿½o incremental).
 ## [0.3.42] - 2027-01-02
 
 ### OtimizaÃ§Ãµes e Novas Funcionalidades (Componentes 1, 3, 4, 5, 7)

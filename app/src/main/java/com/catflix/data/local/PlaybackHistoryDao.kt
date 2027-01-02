@@ -211,17 +211,17 @@ interface PlaybackHistoryDao {
     suspend fun softClearHistory(profileId: String = "default_user", now: Long = System.currentTimeMillis())
 
     /**
-     * Removes clean rows whose primary key uses a pre-canonical legacy format
+     * Returns clean rows whose primary key uses a pre-canonical legacy format
      * (e.g. "tt123_s1_e1" instead of "default_user::tmdb::tt123_s1_e1").
-     * Those rows can never be matched by cloud sync and linger as unsynced duplicates.
+     * Callers should only delete them when a canonical equivalent exists, to avoid data loss.
      */
     @Query("""
-        DELETE FROM playback_history
+        SELECT * FROM playback_history
         WHERE profileId = :profileId
           AND isDirty = 0
           AND id NOT LIKE :canonicalPattern
     """)
-    suspend fun deleteLegacyCleanRows(profileId: String, canonicalPattern: String)
+    suspend fun getLegacyCleanRows(profileId: String, canonicalPattern: String): List<PlaybackHistoryEntity>
 
     @Query("DELETE FROM playback_history WHERE id = :id")
     suspend fun delete(id: String)

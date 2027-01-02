@@ -125,7 +125,7 @@ class LibraryRepository(
             droppedMediaIds
         ) { history, droppedIds ->
             val droppedSet = droppedIds.toSet()
-            history.filter { it.mediaId !in droppedSet }
+            dedupeContinueWatching(history.filter { it.mediaId !in droppedSet })
         }
 
     val history: Flow<List<PlaybackHistoryEntity>> =
@@ -154,13 +154,58 @@ class LibraryRepository(
             playbackHistoryDao.observeCompleted(profileId = profile.id)
         } ?: playbackHistoryDao.observeCompleted(profileId = "default_user")
 
+    /**
+     * Dedupes continue-watching rows by logical media identity.
+     * Prevents duplicate cards on Home when the same title exists under multiple provider keys
+     * (e.g. "tmdb" vs "default"), different provider/profile-id normalization, or cross-device
+     * ID mismatches for the same title/episode. Keeps the most recent/best row.
+     */
+    private fun dedupeContinueWatching(rows: List<PlaybackHistoryEntity>): List<PlaybackHistoryEntity> {
+        if (rows.size <= 1) return rows
+
+        fun isBetter(candidate: PlaybackHistoryEntity, current: PlaybackHistoryEntity): Boolean {
+            return compareBy<PlaybackHistoryEntity> { it.lastWatchedTimestamp }
+                .thenBy { it.clientUpdatedAtMs }
+                .thenBy { it.currentPositionMs }
+                .thenBy { if (!it.provider.isNullOrBlank()) 1 else 0 }
+                .thenBy { if (it.id.contains("::")) 1 else 0 } // prefer canonical id shape
+                .compare(candidate, current) > 0
+        }
+
+        // Pass 1: collapse exact logical media rows (same profile+mediaId).
+        val byMedia = linkedMapOf<String, PlaybackHistoryEntity>()
+        for (row in rows) {
+            val profile = row.profileId.trim().ifBlank { "default_user" }.lowercase()
+            val media = row.mediaId.trim().lowercase()
+            val key = "$profile|$media"
+            val existing = byMedia[key]
+            if (existing == null || isBetter(row, existing)) byMedia[key] = row
+        }
+
+        // Pass 2: collapse obvious cross-ID duplicates (same title + same episode bucket).
+        // This catches cases where the same show/movie was stored under different media IDs.
+        val byTitle = linkedMapOf<String, PlaybackHistoryEntity>()
+        for (row in byMedia.values) {
+            val profile = row.profileId.trim().ifBlank { "default_user" }.lowercase()
+            val title = row.title.trim().lowercase()
+            val season = row.seasonNumber?.toString() ?: "_"
+            val episode = row.episodeNumber?.toString() ?: "_"
+            val isTv = row.seasonNumber != null || row.episodeNumber != null
+            val key = if (title.isBlank()) "id:${row.id.lowercase()}" else "$profile|$title|$isTv|$season|$episode"
+            val existing = byTitle[key]
+            if (existing == null || isBetter(row, existing)) byTitle[key] = row
+        }
+
+        return byTitle.values.sortedByDescending { it.lastWatchedTimestamp }
+    }
+
     fun getContinueWatching(provider: String? = null): Flow<List<PlaybackHistoryEntity>> {
         val base = profileManager?.activeProfile?.flatMapLatest { profile ->
             playbackHistoryDao.observeContinueWatching(provider, profile.id)
         } ?: playbackHistoryDao.observeContinueWatching(provider, "default_user")
         return combine(base, droppedMediaIds) { history, droppedIds ->
             val droppedSet = droppedIds.toSet()
-            history.filter { it.mediaId !in droppedSet }
+            dedupeContinueWatching(history.filter { it.mediaId !in droppedSet })
         }
     }
 
@@ -543,13 +588,13 @@ class LibraryRepository(
         val profileId = currentProfileId()
         val id = PlaybackHistoryEntity.buildId(provider, mediaId, seasonNumber, episodeNumber, profileId)
 
+        val existing = playbackHistoryDao.getProgress(id)
+        val wasCompleted = existing?.isCompleted == true
         val isCompleted = allowComplete && if (durationMs > 0) {
             (currentPositionMs.toFloat() / durationMs.toFloat()) >= 0.90f
         } else {
             false
         }
-
-        val existing = playbackHistoryDao.getProgress(id)
         val watchlistItem = watchlistDao.getWatchlistItem(mediaId, profileId)
         val isTv = seasonNumber != null || episodeNumber != null ||
             mediaType?.contains("TV", ignoreCase = true) == true ||
@@ -613,7 +658,8 @@ class LibraryRepository(
             isCompleted = isCompleted,
             posterUrl = resolvedPoster
         )
-        if (isCompleted) {
+        // Avoid spamming trackers with duplicate "completed/history" events on every progress save.
+        if (isCompleted && !wasCompleted) {
             syncManagerProvider?.invoke()?.notifyMediaCompleted(
                 mediaId = mediaId,
                 title = title,
